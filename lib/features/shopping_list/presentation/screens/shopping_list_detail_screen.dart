@@ -117,7 +117,7 @@ class ShoppingListDetailScreen extends ConsumerWidget {
         children: [
           ListTile(
             leading: const Icon(Icons.favorite),
-            title: const Text('Aggiungi da Preferiti'), // TODO: Localizza
+            title: const Text('Aggiungi da Preferiti'), // TODO: Localize
             onTap: () {
               Navigator.of(ctx).pop();
               _showFavoritesPickerForList(context, ref);
@@ -125,7 +125,7 @@ class ShoppingListDetailScreen extends ConsumerWidget {
           ),
           ListTile(
             leading: const Icon(Icons.edit),
-            title: const Text('Aggiungi manualmente'), // TODO: Localizza
+            title: const Text('Aggiungi manualmente'), // TODO: Localize
             onTap: () {
               Navigator.of(ctx).pop();
               final list = ref.read(singleShoppingListProvider(listId)).value;

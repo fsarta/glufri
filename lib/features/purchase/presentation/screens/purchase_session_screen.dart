@@ -52,7 +52,7 @@ class _PurchaseSessionScreenState extends ConsumerState<PurchaseSessionScreen> {
       const SnackBar(
         content: Text(
           "Questa funzione richiede una connessione internet.",
-        ), // TODO: Localizza
+        ), // TODO: Localize
         backgroundColor: Colors.orange,
       ),
     );
@@ -278,7 +278,7 @@ class _PurchaseSessionScreenState extends ConsumerState<PurchaseSessionScreen> {
                                 backgroundColor: Colors.blue.shade700,
                                 foregroundColor: Colors.white,
                                 icon: Icons.info_outline,
-                                label: "Dettagli", // TODO: Localizza
+                                label: "Dettagli", // TODO: Localize
                                 //borderRadius: BorderRadius.circular(12),
                               ),
 
@@ -362,7 +362,7 @@ Widget _buildActionButtons(
       const SnackBar(
         content: Text(
           "Questa funzione richiede una connessione internet.",
-        ), // TODO: Localizza
+        ), // TODO: Localize
         backgroundColor: Colors.orange,
       ),
     );
@@ -462,7 +462,7 @@ Widget _buildActionButtons(
                         SnackBar(
                           content: const Text(
                             "Passa a Pro per vedere ingredienti e Nutri-Score!",
-                          ), // TODO: Localizza
+                          ), // TODO: Localize
                           action: SnackBarAction(
                             label: l10n.unlockPro,
                             onPressed: () => Navigator.of(context).push(
@@ -529,7 +529,7 @@ Widget _buildActionButtons(
             width: double.infinity,
             child: OutlinedButton.icon(
               icon: const Icon(Icons.favorite),
-              label: const Text('Aggiungi da Preferiti'), // TODO: Localizza
+              label: const Text('Aggiungi da Preferiti'), // TODO: Localize
               onPressed: () async {
                 // Apriamo un nuovo BottomSheet per mostrare i preferiti
                 final favorites = await ref.read(favoriteListProvider.future);
@@ -1137,7 +1137,7 @@ class _ResidueRow extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: TextStyle(color: color)), // TODO: Localizza
+        Text(label, style: TextStyle(color: color)), // TODO: Localize
         Text(
           '${amount.toStringAsFixed(2)} €',
           style: TextStyle(fontWeight: FontWeight.bold, color: color),

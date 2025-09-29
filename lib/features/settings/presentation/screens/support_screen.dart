@@ -17,7 +17,7 @@ class SupportScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text("Aiuto & Supporto"), // TODO: Localizza
+        title: Text("Aiuto & Supporto"), // TODO: Localize
       ),
       body: Column(
         children: [
@@ -28,7 +28,7 @@ class SupportScreen extends ConsumerWidget {
                   .read(faqSearchNotifierProvider.notifier)
                   .setSearchQuery(value),
               decoration: InputDecoration(
-                hintText: "Cerca una domanda...", // TODO: Localizza
+                hintText: "Cerca una domanda...", // TODO: Localize
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: ref.watch(faqSearchNotifierProvider).isNotEmpty
                     ? IconButton(
@@ -50,14 +50,15 @@ class SupportScreen extends ConsumerWidget {
           Expanded(
             child: faqsAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, st) =>
-                  Center(child: Text("Errore nel caricare le FAQ")), // TODO
+              error: (err, st) => Center(
+                child: Text("Errore nel caricare le FAQ"),
+              ), // TODO: Localize
               data: (_) {
                 if (faqs.isEmpty &&
                     ref.watch(faqSearchQueryProvider).isNotEmpty) {
                   return const Center(
                     child: Text("Nessuna risposta trovata."),
-                  ); //TODO
+                  ); //TODO: Localize
                 }
                 return ListView.builder(
                   itemCount: faqs.length,
@@ -89,7 +90,7 @@ class SupportScreen extends ConsumerWidget {
               padding: const EdgeInsets.all(16.0),
               child: Column(
                 children: [
-                  const Text("Non hai trovato la risposta?"), // TODO
+                  const Text("Non hai trovato la risposta?"), // TODO:Localize
                   const SizedBox(height: 8),
                   FilledButton.icon(
                     onPressed: () {
@@ -100,7 +101,7 @@ class SupportScreen extends ConsumerWidget {
                       );
                     },
                     icon: const Icon(Icons.contact_support_outlined),
-                    label: const Text("Contatta il supporto"), // TODO
+                    label: const Text("Contatta il supporto"), // TODO: Localize
                   ),
                 ],
               ),

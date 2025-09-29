@@ -61,7 +61,7 @@ Future<void> showProductDetailsBottomSheet(
               ),
               _buildDetailRow(
                 context,
-                "Processazione (NOVA)", // TODO: Localizza
+                "Processazione (NOVA)", // TODO: Localize
                 _getNovaGroupWidget(context, product.novaGroup),
               ),
 
@@ -70,7 +70,7 @@ Future<void> showProductDetailsBottomSheet(
               if (product.ingredients != null &&
                   product.ingredients!.isNotEmpty)
                 ExpansionTile(
-                  title: const Text("Ingredienti"), // TODO: Localizza
+                  title: const Text("Ingredienti"), // TODO: Localize
                   children: [
                     Padding(
                       padding: const EdgeInsets.all(8.0),
@@ -82,7 +82,7 @@ Future<void> showProductDetailsBottomSheet(
               // Allergeni (se presenti)
               if (product.allergens != null && product.allergens!.isNotEmpty)
                 ExpansionTile(
-                  title: const Text("Allergeni"), // TODO: Localizza
+                  title: const Text("Allergeni"), // TODO: Localize
                   initiallyExpanded: true,
                   children: [
                     Padding(
@@ -153,7 +153,7 @@ Widget _getNovaGroupWidget(BuildContext context, int? group) {
   };
 
   return Text(
-    '${group} - ${descriptions[group] ?? ""}', // TODO: Localizza
+    '${group} - ${descriptions[group] ?? ""}', // TODO: Localize
     style: const TextStyle(fontWeight: FontWeight.bold),
   );
 }

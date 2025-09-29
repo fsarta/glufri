@@ -30,7 +30,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       const SnackBar(
         content: Text(
           "L'autenticazione richiede una connessione internet.",
-        ), // TODO
+        ), // TODO: Localize
         backgroundColor: Colors.orange,
       ),
     );

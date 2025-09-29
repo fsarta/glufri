@@ -94,7 +94,7 @@ class _PurchaseHistoryScreenState extends ConsumerState<PurchaseHistoryScreen> {
         title: Text(l10n!.purchaseHistory),
         actions: [
           IconButton(
-            tooltip: 'Esporta Report', // TODO: Localizza
+            tooltip: 'Esporta Report', // TODO: Localize
             icon: const Icon(Icons.picture_as_pdf_outlined),
             onPressed: () {
               // Controlla se l'utente è PRO prima di mostrare il menu
@@ -108,7 +108,7 @@ class _PurchaseHistoryScreenState extends ConsumerState<PurchaseHistoryScreen> {
             },
           ),
           IconButton(
-            tooltip: 'Filtra per data', // TODO: Localizza questa stringa
+            tooltip: 'Filtra per data', // TODO: Localize
             icon: badges.Badge(
               showBadge: isDateFilterActive,
               child: const Icon(Icons.calendar_month_outlined),
@@ -129,7 +129,7 @@ class _PurchaseHistoryScreenState extends ConsumerState<PurchaseHistoryScreen> {
           // Pulsante per cancellare il filtro (appare solo se il filtro è attivo)
           if (isDateFilterActive)
             IconButton(
-              tooltip: 'Rimuovi filtro data', // TODO: Localizza
+              tooltip: 'Rimuovi filtro data', // TODO: Localize
               icon: const Icon(Icons.filter_alt_off_outlined),
               onPressed: () {
                 ref.read(purchaseFilterProvider.notifier).clearDateRange();
@@ -650,7 +650,7 @@ void _showExportOptions(BuildContext context, WidgetRef ref) {
           children: <Widget>[
             ListTile(
               leading: const Icon(Icons.calendar_today),
-              title: const Text('Esporta Report Mensile'), // TODO: Localizza
+              title: const Text('Esporta Report Mensile'), // TODO: Localize
               onTap: () {
                 Navigator.of(ctx).pop();
                 _selectAndExportMonth(context, ref);
@@ -658,7 +658,7 @@ void _showExportOptions(BuildContext context, WidgetRef ref) {
             ),
             ListTile(
               leading: const Icon(Icons.calendar_view_week),
-              title: const Text('Esporta Report Annuale'), // TODO: Localizza
+              title: const Text('Esporta Report Annuale'), // TODO: Localize
               onTap: () {
                 Navigator.of(ctx).pop();
                 _selectAndExportYear(context, ref);
@@ -666,7 +666,7 @@ void _showExportOptions(BuildContext context, WidgetRef ref) {
             ),
             ListTile(
               leading: const Icon(Icons.select_all),
-              title: const Text('Report Completo'), // TODO: Localizza
+              title: const Text('Report Completo'), // TODO: Localize
               onTap: () {
                 Navigator.of(ctx).pop();
                 final allPurchases =
@@ -726,7 +726,7 @@ Future<void> _selectAndExportMonth(BuildContext context, WidgetRef ref) async {
 
   final titleDate = DateTime(selectedYear, selectedMonth);
   final title =
-      "Report Spese - ${DateFormat.yMMMM('it_IT').format(titleDate)}"; // TODO: Usa l10n.localeName
+      "Report Spese - ${DateFormat.yMMMM('it_IT').format(titleDate)}"; // TODO: Localize Usa l10n.localeName
 
   _exportPurchases(context, monthPurchases, title);
 }
@@ -812,7 +812,7 @@ void _exportCurrentMonthReport(BuildContext context, WidgetRef ref) {
       .toList();
 
   final title =
-      "Report Spese - ${DateFormat.yMMMM('it_IT').format(now)}"; // TODO: Usa l10n.localeName
+      "Report Spese - ${DateFormat.yMMMM('it_IT').format(now)}"; // TODO: Localize Usa l10n.localeName
   _exportPurchases(context, monthPurchases, title);
 }
 

@@ -33,7 +33,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     // Ora usiamo il messaggio fornito, se c'è, altrimenti usiamo un testo di default
     final snackBarMessage =
         message ??
-        "Questa funzione richiede una connessione internet."; // TODO: Localizza
+        "Questa funzione richiede una connessione internet."; // TODO: Localize
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(snackBarMessage), backgroundColor: Colors.orange),
@@ -117,7 +117,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     if (!ref.read(hasConnectionProvider)) {
                       _showOfflineSnackbar(
                         message: "Il login richiede una connessione internet.",
-                      ); // TODO
+                      ); // TODO: Localize
                       return;
                     }
 
@@ -143,7 +143,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     subtitle: Text(user.email ?? ''),
                   ),
                   // Pulsante Backup
-                  // Todo - da rimuovere
                   ListTile(
                     enabled: !_isBackupLoading && !_isRestoreLoading,
                     leading: _isBackupLoading
@@ -286,7 +285,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           ListTile(
             leading: const Icon(Icons.support_agent_outlined),
-            title: Text("Aiuto & Supporto"), // TODO: Localizza
+            title: Text("Aiuto & Supporto"), // TODO: Localize
             onTap: () {
               Navigator.of(
                 context,

@@ -48,7 +48,7 @@ class ShoppingListsScreen extends ConsumerWidget {
                   .setSearchQuery(value),
 
               decoration: InputDecoration(
-                hintText: "Cerca per lista o prodotto...", // TODO: Localizza
+                hintText: "Cerca per lista o prodotto...", // TODO: Localize
                 prefixIcon: const Icon(Icons.search),
                 // Logica per mostrare la "X" di cancellazione
                 suffixIcon: query.isNotEmpty
@@ -86,7 +86,7 @@ class ShoppingListsScreen extends ConsumerWidget {
                 if (lists.isEmpty && query.isNotEmpty) {
                   return const Center(
                     child: Text("Nessuna lista trovata per la tua ricerca."),
-                  ); // TODO: Localizza
+                  ); // TODO: Localize
                 }
 
                 return ListView.builder(
@@ -215,7 +215,7 @@ class ShoppingListsScreen extends ConsumerWidget {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text("Lista '$newListName' creata!"),
-                                ), // TODO
+                                ), // TODO: Localize
                               );
                             } catch (e, stack) {
                               debugPrint(
@@ -228,7 +228,7 @@ class ShoppingListsScreen extends ConsumerWidget {
                                     "Errore: impossibile creare la lista. Riprova.",
                                   ),
                                 ),
-                              ); // TODO
+                              ); // TODO: Localize
                             }
                           }
                         },

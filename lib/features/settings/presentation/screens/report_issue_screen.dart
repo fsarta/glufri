@@ -17,7 +17,7 @@ class ReportIssueScreen extends ConsumerStatefulWidget {
 
 class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
   final _descriptionController = TextEditingController();
-  String _selectedCategory = 'Problema Tecnico'; // TODO: Localizza
+  String _selectedCategory = 'Problema Tecnico'; // TODO: Localize
   bool _attachDebugInfo = true;
 
   @override
@@ -92,7 +92,7 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Contatta il Supporto"), // TODO: Localizza
+        title: const Text("Contatta il Supporto"), // TODO: Localize
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
@@ -108,7 +108,7 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
               value: _selectedCategory,
               items:
                   [
-                        'Problema Tecnico', // TODO
+                        'Problema Tecnico', // TODO: Localize
                         'Domanda su una feature',
                         'Suggerimento',
                         'Altro',

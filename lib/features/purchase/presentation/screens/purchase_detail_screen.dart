@@ -43,7 +43,7 @@ class _PurchaseDetailScreenState extends ConsumerState<PurchaseDetailScreen> {
       const SnackBar(
         content: Text(
           "Questa funzione richiede una connessione internet.",
-        ), // TODO
+        ), // TODO: Localize
         backgroundColor: Colors.orange,
       ),
     );
@@ -264,7 +264,7 @@ class _PurchaseDetailScreenState extends ConsumerState<PurchaseDetailScreen> {
                     backgroundColor: Colors.blue.shade700,
                     foregroundColor: Colors.white,
                     icon: Icons.info_outline,
-                    label: "Dettagli", // TODO: Localizza
+                    label: "Dettagli", // TODO: Localize
                   ),
                   // Nota: qui non mettiamo l'azione "Elimina" perché siamo in una cronologia di acquisto.
                   // L'eliminazione avviene sull'intero acquisto, non sul singolo item.

@@ -228,7 +228,7 @@ Widget _buildComparisonTable(AppLocalizations l10n, ThemeData theme) {
       _tableRow(l10n.proFeatureTitleHistory, "❌", "✔️"),
       _tableRow(l10n.proFeatureTitleExport, "❌", "✔️"),
       _tableRow(
-        l10n.proFeatureTitleNoAds,
+        l10n.proFeatureTitleNoAds, // TODO: Localize
         "Con annunci",
         "✔️",
       ), // testo diverso per free

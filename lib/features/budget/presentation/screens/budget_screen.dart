@@ -59,14 +59,14 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
           tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
           onPressed: () => Scaffold.of(context).openDrawer(),
         ),
-        title: Text('Budget di $monthName'), // TODO: Localizza
+        title: Text('Budget di $monthName'), // TODO: Localize
         actions: [
           IconButton(
             icon: const Icon(Icons.save),
             onPressed: budgetAsync.isLoading
                 ? null
                 : _saveBudget, // Disabilita durante il caricamento
-            tooltip: 'Salva Budget', // TODO: Localizza
+            tooltip: 'Salva Budget', // TODO: Localize
           ),
         ],
       ),
@@ -189,7 +189,7 @@ class _BudgetTextField extends StatelessWidget {
     return TextFormField(
       controller: controller,
       decoration: InputDecoration(
-        labelText: label, // TODO: Localizza
+        labelText: label, // TODO: Localize
         suffixText: '€',
         border: const OutlineInputBorder(),
       ),
