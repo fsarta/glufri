@@ -799,4 +799,115 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get proHeader => 'PRO';
+
+  @override
+  String get helpAndSupport => 'Hilfe & Support';
+
+  @override
+  String get featureRequiresConnection => 'Diese Funktion erfordert eine Internetverbindung.';
+
+  @override
+  String get loginRequiresConnection => 'Die Anmeldung erfordert eine Internetverbindung.';
+
+  @override
+  String get authRequiresConnection => 'Die Authentifizierung erfordert eine Internetverbindung.';
+
+  @override
+  String get details => 'Details';
+
+  @override
+  String get novaProcessingLabel => 'Verarbeitung (NOVA)';
+
+  @override
+  String get ingredients => 'Zutaten';
+
+  @override
+  String get allergens => 'Allergene';
+
+  @override
+  String get novaGroup1 => 'Unverarbeitet';
+
+  @override
+  String get novaGroup2 => 'Gering verarbeitet';
+
+  @override
+  String get novaGroup3 => 'Verarbeitet';
+
+  @override
+  String get novaGroup4 => 'Hochverarbeitet';
+
+  @override
+  String get notAvailableShort => 'k. A.';
+
+  @override
+  String get supportSearchHint => 'Frage suchen...';
+
+  @override
+  String get faqLoadError => 'Fehler beim Laden der FAQ';
+
+  @override
+  String get noFaqFound => 'Keine Antworten gefunden.';
+
+  @override
+  String get noAnswerFound => 'Antwort nicht gefunden?';
+
+  @override
+  String get contactSupport => 'Support kontaktieren';
+
+  @override
+  String get contactSupportTitle => 'Support kontaktieren';
+
+  @override
+  String get supportCategoryTechnical => 'Technisches Problem';
+
+  @override
+  String get supportCategoryFeature => 'Frage zu einer Funktion';
+
+  @override
+  String get supportCategorySuggestion => 'Vorschlag';
+
+  @override
+  String get supportCategoryOther => 'Sonstiges';
+
+  @override
+  String get reportIssueChooseCategory => 'Wähle eine Kategorie, damit wir das Problem besser verstehen.';
+
+  @override
+  String get reportIssueDescribe => 'Beschreibe dein Problem oder deinen Vorschlag im Detail.';
+
+  @override
+  String get reportIssueDescribeHint => 'Je mehr Details du angibst, desto besser können wir helfen...';
+
+  @override
+  String get reportIssueAttachDebug => 'Debug-Informationen anhängen';
+
+  @override
+  String get reportIssueAttachDebugSubtitle => 'Hilft, das Problem schneller zu lösen.';
+
+  @override
+  String get reportIssueSendEmail => 'Bericht per E-Mail senden';
+
+  @override
+  String get reportIssueEmailError => 'E-Mail-App kann nicht geöffnet werden.';
+
+  @override
+  String get proWithAds => 'Mit Werbung';
+
+  @override
+  String get shoppingListSearchHint => 'Nach Liste oder Produkt suchen...';
+
+  @override
+  String get noShoppingListsFound => 'Keine Listen für deine Suche gefunden.';
+
+  @override
+  String get listCreateError => 'Fehler: Liste konnte nicht erstellt werden. Bitte erneut versuchen.';
+
+  @override
+  String listCreated(Object name) {
+    return 'Liste „$name“ erstellt!';
+  }
+
+  @override
+  String get proRequiredForDetails => 'Werde Pro, um Zutaten und Nutri-Score zu sehen!';
+
 }

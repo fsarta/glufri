@@ -48,7 +48,7 @@ class ShoppingListsScreen extends ConsumerWidget {
                   .setSearchQuery(value),
 
               decoration: InputDecoration(
-                hintText: "Cerca per lista o prodotto...", // TODO: Localize
+                hintText: l10n.shoppingListSearchHint,
                 prefixIcon: const Icon(Icons.search),
                 // Logica per mostrare la "X" di cancellazione
                 suffixIcon: query.isNotEmpty
@@ -84,9 +84,9 @@ class ShoppingListsScreen extends ConsumerWidget {
                 }
 
                 if (lists.isEmpty && query.isNotEmpty) {
-                  return const Center(
-                    child: Text("Nessuna lista trovata per la tua ricerca."),
-                  ); // TODO: Localize
+                  return Center(
+                    child: Text(l10n.noShoppingListsFound),
+                  );
                 }
 
                 return ListView.builder(
@@ -214,8 +214,8 @@ class ShoppingListsScreen extends ConsumerWidget {
 
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content: Text("Lista '$newListName' creata!"),
-                                ), // TODO: Localize
+                                  content: Text(l10n.listCreated(newListName)),
+                                ),
                               );
                             } catch (e, stack) {
                               debugPrint(
@@ -223,12 +223,10 @@ class ShoppingListsScreen extends ConsumerWidget {
                               );
                               if (ctx.mounted) Navigator.of(ctx).pop();
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    "Errore: impossibile creare la lista. Riprova.",
-                                  ),
+                                SnackBar(
+                                  content: Text(l10n.listCreateError),
                                 ),
-                              ); // TODO: Localize
+                              );
                             }
                           }
                         },

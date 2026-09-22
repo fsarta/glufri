@@ -23,13 +23,14 @@ class PurchaseModelAdapter extends TypeAdapter<PurchaseModel> {
       total: fields[3] as double,
       items: (fields[4] as List).cast<PurchaseItemModel>(),
       currency: fields[5] as String,
+      updatedAt: fields[6] as DateTime?,
     );
   }
 
   @override
   void write(BinaryWriter writer, PurchaseModel obj) {
     writer
-      ..writeByte(6)
+      ..writeByte(7)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -41,7 +42,9 @@ class PurchaseModelAdapter extends TypeAdapter<PurchaseModel> {
       ..writeByte(4)
       ..write(obj.items)
       ..writeByte(5)
-      ..write(obj.currency);
+      ..write(obj.currency)
+      ..writeByte(6)
+      ..write(obj.updatedAt);
   }
 
   @override

@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:glufri/features/backup/domain/sync_service.dart';
+import 'package:glufri/features/backup/domain/tombstone_store.dart';
 import 'package:glufri/features/backup/presentation/providers/user_provider.dart';
 import 'package:glufri/features/favorites/data/models/favorite_product_model.dart';
 import 'package:glufri/features/purchase/data/datasources/purchase_local_datasource.dart';
@@ -143,6 +144,14 @@ class ShoppingListActions {
         .collection('shopping_lists');
   }
 
+  /// Id dell'utente proprietario dei dati (loggato o ospite).
+  String get _userId => _auth.currentUser?.uid ?? localUserId;
+
+  /// Aggiorna il timestamp di modifica della lista per il merge di sync.
+  void _touch(ShoppingListModel list) {
+    list.updatedAt = DateTime.now();
+  }
+
   // AZIONI SULLA LISTA
   Future<String> createNewList(String name) async {
     final newList = ShoppingListModel(
@@ -153,6 +162,12 @@ class ShoppingListActions {
       items: HiveList(_itemBox),
     );
     await _listBox.put(newList.id, newList);
+    // Un record ricreato con lo stesso id annulla un eventuale tombstone.
+    await TombstoneStore.clear(
+      _userId,
+      SyncCollections.shoppingLists,
+      newList.id,
+    );
     debugPrint("[Sync List] Nuova lista '${newList.name}' salvata in Hive.");
 
     // 2. Prova a salvare in cloud
@@ -180,6 +195,12 @@ class ShoppingListActions {
     await _itemBox.deleteAll(itemsToDeleteKeys);
     // Ora cancella la lista principale
     await _listBox.delete(list.id);
+    // Registra il tombstone per propagare la cancellazione al prossimo sync.
+    await TombstoneStore.record(
+      _userId,
+      SyncCollections.shoppingLists,
+      listId,
+    );
 
     debugPrint("[Sync List] Lista '$listId' e i suoi item cancellati da Hive.");
 
@@ -230,6 +251,7 @@ class ShoppingListActions {
     );
     await _itemBox.add(newItem);
     list.items.add(newItem);
+    _touch(list);
     await list.save(); // Fondamentale per Hive
     debugPrint("[Sync List] Item '${newItem.name}' aggiunto a Hive.");
 
@@ -248,6 +270,7 @@ class ShoppingListActions {
     );
     await _itemBox.add(newItem);
     list.items.add(newItem);
+    _touch(list);
     await list.save();
     debugPrint(
       "[Sync List] Preferito '${newItem.name}' aggiunto alla lista su Hive.",
@@ -264,6 +287,7 @@ class ShoppingListActions {
     // Le modifiche all'item (come cambiare isChecked) vengono fatte PRIMA di chiamare questo metodo.
     // Qui dobbiamo solo salvare.
     await item.save(); // Salva le modifiche all'oggetto item in Hive.
+    _touch(list);
     await list
         .save(); // Salva la lista genitore (anche se non strettamente necessario, è una buona pratica).
     debugPrint("[Sync List] Item '${item.name}' aggiornato in Hive.");
@@ -275,6 +299,7 @@ class ShoppingListActions {
     ShoppingListItemModel item,
   ) async {
     await item.delete(); // Questo lo rimuove da itemBox E da list.items
+    _touch(list);
     await list.save(); // Salva lo stato della lista senza l'item
     debugPrint("[Sync List] Item '${item.name}' cancellato da Hive.");
 

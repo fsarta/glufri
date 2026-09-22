@@ -94,6 +94,31 @@ void main() {
       expect(regularTotal, 0);
     });
 
+    // Caso di test: updatedAt di default = data acquisto (retrocompatibilità)
+    test('updatedAt falls back to purchase date when not provided', () {
+      final date = DateTime(2024, 3, 15, 10, 30);
+      final purchase = PurchaseModel(
+        id: 'x',
+        date: date,
+        items: const [],
+        total: 0,
+      );
+      expect(purchase.updatedAt, date);
+    });
+
+    test('updatedAt is preserved when explicitly provided', () {
+      final date = DateTime(2024, 3, 15);
+      final updated = DateTime(2024, 6, 1, 8, 0);
+      final purchase = PurchaseModel(
+        id: 'y',
+        date: date,
+        items: const [],
+        total: 0,
+        updatedAt: updated,
+      );
+      expect(purchase.updatedAt, updated);
+    });
+
     // Caso di test 3: Un acquisto senza prodotti
     test('returns zero for totals when there are no items', () {
       // 1. ARRANGE

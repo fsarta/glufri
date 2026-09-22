@@ -21,13 +21,14 @@ class ShoppingListModelAdapter extends TypeAdapter<ShoppingListModel> {
       name: fields[1] as String,
       dateCreated: fields[2] as DateTime,
       items: (fields[3] as HiveList).castHiveList(),
+      updatedAt: fields[4] as DateTime?,
     );
   }
 
   @override
   void write(BinaryWriter writer, ShoppingListModel obj) {
     writer
-      ..writeByte(4)
+      ..writeByte(5)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -35,7 +36,9 @@ class ShoppingListModelAdapter extends TypeAdapter<ShoppingListModel> {
       ..writeByte(2)
       ..write(obj.dateCreated)
       ..writeByte(3)
-      ..write(obj.items);
+      ..write(obj.items)
+      ..writeByte(4)
+      ..write(obj.updatedAt);
   }
 
   @override

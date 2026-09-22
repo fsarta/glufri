@@ -29,11 +29,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   // Funzione helper per mostrare la notifica di offline
   void _showOfflineSnackbar({String? message}) {
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
 
     // Ora usiamo il messaggio fornito, se c'è, altrimenti usiamo un testo di default
-    final snackBarMessage =
-        message ??
-        "Questa funzione richiede una connessione internet."; // TODO: Localize
+    final snackBarMessage = message ?? l10n.featureRequiresConnection;
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(snackBarMessage), backgroundColor: Colors.orange),
@@ -116,8 +115,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     // Controlla la connessione PRIMA di fare qualsiasi cosa
                     if (!ref.read(hasConnectionProvider)) {
                       _showOfflineSnackbar(
-                        message: "Il login richiede una connessione internet.",
-                      ); // TODO: Localize
+                        message: l10n!.loginRequiresConnection,
+                      );
                       return;
                     }
 
@@ -285,7 +284,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           ListTile(
             leading: const Icon(Icons.support_agent_outlined),
-            title: Text("Aiuto & Supporto"), // TODO: Localize
+            title: Text(l10n!.helpAndSupport),
             onTap: () {
               Navigator.of(
                 context,

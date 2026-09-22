@@ -39,11 +39,10 @@ class _PurchaseDetailScreenState extends ConsumerState<PurchaseDetailScreen> {
 
   // Funzione helper per la snackbar
   void _showOfflineSnackbar() {
+    final l10n = AppLocalizations.of(context)!;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          "Questa funzione richiede una connessione internet.",
-        ), // TODO: Localize
+      SnackBar(
+        content: Text(l10n.featureRequiresConnection),
         backgroundColor: Colors.orange,
       ),
     );
@@ -182,7 +181,7 @@ class _PurchaseDetailScreenState extends ConsumerState<PurchaseDetailScreen> {
           // Lista dei singoli prodotti acquistati.
           ...purchase.items.map((item) {
             final priceInfo =
-                '${item.quantity} x ${NumberFormat.currency(locale: 'it_IT', symbol: '€').format(item.unitPrice)}';
+                '${item.quantity} x ${NumberFormat.currency(locale: l10n.localeName, symbol: '€').format(item.unitPrice)}';
             final unitPriceInfo = item.pricePerStandardUnitDisplayString;
 
             // Determiniamo SE CI SARANNO AZIONI per questo item
@@ -264,7 +263,7 @@ class _PurchaseDetailScreenState extends ConsumerState<PurchaseDetailScreen> {
                     backgroundColor: Colors.blue.shade700,
                     foregroundColor: Colors.white,
                     icon: Icons.info_outline,
-                    label: "Dettagli", // TODO: Localize
+                    label: l10n.details,
                   ),
                   // Nota: qui non mettiamo l'azione "Elimina" perché siamo in una cronologia di acquisto.
                   // L'eliminazione avviene sull'intero acquisto, non sul singolo item.

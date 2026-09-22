@@ -88,6 +88,7 @@ class CartNotifier extends StateNotifier<CartState> {
       total: state.total,
       items: state.items,
       currency: 'EUR', // o da impostazioni
+      updatedAt: DateTime.now(), // per il merge di sincronizzazione
     );
 
     final repository = _ref.read(purchaseRepositoryProvider);

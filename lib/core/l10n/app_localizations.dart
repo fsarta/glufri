@@ -1513,6 +1513,224 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'PRO'**
   String get proHeader;
+
+  /// No description provided for @helpAndSupport.
+  ///
+  /// In it, this message translates to:
+  /// **'Aiuto & Supporto'**
+  String get helpAndSupport;
+
+  /// No description provided for @featureRequiresConnection.
+  ///
+  /// In it, this message translates to:
+  /// **'Questa funzione richiede una connessione internet.'**
+  String get featureRequiresConnection;
+
+  /// No description provided for @loginRequiresConnection.
+  ///
+  /// In it, this message translates to:
+  /// **'Il login richiede una connessione internet.'**
+  String get loginRequiresConnection;
+
+  /// No description provided for @authRequiresConnection.
+  ///
+  /// In it, this message translates to:
+  /// **"L'autenticazione richiede una connessione internet."**
+  String get authRequiresConnection;
+
+  /// No description provided for @details.
+  ///
+  /// In it, this message translates to:
+  /// **'Dettagli'**
+  String get details;
+
+  /// No description provided for @novaProcessingLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Processazione (NOVA)'**
+  String get novaProcessingLabel;
+
+  /// No description provided for @ingredients.
+  ///
+  /// In it, this message translates to:
+  /// **'Ingredienti'**
+  String get ingredients;
+
+  /// No description provided for @allergens.
+  ///
+  /// In it, this message translates to:
+  /// **'Allergeni'**
+  String get allergens;
+
+  /// No description provided for @novaGroup1.
+  ///
+  /// In it, this message translates to:
+  /// **'Non processato'**
+  String get novaGroup1;
+
+  /// No description provided for @novaGroup2.
+  ///
+  /// In it, this message translates to:
+  /// **'Poco processato'**
+  String get novaGroup2;
+
+  /// No description provided for @novaGroup3.
+  ///
+  /// In it, this message translates to:
+  /// **'Processato'**
+  String get novaGroup3;
+
+  /// No description provided for @novaGroup4.
+  ///
+  /// In it, this message translates to:
+  /// **'Ultra-processato'**
+  String get novaGroup4;
+
+  /// No description provided for @notAvailableShort.
+  ///
+  /// In it, this message translates to:
+  /// **'N/D'**
+  String get notAvailableShort;
+
+  /// No description provided for @supportSearchHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Cerca una domanda...'**
+  String get supportSearchHint;
+
+  /// No description provided for @faqLoadError.
+  ///
+  /// In it, this message translates to:
+  /// **'Errore nel caricare le FAQ'**
+  String get faqLoadError;
+
+  /// No description provided for @noFaqFound.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna risposta trovata.'**
+  String get noFaqFound;
+
+  /// No description provided for @noAnswerFound.
+  ///
+  /// In it, this message translates to:
+  /// **'Non hai trovato la risposta?'**
+  String get noAnswerFound;
+
+  /// No description provided for @contactSupport.
+  ///
+  /// In it, this message translates to:
+  /// **'Contatta il supporto'**
+  String get contactSupport;
+
+  /// No description provided for @contactSupportTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Contatta il Supporto'**
+  String get contactSupportTitle;
+
+  /// No description provided for @supportCategoryTechnical.
+  ///
+  /// In it, this message translates to:
+  /// **'Problema Tecnico'**
+  String get supportCategoryTechnical;
+
+  /// No description provided for @supportCategoryFeature.
+  ///
+  /// In it, this message translates to:
+  /// **'Domanda su una feature'**
+  String get supportCategoryFeature;
+
+  /// No description provided for @supportCategorySuggestion.
+  ///
+  /// In it, this message translates to:
+  /// **'Suggerimento'**
+  String get supportCategorySuggestion;
+
+  /// No description provided for @supportCategoryOther.
+  ///
+  /// In it, this message translates to:
+  /// **'Altro'**
+  String get supportCategoryOther;
+
+  /// No description provided for @reportIssueChooseCategory.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli una categoria per aiutarci a capire meglio il problema.'**
+  String get reportIssueChooseCategory;
+
+  /// No description provided for @reportIssueDescribe.
+  ///
+  /// In it, this message translates to:
+  /// **'Descrivi il tuo problema o suggerimento nel dettaglio.'**
+  String get reportIssueDescribe;
+
+  /// No description provided for @reportIssueDescribeHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Più dettagli fornisci, meglio potremo aiutarti...'**
+  String get reportIssueDescribeHint;
+
+  /// No description provided for @reportIssueAttachDebug.
+  ///
+  /// In it, this message translates to:
+  /// **'Allega informazioni di debug'**
+  String get reportIssueAttachDebug;
+
+  /// No description provided for @reportIssueAttachDebugSubtitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Aiuta a risolvere il problema più velocemente.'**
+  String get reportIssueAttachDebugSubtitle;
+
+  /// No description provided for @reportIssueSendEmail.
+  ///
+  /// In it, this message translates to:
+  /// **'Invia Report tramite Email'**
+  String get reportIssueSendEmail;
+
+  /// No description provided for @reportIssueEmailError.
+  ///
+  /// In it, this message translates to:
+  /// **"Impossibile aprire l'app di posta."**
+  String get reportIssueEmailError;
+
+  /// No description provided for @proWithAds.
+  ///
+  /// In it, this message translates to:
+  /// **'Con annunci'**
+  String get proWithAds;
+
+  /// No description provided for @shoppingListSearchHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Cerca per lista o prodotto...'**
+  String get shoppingListSearchHint;
+
+  /// No description provided for @noShoppingListsFound.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna lista trovata per la tua ricerca.'**
+  String get noShoppingListsFound;
+
+  /// No description provided for @listCreateError.
+  ///
+  /// In it, this message translates to:
+  /// **'Errore: impossibile creare la lista. Riprova.'**
+  String get listCreateError;
+
+  /// No description provided for @listCreated.
+  ///
+  /// In it, this message translates to:
+  /// **"Lista '{name}' creata!"**
+  String listCreated(Object name);
+
+
+  /// No description provided for @proRequiredForDetails.
+  ///
+  /// In it, this message translates to:
+  /// **'Passa a Pro per vedere ingredienti e Nutri-Score!'**
+  String get proRequiredForDetails;
+
 }
 
 class _AppLocalizationsDelegate

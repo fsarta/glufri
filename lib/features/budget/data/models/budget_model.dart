@@ -22,13 +22,20 @@ class BudgetModel extends HiveObject {
   @HiveField(4)
   double? totalBudget;
 
+  /// Timestamp dell'ultima modifica, per il merge di sincronizzazione per-record.
+  @HiveField(5)
+  late DateTime updatedAt;
+
   BudgetModel({
     required this.id,
     required this.year,
     required this.month,
     this.glutenFreeBudget,
     this.totalBudget,
-  });
+    DateTime? updatedAt,
+  }) {
+    this.updatedAt = updatedAt ?? DateTime.now();
+  }
 
   Map<String, dynamic> toJson() {
     return {
@@ -37,8 +44,8 @@ class BudgetModel extends HiveObject {
       'month': month,
       'glutenFreeBudget': glutenFreeBudget,
       'totalBudget': totalBudget,
-      // Aggiungiamo un timestamp per future logiche di ordinamento
-      'lastUpdated': FieldValue.serverTimestamp(),
+      'updatedAt': Timestamp.fromDate(updatedAt),
+      'deleted': false,
     };
   }
 
@@ -49,6 +56,7 @@ class BudgetModel extends HiveObject {
       month: json['month'],
       glutenFreeBudget: (json['glutenFreeBudget'] as num?)?.toDouble(),
       totalBudget: (json['totalBudget'] as num?)?.toDouble(),
+      updatedAt: (json['updatedAt'] as Timestamp?)?.toDate(),
     );
   }
 }

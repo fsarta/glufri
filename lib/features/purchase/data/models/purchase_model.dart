@@ -25,6 +25,12 @@ class PurchaseModel extends HiveObject {
   @HiveField(5)
   String currency;
 
+  /// Timestamp dell'ultima modifica, usato per il merge di sincronizzazione
+  /// per-record (last-write-wins). Per i record creati prima dell'introduzione
+  /// di questo campo, il fallback è la data dell'acquisto.
+  @HiveField(6)
+  late DateTime updatedAt;
+
   String get smartTitle {
     // Regola 1: Non ci sono note utente (per ora, ma potremmo aggiungerle in futuro).
     // Partiamo dalla Regola 2.
@@ -81,7 +87,11 @@ class PurchaseModel extends HiveObject {
     required this.total,
     required this.items,
     this.currency = 'EUR',
-  });
+    DateTime? updatedAt,
+  }) {
+    // Fallback alla data acquisto per retrocompatibilità con i record esistenti.
+    this.updatedAt = updatedAt ?? date;
+  }
 
   Map<String, dynamic> toJson() {
     return {
@@ -93,6 +103,9 @@ class PurchaseModel extends HiveObject {
       'total': total,
       'items': items.map((item) => item.toJson()).toList(), // Converte la lista
       'currency': currency,
+      'updatedAt': Timestamp.fromDate(updatedAt),
+      // Il flag di cancellazione (tombstone) vive solo sul cloud.
+      'deleted': false,
     };
   }
 
@@ -107,6 +120,8 @@ class PurchaseModel extends HiveObject {
           .map((itemJson) => PurchaseItemModel.fromJson(itemJson))
           .toList(), // Converte la lista
       currency: json['currency'],
+      updatedAt: (json['updatedAt'] as Timestamp?)?.toDate() ??
+          (json['date'] as Timestamp).toDate(),
     );
   }
 }

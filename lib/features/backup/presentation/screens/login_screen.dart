@@ -26,11 +26,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   // Aggiungi la funzione helper per la notifica
   void _showOfflineSnackbar() {
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          "L'autenticazione richiede una connessione internet.",
-        ), // TODO: Localize
+      SnackBar(
+        content: Text(l10n.authRequiresConnection),
         backgroundColor: Colors.orange,
       ),
     );

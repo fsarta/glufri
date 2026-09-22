@@ -21,7 +21,6 @@ import 'package:glufri/features/purchase/data/models/purchase_model.dart';
 import 'package:glufri/features/purchase/presentation/providers/purchase_providers.dart';
 import 'package:glufri/features/settings/presentation/providers/settings_provider.dart';
 import 'package:glufri/features/shell/presentation/screens/main_shell_screen.dart';
-import 'package:glufri/features/backup/domain/sync_service.dart';
 import 'package:glufri/features/shopping_list/data/models/shopping_list_item_model.dart';
 import 'package:glufri/features/shopping_list/data/models/shopping_list_model.dart';
 import 'package:glufri/features/shopping_list/presentation/providers/shopping_list_providers.dart';
@@ -129,62 +128,28 @@ class _GlufriAppState extends ConsumerState<GlufriApp> {
       // se l'utente ha scelto di unire i dati.
       final bool didMergeAndBackup = await _showMigrationDialog(userId);
 
-      // --- STEP 2: SYNC INTELLIGENTE ---
-      // Eseguiamo il sync intelligente solo se NON abbiamo appena fatto una migrazione
-      // con backup, per evitare operazioni ridondanti.
+      // --- STEP 2: SINCRONIZZAZIONE A DUE VIE (merge per-record) ---
+      // Eseguiamo il sync solo se NON abbiamo appena fatto una migrazione con
+      // backup, per evitare operazioni ridondanti. La nuova logica è
+      // non distruttiva: fonde local e cloud per ogni record senza sovrascrivere
+      // interi lati e senza far "resuscitare" i record cancellati.
       if (!didMergeAndBackup) {
         final syncService = ref.read(syncServiceProvider);
+        debugPrint('[Sync] Avvio sincronizzazione a due vie...');
+        await syncService.synchronize();
 
-        final futures = await Future.wait([
-          syncService.getLatestPurchaseDateFromLocal(),
-          syncService.getLatestPurchaseDateFromCloud(),
-        ]);
-        final localLatestDate = futures[0];
-        final cloudLatestDate = futures[1];
+        // Aggiorna tutte le viste dopo il merge.
+        ref.invalidate(purchaseListProvider);
+        ref.invalidate(favoriteListProvider);
+        ref.invalidate(shoppingListsProvider);
+        ref.invalidate(currentMonthBudgetProvider);
 
-        debugPrint(
-          '[Sync] Data locale più recente (utente loggato): $localLatestDate',
-        );
-        debugPrint('[Sync] Data cloud più recente: $cloudLatestDate');
-
-        // Logica decisionale (invariata, ma ora eseguita nel momento giusto)
-        if (localLatestDate == null && cloudLatestDate == null) {
-          debugPrint('[Sync] Decisione: Nessun dato da sincronizzare.');
-        } else if (localLatestDate == null ||
-            (cloudLatestDate != null &&
-                cloudLatestDate.isAfter(localLatestDate))) {
-          debugPrint(
-            '[Sync] Decisione: Dati cloud più recenti. Avvio RESTORE...',
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(l10n.restoreSuccess)),
           );
-          await syncService.restoreFromCloud();
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text("Dati sincronizzati dal cloud.")),
-            );
-          }
-          ref.invalidate(purchaseListProvider);
-          ref.invalidate(favoriteListProvider);
-          ref.invalidate(shoppingListsProvider);
-          ref.invalidate(currentMonthBudgetProvider);
-          debugPrint('[Sync] RESTORE completato.');
-        } else if (cloudLatestDate == null ||
-            localLatestDate!.isAfter(cloudLatestDate)) {
-          debugPrint(
-            '[Sync] Decisione: Dati locali più recenti. Avvio BACKUP...',
-          );
-          await syncService.backupToCloud();
-          if (mounted)
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text(
-                  "Le modifiche offline sono state salvate nel cloud.",
-                ),
-              ),
-            );
-          ref.invalidate(purchaseListProvider);
-        } else {
-          debugPrint('[Sync] Decisione: Dati già sincronizzati.');
         }
+        debugPrint('[Sync] Sincronizzazione completata.');
       }
     } catch (e) {
       debugPrint('[Sync & Migration] *** ERRORE CATTURATO: $e ***');
@@ -281,6 +246,7 @@ class _GlufriAppState extends ConsumerState<GlufriApp> {
                 total: oldPurchase.total,
                 items: newItems,
                 currency: oldPurchase.currency,
+                updatedAt: oldPurchase.updatedAt,
               );
 
               // 5. Aggiungiamo il clone alla nostra mappa.

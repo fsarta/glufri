@@ -3,6 +3,7 @@
 import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:glufri/core/l10n/app_localizations.dart';
 import 'package:glufri/features/backup/presentation/providers/user_provider.dart';
 import 'package:glufri/features/monetization/presentation/providers/monetization_provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -17,8 +18,29 @@ class ReportIssueScreen extends ConsumerStatefulWidget {
 
 class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
   final _descriptionController = TextEditingController();
-  String _selectedCategory = 'Problema Tecnico'; // TODO: Localize
+  // Chiavi stabili indipendenti dalla lingua (usate anche nel corpo email).
+  static const List<String> _categoryKeys = [
+    'technical',
+    'feature',
+    'suggestion',
+    'other',
+  ];
+  String _selectedCategory = 'technical';
   bool _attachDebugInfo = true;
+
+  String _categoryLabel(AppLocalizations l10n, String key) {
+    switch (key) {
+      case 'feature':
+        return l10n.supportCategoryFeature;
+      case 'suggestion':
+        return l10n.supportCategorySuggestion;
+      case 'other':
+        return l10n.supportCategoryOther;
+      case 'technical':
+      default:
+        return l10n.supportCategoryTechnical;
+    }
+  }
 
   @override
   void dispose() {
@@ -27,6 +49,8 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
   }
 
   Future<void> _sendSupportEmail() async {
+    final l10n = AppLocalizations.of(context)!;
+    final categoryLabel = _categoryLabel(l10n, _selectedCategory);
     // 1. Raccogli i dati di debug
     final packageInfo = await PackageInfo.fromPlatform();
     final appVersion = packageInfo.version;
@@ -47,7 +71,7 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
       OS: $os $osVersion
       User ID: $userId
       Is Pro: $isPro
-      Categoria: $_selectedCategory
+      Categoria: $categoryLabel
       -------------------------------------------
       """;
     }
@@ -66,7 +90,7 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
       // path: 'tuo.supporto@esempio.com', // <-- INSERISCI LA TUA EMAIL REALE
       path: 'frasar86@gmail.com',
       query:
-          'subject=${Uri.encodeComponent('Supporto Glufri: [$_selectedCategory]')}&body=${Uri.encodeComponent(emailBody)}',
+          'subject=${Uri.encodeComponent('Supporto Glufri: [$categoryLabel]')}&body=${Uri.encodeComponent(emailBody)}',
     );
 
     try {
@@ -77,11 +101,10 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
       }
     } catch (e) {
       if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              "Impossibile aprire l'app di posta. Contattaci a tuo.supporto@esempio.com",
-            ),
+            content: Text(l10n.reportIssueEmailError),
           ),
         );
       }
@@ -90,36 +113,31 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Contatta il Supporto"), // TODO: Localize
+        title: Text(l10n.contactSupportTitle),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              "Scegli una categoria per aiutarci a capire meglio il problema.",
-              style: TextStyle(fontWeight: FontWeight.bold),
+            Text(
+              l10n.reportIssueChooseCategory,
+              style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
               value: _selectedCategory,
-              items:
-                  [
-                        'Problema Tecnico', // TODO: Localize
-                        'Domanda su una feature',
-                        'Suggerimento',
-                        'Altro',
-                      ]
-                      .map(
-                        (category) => DropdownMenuItem(
-                          value: category,
-                          child: Text(category),
-                        ),
-                      )
-                      .toList(),
+              items: _categoryKeys
+                  .map(
+                    (key) => DropdownMenuItem(
+                      value: key,
+                      child: Text(_categoryLabel(l10n, key)),
+                    ),
+                  )
+                  .toList(),
               onChanged: (value) {
                 if (value != null) setState(() => _selectedCategory = value);
               },
@@ -127,32 +145,30 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
             ),
 
             const SizedBox(height: 24),
-            const Text(
-              "Descrivi il tuo problema o suggerimento nel dettaglio.",
-              style: TextStyle(fontWeight: FontWeight.bold),
+            Text(
+              l10n.reportIssueDescribe,
+              style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             TextFormField(
               controller: _descriptionController,
               maxLines: 8,
-              decoration: const InputDecoration(
-                border: OutlineInputBorder(),
-                hintText: "Più dettagli fornisci, meglio potremo aiutarti...",
+              decoration: InputDecoration(
+                border: const OutlineInputBorder(),
+                hintText: l10n.reportIssueDescribeHint,
               ),
             ),
             const SizedBox(height: 16),
             SwitchListTile(
-              title: const Text("Allega informazioni di debug"),
-              subtitle: const Text(
-                "Aiuta a risolvere il problema più velocemente.",
-              ),
+              title: Text(l10n.reportIssueAttachDebug),
+              subtitle: Text(l10n.reportIssueAttachDebugSubtitle),
               value: _attachDebugInfo,
               onChanged: (value) => setState(() => _attachDebugInfo = value),
             ),
             const SizedBox(height: 24),
             FilledButton(
               onPressed: _sendSupportEmail,
-              child: const Text("Invia Report tramite Email"),
+              child: Text(l10n.reportIssueSendEmail),
             ),
           ],
         ),

@@ -1,0 +1,21 @@
+rules_version = '2';
+
+// Regole di sicurezza per Glufri.
+// Modello dati: ogni utente possiede il proprio documento sotto /users/{uid}
+// e tutte le sotto-collezioni (purchases, favorites, shopping_lists, budgets).
+// Un utente può leggere e scrivere ESCLUSIVAMENTE i propri dati.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Documento radice dell'utente e qualsiasi sotto-collezione/documento annidato.
+    match /users/{userId}/{document=**} {
+      allow read, write: if request.auth != null
+                         && request.auth.uid == userId;
+    }
+
+    // Nega tutto il resto per default (difesa in profondità).
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

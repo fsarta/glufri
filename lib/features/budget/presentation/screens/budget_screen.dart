@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:glufri/core/l10n/app_localizations.dart';
 import 'package:glufri/features/backup/domain/sync_service.dart';
 import 'package:glufri/features/budget/data/models/budget_model.dart';
 import 'package:glufri/features/budget/presentation/providers/budget_providers.dart';
@@ -28,6 +29,7 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     // Assicurati che l'italiano (o altre lingue) sia inizializzato in main.dart
     final monthName = DateFormat.yMMMM(
       Localizations.localeOf(context).languageCode,
@@ -59,14 +61,14 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
           tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
           onPressed: () => Scaffold.of(context).openDrawer(),
         ),
-        title: Text('Budget di $monthName'), // TODO: Localize
+        title: Text(l10n.budgetTitle(monthName)),
         actions: [
           IconButton(
             icon: const Icon(Icons.save),
             onPressed: budgetAsync.isLoading
                 ? null
                 : _saveBudget, // Disabilita durante il caricamento
-            tooltip: 'Salva Budget', // TODO: Localize
+            tooltip: l10n.saveBudget,
           ),
         ],
       ),
@@ -107,16 +109,16 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
                 const Divider(height: 48),
 
                 // Sezione per impostare i budget
-                Text('Imposta Budget', style: theme.textTheme.headlineSmall),
+                Text(l10n.setBudget, style: theme.textTheme.headlineSmall),
                 const SizedBox(height: 16),
                 _BudgetTextField(
                   controller: _gfController,
-                  label: 'Budget Senza Glutine',
+                  label: l10n.budgetSetGlutenFree,
                 ),
                 const SizedBox(height: 12),
                 _BudgetTextField(
                   controller: _totalController,
-                  label: 'Budget Totale',
+                  label: l10n.budgetSetTotal,
                 ),
               ],
             ),
@@ -140,6 +142,7 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
       month: now.month,
       glutenFreeBudget: newGfBudget,
       totalBudget: newTotalBudget,
+      updatedAt: DateTime.now(), // per il merge di sincronizzazione
     );
 
     // 1. Salva in locale
@@ -189,7 +192,7 @@ class _BudgetTextField extends StatelessWidget {
     return TextFormField(
       controller: controller,
       decoration: InputDecoration(
-        labelText: label, // TODO: Localize
+        labelText: label,
         suffixText: '€',
         border: const OutlineInputBorder(),
       ),

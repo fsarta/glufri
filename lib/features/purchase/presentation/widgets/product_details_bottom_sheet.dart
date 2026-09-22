@@ -61,7 +61,7 @@ Future<void> showProductDetailsBottomSheet(
               ),
               _buildDetailRow(
                 context,
-                "Processazione (NOVA)", // TODO: Localize
+                l10n.novaProcessingLabel,
                 _getNovaGroupWidget(context, product.novaGroup),
               ),
 
@@ -70,7 +70,7 @@ Future<void> showProductDetailsBottomSheet(
               if (product.ingredients != null &&
                   product.ingredients!.isNotEmpty)
                 ExpansionTile(
-                  title: const Text("Ingredienti"), // TODO: Localize
+                  title: Text(l10n.ingredients),
                   children: [
                     Padding(
                       padding: const EdgeInsets.all(8.0),
@@ -82,7 +82,7 @@ Future<void> showProductDetailsBottomSheet(
               // Allergeni (se presenti)
               if (product.allergens != null && product.allergens!.isNotEmpty)
                 ExpansionTile(
-                  title: const Text("Allergeni"), // TODO: Localize
+                  title: Text(l10n.allergens),
                   initiallyExpanded: true,
                   children: [
                     Padding(
@@ -118,7 +118,8 @@ Widget _buildDetailRow(BuildContext context, String label, Widget valueWidget) {
 
 // Widget helper per il Nutri-Score
 Widget _getNutriScoreWidget(BuildContext context, String? score) {
-  if (score == null || score.isEmpty) return const Text("N/D");
+  final l10n = AppLocalizations.of(context)!;
+  if (score == null || score.isEmpty) return Text(l10n.notAvailableShort);
 
   final Map<String, Color> colors = {
     'a': Colors.green.shade800,
@@ -143,17 +144,18 @@ Widget _getNutriScoreWidget(BuildContext context, String? score) {
 
 // Widget helper per il gruppo NOVA
 Widget _getNovaGroupWidget(BuildContext context, int? group) {
-  if (group == null) return const Text("N/D");
+  final l10n = AppLocalizations.of(context)!;
+  if (group == null) return Text(l10n.notAvailableShort);
 
   final Map<int, String> descriptions = {
-    1: "Non processato",
-    2: "Poco processato",
-    3: "Processato",
-    4: "Ultra-processato",
+    1: l10n.novaGroup1,
+    2: l10n.novaGroup2,
+    3: l10n.novaGroup3,
+    4: l10n.novaGroup4,
   };
 
   return Text(
-    '${group} - ${descriptions[group] ?? ""}', // TODO: Localize
+    '$group - ${descriptions[group] ?? ""}',
     style: const TextStyle(fontWeight: FontWeight.bold),
   );
 }

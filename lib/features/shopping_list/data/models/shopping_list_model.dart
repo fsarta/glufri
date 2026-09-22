@@ -20,12 +20,20 @@ class ShoppingListModel extends HiveObject {
   @HiveField(3)
   late HiveList<ShoppingListItemModel> items;
 
+  /// Timestamp dell'ultima modifica, per il merge di sincronizzazione per-record.
+  /// Fallback alla data di creazione per i record esistenti.
+  @HiveField(4)
+  late DateTime updatedAt;
+
   ShoppingListModel({
     required this.id,
     required this.name,
     required this.dateCreated,
     required this.items,
-  });
+    DateTime? updatedAt,
+  }) {
+    this.updatedAt = updatedAt ?? dateCreated;
+  }
 
   Map<String, dynamic> toJson() {
     final itemsJson = items.map((item) => item.toJson()).toList();
@@ -34,6 +42,8 @@ class ShoppingListModel extends HiveObject {
       'name': name,
       'dateCreated': Timestamp.fromDate(dateCreated),
       'items': itemsJson,
+      'updatedAt': Timestamp.fromDate(updatedAt),
+      'deleted': false,
     };
   }
 
@@ -46,6 +56,8 @@ class ShoppingListModel extends HiveObject {
       name: json['name'],
       dateCreated: (json['dateCreated'] as Timestamp).toDate(),
       items: items,
+      updatedAt: (json['updatedAt'] as Timestamp?)?.toDate() ??
+          (json['dateCreated'] as Timestamp).toDate(),
     );
   }
 }

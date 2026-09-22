@@ -43,3 +43,22 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Gradle build output (should never be committed)
+/android/build/
+/android/.gradle/
+android/**/build/
+
+# Secrets & signing — NEVER commit these
+# NOTE: google-services.json and lib/firebase_options.dart are currently tracked.
+#       Firebase client config is not strictly secret, but keystores and the
+#       key.properties file below MUST stay out of version control.
+/android/key.properties
+*.jks
+*.keystore
+ios/Runner/GoogleService-Info.plist
+
+# Environment overrides passed via --dart-define-from-file
+env/*.json
+.env
+.env.*

@@ -111,13 +111,14 @@ class ShoppingListDetailScreen extends ConsumerWidget {
 
   // Dialogo che chiede se aggiungere da Preferiti o Manualmente
   void _showAddItemSourceDialog(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
     showModalBottomSheet(
       context: context,
       builder: (ctx) => Wrap(
         children: [
           ListTile(
             leading: const Icon(Icons.favorite),
-            title: const Text('Aggiungi da Preferiti'), // TODO: Localize
+            title: Text(l10n.addFromFavorites),
             onTap: () {
               Navigator.of(ctx).pop();
               _showFavoritesPickerForList(context, ref);
@@ -125,7 +126,7 @@ class ShoppingListDetailScreen extends ConsumerWidget {
           ),
           ListTile(
             leading: const Icon(Icons.edit),
-            title: const Text('Aggiungi manualmente'), // TODO: Localize
+            title: Text(l10n.addManual),
             onTap: () {
               Navigator.of(ctx).pop();
               final list = ref.read(singleShoppingListProvider(listId)).value;

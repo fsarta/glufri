@@ -1,0 +1,12 @@
+# Template per la firma di release Android.
+# Copia questo file in `android/key.properties` e compila i valori reali.
+# `android/key.properties` è ignorato da git e NON deve mai essere committato.
+#
+# Per generare un keystore:
+#   keytool -genkey -v -keystore ~/glufri-upload.jks \
+#     -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+
+storePassword=CHANGE_ME
+keyPassword=CHANGE_ME
+keyAlias=upload
+storeFile=/absolute/path/to/glufri-upload.jks

@@ -22,13 +22,14 @@ class FavoriteProductModelAdapter extends TypeAdapter<FavoriteProductModel> {
       barcode: fields[2] as String?,
       isGlutenFree: fields[3] as bool,
       defaultPrice: fields[4] as double?,
+      updatedAt: fields[5] as DateTime?,
     );
   }
 
   @override
   void write(BinaryWriter writer, FavoriteProductModel obj) {
     writer
-      ..writeByte(5)
+      ..writeByte(6)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -38,7 +39,9 @@ class FavoriteProductModelAdapter extends TypeAdapter<FavoriteProductModel> {
       ..writeByte(3)
       ..write(obj.isGlutenFree)
       ..writeByte(4)
-      ..write(obj.defaultPrice);
+      ..write(obj.defaultPrice)
+      ..writeByte(5)
+      ..write(obj.updatedAt);
   }
 
   @override

@@ -84,6 +84,8 @@ Future<void> main() async {
   await Hive.openBox<ShoppingListItemModel>('shopping_list_items_$localUserId');
   await Hive.openBox<BudgetModel>('budgets_$localUserId');
   await Hive.openBox<FavoriteProductModel>('favorites_$localUserId');
+  // Registro delle cancellazioni in attesa di propagazione al cloud (tombstone).
+  await Hive.openBox<int>('tombstones_$localUserId');
 
   // Controlla se l'utente ha già visto l'onboarding
   final prefs = await SharedPreferences.getInstance();

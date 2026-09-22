@@ -2,10 +2,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:glufri/core/config/ad_config.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
-
-// Usa SEMPRE gli ID di test durante lo sviluppo!
-const String _testAdUnitId = 'ca-app-pub-3940256099942544/1033173712';
 
 class InterstitialAdManager {
   InterstitialAd? _interstitialAd;
@@ -20,7 +18,7 @@ class InterstitialAdManager {
     }
 
     InterstitialAd.load(
-      adUnitId: _testAdUnitId, // Sostituisci con il tuo vero ID in produzione
+      adUnitId: AdConfig.interstitialAdUnitId,
       request: const AdRequest(),
       adLoadCallback: InterstitialAdLoadCallback(
         onAdLoaded: (ad) {

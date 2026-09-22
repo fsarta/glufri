@@ -7,6 +7,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:glufri/features/backup/domain/sync_service.dart';
+import 'package:glufri/features/backup/domain/tombstone_store.dart';
 import 'package:glufri/features/backup/presentation/providers/user_provider.dart';
 import 'package:glufri/features/favorites/data/models/favorite_product_model.dart';
 import 'package:glufri/features/purchase/data/datasources/purchase_local_datasource.dart';
@@ -96,10 +97,15 @@ class FavoriteActions {
     return _firestore.collection('users').doc(user.uid).collection('favorites');
   }
 
+  // Id dell'utente proprietario dei dati (loggato o ospite).
+  String get _userId => _auth.currentUser?.uid ?? localUserId;
+
   // 4. Modifica i metodi di scrittura
   Future<void> addFavorite(FavoriteProductModel product) async {
     // 4.1 Scrivi prima in locale (come prima)
     await _box.put(product.id, product);
+    // Un record ricreato con lo stesso id annulla un eventuale tombstone.
+    await TombstoneStore.clear(_userId, SyncCollections.favorites, product.id);
 
     // 4.2 Poi, prova a scrivere sul cloud
     try {
@@ -120,6 +126,8 @@ class FavoriteActions {
   Future<void> removeFavorite(String productId) async {
     // 4.1 Rimuovi prima da locale
     await _box.delete(productId);
+    // Registra il tombstone per propagare la cancellazione al prossimo sync.
+    await TombstoneStore.record(_userId, SyncCollections.favorites, productId);
 
     // 4.2 Poi, prova a rimuovere dal cloud
     try {
