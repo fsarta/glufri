@@ -280,7 +280,7 @@
   "dark": "Scuro",
   "language": "Lingua",
   "light": "Chiaro",
-  "privacyPolicyBody": "Informativa sul trattamento dei dati personali (GDPR – Reg. UE 2016/679)\n\n1. Titolare del trattamento\nTitolare: {controller}\nContatto privacy: {email}\n\n2. Archiviazione locale sul dispositivo\nAcquisti, budget, prodotti preferiti e liste della spesa vengono salvati localmente sul tuo dispositivo tramite Hive. Senza un account cloud, questi dati restano solo sul dispositivo.\n\n3. Backup cloud opzionale (Firebase)\nSe scegli di accedere con email o Google Sign-In, i tuoi dati vengono trasmessi e archiviati su Google Firebase (Authentication e Cloud Firestore), associati esclusivamente al tuo ID utente.\nBase giuridica: esecuzione del servizio richiesto (Art. 6(1)(b) GDPR).\n\n4. Pubblicità e consenso GDPR (Google AdMob)\nPer gli utenti del piano gratuito l'app mostra annunci banner e interstitial forniti da Google AdMob. Nell'UE/SEE/UK gli annunci personalizzati vengono richiesti solo previo consenso tramite Google UMP.\nBase giuridica: consenso dell'utente (Art. 6(1)(a) GDPR) o legittimo interesse per annunci non personalizzati.\nPuoi modificare o revocare le tue scelte in qualsiasi momento da Impostazioni → Preferenze privacy annunci.\n\n5. Acquisti in-app (Google Play / App Store)\nEventuali abbonamenti Glufri Pro sono gestiti direttamente dagli store ufficiali (Google Play / App Store). L'app non raccoglie né conserva i dati della tua carta di pagamento.\n\n6. Ricerca prodotti (Open Food Facts)\nQuando scansioni un codice a barre, viene inviato solo il codice a barre all'API pubblica di Open Food Facts per recuperare le informazioni del prodotto.\n\n7. Email di supporto\nSe scegli di contattare il supporto tramite email, puoi decidere se allegare dati tecnici di debug (versione app, sistema operativo, ID utente opzionale, stato Pro). I dati vengono usati solo per gestire la tua richiesta.\n\n8. Conservazione e diritti dell'interessato (Art. 15–22 GDPR)\nI dati nel cloud vengono conservati finché mantieni attivo l'account. Puoi:\n• Accedere ai tuoi dati ed esportarli in formato CSV/PDF (portabilità).\n• Rettificare acquisti, liste, budget e preferiti direttamente nell'app.\n• Eliminare definitivamente l'account e tutti i dati cloud da Impostazioni → Elimina Account.\n• Revocare il consenso pubblicitario da Impostazioni → Preferenze privacy annunci.\n• Presentare reclamo all'Autorità Garante competente per la protezione dei dati personali.\n\nPer richieste privacy: {email}",
+  "privacyPolicyBody": "Informativa sul trattamento dei dati personali (GDPR – Reg. UE 2016/679)\n\n1. Titolare del trattamento\nTitolare: {controller}\nContatto privacy: {email}\n\n2. Archiviazione locale sul dispositivo\nAcquisti, budget, prodotti preferiti e liste della spesa vengono salvati localmente sul tuo dispositivo tramite Hive. Senza un account cloud, questi dati restano solo sul dispositivo.\n\n3. Backup cloud opzionale (Firebase)\nSe scegli di accedere con email o Google Sign-In, i tuoi dati vengono trasmessi e archiviati su Google Firebase (Authentication e Cloud Firestore), associati esclusivamente al tuo ID utente.\nBase giuridica: esecuzione del servizio richiesto (Art. 6(1)(b) GDPR).\n\n4. Pubblicità e consenso GDPR (Google AdMob)\nPer gli utenti del piano gratuito l'app mostra annunci banner e interstitial forniti da Google AdMob. Nell'UE/SEE/UK gli annunci personalizzati vengono richiesti solo previo consenso tramite Google UMP.\nBase giuridica: consenso dell'utente (Art. 6(1)(a) GDPR) o legittimo interesse per annunci non personalizzati.\nPuoi modificare o revocare le tue scelte in qualsiasi momento da Impostazioni → Preferenze privacy annunci.\n\n5. Acquisti in-app (Google Play / App Store)\nEventuali abbonamenti Glufri Pro sono gestiti direttamente dagli store ufficiali (Google Play / App Store). L'app non raccoglie né conserva i dati della tua carta di pagamento.\n\n6. Ricerca prodotti (Open Food Facts)\nQuando scansioni un codice a barre, viene inviato solo il codice a barre all'API pubblica di Open Food Facts per recuperare le informazioni del prodotto.\n\n7. Email di supporto\nSe scegli di contattare il supporto tramite email, puoi decidere se allegare dati tecnici di debug (versione app, sistema operativo, ID utente opzionale, stato Pro). I dati vengono usati solo per gestire la tua richiesta.\n\n8. Conservazione e diritti dell'interessato (Art. 15–22 GDPR)\nI dati nel cloud vengono conservati finché mantieni attivo l'account. Puoi:\n• Accedere ai tuoi dati ed esportarli in formato CSV/PDF (portabilità).\n• Rettificare acquisti, liste, budget e preferiti direttamente nell'app.\n• Eliminare definitivamente l'account e tutti i dati cloud da Impostazioni → Elimina Account.\n• Revocare il consenso pubblicitario da Impostazioni → Preferenze privacy annunci.\n• Presentare reclamo all'Autorità Garante competente per la protezione dei dati personali.\n\nPer richieste privacy: {email}\n\n9. Posizione GPS opzionale (OpenStreetMap)\nSolo se concedi il permesso o tocchi il pulsante GPS, l'app legge la tua posizione per suggerirti i supermercati vicini interrogando OpenStreetMap Overpass API. Le coordinate non vengono salvate sul cloud a meno che tu non scelga volontariamente di salvarle in un supermercato.",
   "privacyPolicyTitle": "Informativa Privacy",
   "settingsAccountAndBackup": "Account e Backup (Pro)",
   "settingsLanguageSystem": "Sistema",
@@ -557,6 +557,51 @@
     "placeholders": {
       "version": {
         "type": "String"
+      }
+    }
+  },
+  "savedStoresTitle": "Supermercati salvati",
+  "addStore": "Nuovo supermercato",
+  "editStore": "Modifica supermercato",
+  "noSavedStores": "Nessun supermercato salvato.\nAggiungi un punto vendita per richiamarlo velocemente con tutti i suoi dati.",
+  "storeSearchHint": "Cerca supermercato o città...",
+  "storeSaved": "Supermercato salvato.",
+  "storeDeleted": "'{name}' rimosso dai supermercati.",
+  "storeDuplicateWarning": "Esiste già un supermercato con questo nome.",
+  "storeNameLabel": "Nome insegna / supermercato",
+  "storeBusinessName": "Ragione sociale (opzionale)",
+  "storeVatNumber": "Partita IVA (opzionale)",
+  "storeAddress": "Indirizzo / Via (opzionale)",
+  "storeCity": "Città",
+  "storePostalCode": "CAP",
+  "storeProvince": "Provincia",
+  "storeCountry": "Nazione",
+  "storePhone": "Telefono (opzionale)",
+  "storeNotes": "Note (opzionale)",
+  "storeCoordinates": "Coordinate GPS (opzionale)",
+  "storeUseCurrentLocation": "Usa posizione attuale",
+  "storeLocationCaptured": "Posizione acquisita.",
+  "storeNearbyTitle": "Vicino a te:",
+  "storeNearbyLoading": "Ricerca supermercati vicini...",
+  "storeNearbyNoneFound": "Nessun supermercato trovato nelle vicinanze.",
+  "storeNearbyButtonTooltip": "Suggerisci supermercati vicini (GPS)",
+  "storeLocationPermissionDenied": "Permesso posizione negato. Puoi comunque inserire il supermercato manualmente.",
+  "storeLocationServiceDisabled": "Attiva il GPS per cercare i supermercati vicini.",
+  "storeSaveOptionalTooltip": "Salva o modifica scheda supermercato",
+  "storeDistanceMeters": "{meters} m",
+  "storeSavedBadge": "Salvato",
+  "storeFromHistoryBadge": "Storico",
+  "@storeDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@storeDistanceMeters": {
+    "placeholders": {
+      "meters": {
+        "type": "int"
       }
     }
   }

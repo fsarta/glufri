@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:glufri/core/l10n/app_localizations.dart';
 import 'package:glufri/core/providers/connectivity_provider.dart';
+import 'package:glufri/core/widgets/glufri_logo.dart';
 import 'package:glufri/features/backup/domain/auth_repository.dart';
 import 'package:glufri/features/backup/presentation/providers/user_provider.dart';
 import 'package:glufri/features/backup/presentation/screens/forgot_password_screen.dart';
@@ -118,11 +119,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(vertical: 40.0),
-                  child: Icon(
-                    Icons.shopping_cart_checkout_rounded,
-                    size: 80,
-                    color: theme.colorScheme.primary,
-                  ),
+                  child: const Center(child: GlufriLogo(size: 96)),
                 ),
                 Text(
                   l10n.loginWelcome,

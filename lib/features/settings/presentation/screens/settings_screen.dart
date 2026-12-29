@@ -8,6 +8,7 @@ import 'package:glufri/core/providers/connectivity_provider.dart';
 import 'package:glufri/core/services/consent_service.dart';
 import 'package:glufri/core/utils/debug_data_seeder.dart';
 import 'package:glufri/core/utils/debug_overrides.dart';
+import 'package:glufri/core/widgets/glufri_logo.dart';
 import 'package:glufri/features/backup/domain/auth_repository.dart';
 import 'package:glufri/features/backup/domain/sync_service.dart';
 import 'package:glufri/features/backup/presentation/providers/user_provider.dart';
@@ -21,6 +22,7 @@ import 'package:glufri/features/settings/presentation/providers/settings_provide
 import 'package:glufri/features/settings/presentation/screens/privacy_policy_screen.dart';
 import 'package:glufri/features/settings/presentation/screens/support_screen.dart';
 import 'package:glufri/features/shopping_list/presentation/providers/shopping_list_providers.dart';
+import 'package:glufri/features/store/presentation/providers/store_providers.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -53,6 +55,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ref.invalidate(shoppingListsProvider);
     ref.invalidate(currentMonthBudgetProvider);
     ref.invalidate(budgetForMonthProvider);
+    ref.invalidate(storeBoxProvider);
+    ref.invalidate(storeListProvider);
   }
 
   Future<void> _confirmAndDeleteAccount(
@@ -540,11 +544,8 @@ class _AboutAppTile extends ConsumerWidget {
       builder: (ctx) => AlertDialog(
         title: Row(
           children: [
-            Icon(
-              Icons.eco_outlined,
-              color: Theme.of(ctx).colorScheme.primary,
-            ),
-            const SizedBox(width: 8),
+            const GlufriLogo(size: 44),
+            const SizedBox(width: 12),
             Expanded(child: Text(l10n.aboutAppTitle)),
           ],
         ),

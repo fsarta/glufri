@@ -1085,7 +1085,7 @@ abstract class AppLocalizations {
   /// No description provided for @privacyPolicyBody.
   ///
   /// In it, this message translates to:
-  /// **'Informativa sul trattamento dei dati personali (GDPR – Reg. UE 2016/679)\n\n1. Titolare del trattamento\nTitolare: {controller}\nContatto privacy: {email}\n\n2. Archiviazione locale sul dispositivo\nAcquisti, budget, prodotti preferiti e liste della spesa vengono salvati localmente sul tuo dispositivo tramite Hive. Senza un account cloud, questi dati restano solo sul dispositivo.\n\n3. Backup cloud opzionale (Firebase)\nSe scegli di accedere con email o Google Sign-In, i tuoi dati vengono trasmessi e archiviati su Google Firebase (Authentication e Cloud Firestore), associati esclusivamente al tuo ID utente.\nBase giuridica: esecuzione del servizio richiesto (Art. 6(1)(b) GDPR).\n\n4. Pubblicità e consenso GDPR (Google AdMob)\nPer gli utenti del piano gratuito l\'app mostra annunci banner e interstitial forniti da Google AdMob. Nell\'UE/SEE/UK gli annunci personalizzati vengono richiesti solo previo consenso tramite Google UMP.\nBase giuridica: consenso dell\'utente (Art. 6(1)(a) GDPR) o legittimo interesse per annunci non personalizzati.\nPuoi modificare o revocare le tue scelte in qualsiasi momento da Impostazioni → Preferenze privacy annunci.\n\n5. Acquisti in-app (Google Play / App Store)\nEventuali abbonamenti Glufri Pro sono gestiti direttamente dagli store ufficiali (Google Play / App Store). L\'app non raccoglie né conserva i dati della tua carta di pagamento.\n\n6. Ricerca prodotti (Open Food Facts)\nQuando scansioni un codice a barre, viene inviato solo il codice a barre all\'API pubblica di Open Food Facts per recuperare le informazioni del prodotto.\n\n7. Email di supporto\nSe scegli di contattare il supporto tramite email, puoi decidere se allegare dati tecnici di debug (versione app, sistema operativo, ID utente opzionale, stato Pro). I dati vengono usati solo per gestire la tua richiesta.\n\n8. Conservazione e diritti dell\'interessato (Art. 15–22 GDPR)\nI dati nel cloud vengono conservati finché mantieni attivo l\'account. Puoi:\n• Accedere ai tuoi dati ed esportarli in formato CSV/PDF (portabilità).\n• Rettificare acquisti, liste, budget e preferiti direttamente nell\'app.\n• Eliminare definitivamente l\'account e tutti i dati cloud da Impostazioni → Elimina Account.\n• Revocare il consenso pubblicitario da Impostazioni → Preferenze privacy annunci.\n• Presentare reclamo all\'Autorità Garante competente per la protezione dei dati personali.\n\nPer richieste privacy: {email}'**
+  /// **'Informativa sul trattamento dei dati personali (GDPR – Reg. UE 2016/679)\n\n1. Titolare del trattamento\nTitolare: {controller}\nContatto privacy: {email}\n\n2. Archiviazione locale sul dispositivo\nAcquisti, budget, prodotti preferiti e liste della spesa vengono salvati localmente sul tuo dispositivo tramite Hive. Senza un account cloud, questi dati restano solo sul dispositivo.\n\n3. Backup cloud opzionale (Firebase)\nSe scegli di accedere con email o Google Sign-In, i tuoi dati vengono trasmessi e archiviati su Google Firebase (Authentication e Cloud Firestore), associati esclusivamente al tuo ID utente.\nBase giuridica: esecuzione del servizio richiesto (Art. 6(1)(b) GDPR).\n\n4. Pubblicità e consenso GDPR (Google AdMob)\nPer gli utenti del piano gratuito l\'app mostra annunci banner e interstitial forniti da Google AdMob. Nell\'UE/SEE/UK gli annunci personalizzati vengono richiesti solo previo consenso tramite Google UMP.\nBase giuridica: consenso dell\'utente (Art. 6(1)(a) GDPR) o legittimo interesse per annunci non personalizzati.\nPuoi modificare o revocare le tue scelte in qualsiasi momento da Impostazioni → Preferenze privacy annunci.\n\n5. Acquisti in-app (Google Play / App Store)\nEventuali abbonamenti Glufri Pro sono gestiti direttamente dagli store ufficiali (Google Play / App Store). L\'app non raccoglie né conserva i dati della tua carta di pagamento.\n\n6. Ricerca prodotti (Open Food Facts)\nQuando scansioni un codice a barre, viene inviato solo il codice a barre all\'API pubblica di Open Food Facts per recuperare le informazioni del prodotto.\n\n7. Email di supporto\nSe scegli di contattare il supporto tramite email, puoi decidere se allegare dati tecnici di debug (versione app, sistema operativo, ID utente opzionale, stato Pro). I dati vengono usati solo per gestire la tua richiesta.\n\n8. Conservazione e diritti dell\'interessato (Art. 15–22 GDPR)\nI dati nel cloud vengono conservati finché mantieni attivo l\'account. Puoi:\n• Accedere ai tuoi dati ed esportarli in formato CSV/PDF (portabilità).\n• Rettificare acquisti, liste, budget e preferiti direttamente nell\'app.\n• Eliminare definitivamente l\'account e tutti i dati cloud da Impostazioni → Elimina Account.\n• Revocare il consenso pubblicitario da Impostazioni → Preferenze privacy annunci.\n• Presentare reclamo all\'Autorità Garante competente per la protezione dei dati personali.\n\nPer richieste privacy: {email}\n\n9. Posizione GPS opzionale (OpenStreetMap)\nSolo se concedi il permesso o tocchi il pulsante GPS, l\'app legge la tua posizione per suggerirti i supermercati vicini interrogando OpenStreetMap Overpass API. Le coordinate non vengono salvate sul cloud a meno che tu non scelga volontariamente di salvarle in un supermercato.'**
   String privacyPolicyBody(String controller, String email);
 
   /// No description provided for @privacyPolicyTitle.
@@ -2305,6 +2305,192 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Ultra-processato'**
   String get novaGroup4;
+
+  /// No description provided for @savedStoresTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Supermercati salvati'**
+  String get savedStoresTitle;
+
+  /// No description provided for @addStore.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuovo supermercato'**
+  String get addStore;
+
+  /// No description provided for @editStore.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica supermercato'**
+  String get editStore;
+
+  /// No description provided for @noSavedStores.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun supermercato salvato.\nAggiungi un punto vendita per richiamarlo velocemente con tutti i suoi dati.'**
+  String get noSavedStores;
+
+  /// No description provided for @storeSearchHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Cerca supermercato o città...'**
+  String get storeSearchHint;
+
+  /// No description provided for @storeSaved.
+  ///
+  /// In it, this message translates to:
+  /// **'Supermercato salvato.'**
+  String get storeSaved;
+
+  /// No description provided for @storeDeleted.
+  ///
+  /// In it, this message translates to:
+  /// **'\'{name}\' rimosso dai supermercati.'**
+  String storeDeleted(String name);
+
+  /// No description provided for @storeDuplicateWarning.
+  ///
+  /// In it, this message translates to:
+  /// **'Esiste già un supermercato con questo nome.'**
+  String get storeDuplicateWarning;
+
+  /// No description provided for @storeNameLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Nome insegna / supermercato'**
+  String get storeNameLabel;
+
+  /// No description provided for @storeBusinessName.
+  ///
+  /// In it, this message translates to:
+  /// **'Ragione sociale (opzionale)'**
+  String get storeBusinessName;
+
+  /// No description provided for @storeVatNumber.
+  ///
+  /// In it, this message translates to:
+  /// **'Partita IVA (opzionale)'**
+  String get storeVatNumber;
+
+  /// No description provided for @storeAddress.
+  ///
+  /// In it, this message translates to:
+  /// **'Indirizzo / Via (opzionale)'**
+  String get storeAddress;
+
+  /// No description provided for @storeCity.
+  ///
+  /// In it, this message translates to:
+  /// **'Città'**
+  String get storeCity;
+
+  /// No description provided for @storePostalCode.
+  ///
+  /// In it, this message translates to:
+  /// **'CAP'**
+  String get storePostalCode;
+
+  /// No description provided for @storeProvince.
+  ///
+  /// In it, this message translates to:
+  /// **'Provincia'**
+  String get storeProvince;
+
+  /// No description provided for @storeCountry.
+  ///
+  /// In it, this message translates to:
+  /// **'Nazione'**
+  String get storeCountry;
+
+  /// No description provided for @storePhone.
+  ///
+  /// In it, this message translates to:
+  /// **'Telefono (opzionale)'**
+  String get storePhone;
+
+  /// No description provided for @storeNotes.
+  ///
+  /// In it, this message translates to:
+  /// **'Note (opzionale)'**
+  String get storeNotes;
+
+  /// No description provided for @storeCoordinates.
+  ///
+  /// In it, this message translates to:
+  /// **'Coordinate GPS (opzionale)'**
+  String get storeCoordinates;
+
+  /// No description provided for @storeUseCurrentLocation.
+  ///
+  /// In it, this message translates to:
+  /// **'Usa posizione attuale'**
+  String get storeUseCurrentLocation;
+
+  /// No description provided for @storeLocationCaptured.
+  ///
+  /// In it, this message translates to:
+  /// **'Posizione acquisita.'**
+  String get storeLocationCaptured;
+
+  /// No description provided for @storeNearbyTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Vicino a te:'**
+  String get storeNearbyTitle;
+
+  /// No description provided for @storeNearbyLoading.
+  ///
+  /// In it, this message translates to:
+  /// **'Ricerca supermercati vicini...'**
+  String get storeNearbyLoading;
+
+  /// No description provided for @storeNearbyNoneFound.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun supermercato trovato nelle vicinanze.'**
+  String get storeNearbyNoneFound;
+
+  /// No description provided for @storeNearbyButtonTooltip.
+  ///
+  /// In it, this message translates to:
+  /// **'Suggerisci supermercati vicini (GPS)'**
+  String get storeNearbyButtonTooltip;
+
+  /// No description provided for @storeLocationPermissionDenied.
+  ///
+  /// In it, this message translates to:
+  /// **'Permesso posizione negato. Puoi comunque inserire il supermercato manualmente.'**
+  String get storeLocationPermissionDenied;
+
+  /// No description provided for @storeLocationServiceDisabled.
+  ///
+  /// In it, this message translates to:
+  /// **'Attiva il GPS per cercare i supermercati vicini.'**
+  String get storeLocationServiceDisabled;
+
+  /// No description provided for @storeSaveOptionalTooltip.
+  ///
+  /// In it, this message translates to:
+  /// **'Salva o modifica scheda supermercato'**
+  String get storeSaveOptionalTooltip;
+
+  /// No description provided for @storeDistanceMeters.
+  ///
+  /// In it, this message translates to:
+  /// **'{meters} m'**
+  String storeDistanceMeters(int meters);
+
+  /// No description provided for @storeSavedBadge.
+  ///
+  /// In it, this message translates to:
+  /// **'Salvato'**
+  String get storeSavedBadge;
+
+  /// No description provided for @storeFromHistoryBadge.
+  ///
+  /// In it, this message translates to:
+  /// **'Storico'**
+  String get storeFromHistoryBadge;
 }
 
 class _AppLocalizationsDelegate

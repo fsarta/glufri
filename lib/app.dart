@@ -21,6 +21,8 @@ import 'package:glufri/features/purchase/presentation/providers/purchase_provide
 import 'package:glufri/features/settings/presentation/providers/settings_provider.dart';
 import 'package:glufri/features/shell/presentation/screens/main_shell_screen.dart';
 import 'package:glufri/features/shopping_list/presentation/providers/shopping_list_providers.dart';
+import 'package:glufri/features/store/data/models/store_model.dart';
+import 'package:glufri/features/store/presentation/providers/store_providers.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 class AuthWrapper extends ConsumerWidget {
@@ -63,6 +65,8 @@ class _GlufriAppState extends ConsumerState<GlufriApp> {
     ref.invalidate(shoppingListsProvider);
     ref.invalidate(currentMonthBudgetProvider);
     ref.invalidate(budgetForMonthProvider);
+    ref.invalidate(storeBoxProvider);
+    ref.invalidate(storeListProvider);
   }
 
   void _setupAuthListener() {
@@ -232,6 +236,38 @@ class _GlufriAppState extends ConsumerState<GlufriApp> {
             }
 
             await localBox.clear();
+
+            // Migra anche eventuali supermercati salvati localmente dall'utente ospite.
+            final localStoreBoxName = 'stores_$localUserId';
+            if (await Hive.boxExists(localStoreBoxName)) {
+              final localStoreBox = await Hive.openBox<StoreModel>(
+                localStoreBoxName,
+              );
+              if (localStoreBox.isNotEmpty) {
+                final userStoreBox = await Hive.openBox<StoreModel>(
+                  'stores_$newUserId',
+                );
+                for (final s in localStoreBox.values) {
+                  final copy = StoreModel(
+                    id: s.id,
+                    name: s.name,
+                    businessName: s.businessName,
+                    vatNumber: s.vatNumber,
+                    address: s.address,
+                    city: s.city,
+                    postalCode: s.postalCode,
+                    province: s.province,
+                    country: s.country,
+                    phone: s.phone,
+                    notes: s.notes,
+                    latitude: s.latitude,
+                    longitude: s.longitude,
+                  );
+                  await userStoreBox.put(copy.id, copy);
+                }
+                await localStoreBox.clear();
+              }
+            }
 
             if (ref.read(isProUserProvider)) {
               await ref.read(syncServiceProvider).backupToCloud();

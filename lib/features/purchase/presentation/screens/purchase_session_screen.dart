@@ -22,6 +22,9 @@ import 'package:glufri/features/purchase/presentation/providers/product_api_prov
 import 'package:glufri/features/purchase/presentation/providers/purchase_providers.dart';
 import 'package:glufri/features/purchase/presentation/widgets/product_details_bottom_sheet.dart';
 import 'package:glufri/features/scanner/presentation/screens/barcode_scanner_screen.dart';
+import 'package:glufri/features/store/domain/services/nearby_store_service.dart';
+import 'package:glufri/features/store/presentation/providers/store_providers.dart';
+import 'package:glufri/features/store/presentation/widgets/add_edit_store_dialog.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
@@ -45,7 +48,12 @@ class PurchaseSessionScreen extends ConsumerStatefulWidget {
 
 class _PurchaseSessionScreenState extends ConsumerState<PurchaseSessionScreen> {
   final _storeNameController = TextEditingController();
+  final _storeFocusNode = FocusNode();
   bool _isInitialized = false;
+  List<NearbyStoreSuggestion> _nearbySuggestions = const [];
+  bool _isSearchingNearby = false;
+  bool _nearbyDismissed = false;
+  NearbyStoreSuggestion? _selectedSuggestion;
 
   void _showOfflineSnackbar() {
     if (!mounted) return;
@@ -71,14 +79,97 @@ class _PurchaseSessionScreenState extends ConsumerState<PurchaseSessionScreen> {
         ref
             .read(cartProvider.notifier)
             .loadPurchase(purchase, isDuplicate: widget.isDuplicate);
+      } else {
+        _checkNearbyStores(requestPermission: false);
       }
     });
   }
 
   @override
   void dispose() {
+    _storeFocusNode.dispose();
     _storeNameController.dispose();
     super.dispose();
+  }
+
+  Future<void> _checkNearbyStores({required bool requestPermission}) async {
+    if (_isSearchingNearby || !mounted) return;
+    setState(() {
+      _isSearchingNearby = true;
+      if (requestPermission) _nearbyDismissed = false;
+    });
+
+    try {
+      await ref.read(storeBoxProvider.future);
+      if (!mounted) return;
+      final savedStores = ref.read(storeListProvider).valueOrNull ?? const [];
+      final hasInternet = ref.read(hasConnectionProvider);
+
+      final result = await ref
+          .read(nearbyStoreServiceProvider)
+          .findNearbyStores(
+            savedStores: savedStores,
+            requestPermissionIfNeeded: requestPermission,
+            hasInternet: hasInternet,
+          );
+      if (!mounted) return;
+
+      final l10n = AppLocalizations.of(context)!;
+      setState(() {
+        _isSearchingNearby = false;
+        if (result.status == GpsLookupStatus.success &&
+            (result.suggestions.isNotEmpty || requestPermission)) {
+          _nearbySuggestions = result.suggestions;
+        }
+      });
+
+      if (!requestPermission) return;
+      if (result.status == GpsLookupStatus.serviceDisabled) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.storeLocationServiceDisabled)),
+        );
+      } else if (result.status == GpsLookupStatus.permissionDenied) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.storeLocationPermissionDenied)),
+        );
+      } else if (result.status == GpsLookupStatus.success &&
+          result.suggestions.isEmpty) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.storeNearbyNoneFound)));
+      } else if (result.status == GpsLookupStatus.error) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.storeNearbyNoneFound)));
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isSearchingNearby = false);
+      if (requestPermission) {
+        final l10n = AppLocalizations.of(context)!;
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.storeNearbyNoneFound)));
+      }
+    }
+  }
+
+  Future<void> _openSaveStoreDialog() async {
+    final typedName = _storeNameController.text.trim();
+    await ref.read(storeBoxProvider.future);
+    if (!mounted) return;
+    final existing = ref.read(storeActionsProvider).findByName(typedName);
+    final saved = await showAddEditStoreDialog(
+      context,
+      store: existing,
+      initialName: typedName,
+      fromSuggestion: existing == null ? _selectedSuggestion : null,
+    );
+    if (saved != null && mounted) {
+      _storeNameController.text = saved.name;
+      ref.read(cartProvider.notifier).setStoreName(saved.name);
+      setState(() => _selectedSuggestion = null);
+    }
   }
 
   Future<bool> _confirmDiscardCart(
@@ -138,6 +229,8 @@ class _PurchaseSessionScreenState extends ConsumerState<PurchaseSessionScreen> {
     final textTheme = Theme.of(context).textTheme;
     final isPro = ref.watch(isProUserProvider);
     final activeDate = cartState.date ?? DateTime.now();
+    // Mantiene attivo il caricamento dei supermercati salvati/storici per l'autocompletamento.
+    ref.watch(allKnownStoreNamesProvider);
 
     if (!_isInitialized && cartState.storeName != null) {
       _storeNameController.text = cartState.storeName!;
@@ -233,15 +326,171 @@ class _PurchaseSessionScreenState extends ConsumerState<PurchaseSessionScreen> {
               child: Row(
                 children: [
                   Expanded(
-                    child: TextFormField(
-                      controller: _storeNameController,
-                      decoration: InputDecoration(
-                        labelText: l10n.store,
-                        hintText: l10n.storeHint,
-                        border: const OutlineInputBorder(),
-                      ),
-                      onChanged: (value) {
-                        ref.read(cartProvider.notifier).setStoreName(value);
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final fieldWidth = constraints.maxWidth;
+                        return RawAutocomplete<StoreAutocompleteOption>(
+                          textEditingController: _storeNameController,
+                          focusNode: _storeFocusNode,
+                          displayStringForOption: (opt) => opt.name,
+                          optionsBuilder: (textEditingValue) {
+                            final query = textEditingValue.text
+                                .trim()
+                                .toLowerCase();
+                            final options = ref.read(
+                              allKnownStoreNamesProvider,
+                            );
+                            if (query.isEmpty) {
+                              return options.take(6);
+                            }
+                            return options.where((opt) {
+                              final nameMatch = opt.name
+                                  .toLowerCase()
+                                  .contains(query);
+                              final subtitleMatch =
+                                  opt.subtitle?.toLowerCase().contains(query) ??
+                                  false;
+                              return nameMatch || subtitleMatch;
+                            });
+                          },
+                          onSelected: (opt) {
+                            _storeNameController.text = opt.name;
+                            _storeNameController.selection =
+                                TextSelection.fromPosition(
+                                  TextPosition(offset: opt.name.length),
+                                );
+                            ref
+                                .read(cartProvider.notifier)
+                                .setStoreName(opt.name);
+                            if (_selectedSuggestion != null) {
+                              setState(() => _selectedSuggestion = null);
+                            }
+                          },
+                          fieldViewBuilder:
+                              (context, controller, focusNode, onSubmit) {
+                                return TextFormField(
+                                  controller: controller,
+                                  focusNode: focusNode,
+                                  decoration: InputDecoration(
+                                    labelText: l10n.store,
+                                    hintText: l10n.storeHint,
+                                    border: const OutlineInputBorder(),
+                                    suffixIcon: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        IconButton(
+                                          tooltip:
+                                              l10n.storeNearbyButtonTooltip,
+                                          icon: _isSearchingNearby
+                                              ? const SizedBox(
+                                                  width: 18,
+                                                  height: 18,
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                        strokeWidth: 2,
+                                                      ),
+                                                )
+                                              : const Icon(
+                                                  Icons.my_location,
+                                                  size: 20,
+                                                ),
+                                          onPressed: _isSearchingNearby
+                                              ? null
+                                              : () => _checkNearbyStores(
+                                                  requestPermission: true,
+                                                ),
+                                        ),
+                                        IconButton(
+                                          tooltip:
+                                              l10n.storeSaveOptionalTooltip,
+                                          icon: const Icon(
+                                            Icons.add_business_outlined,
+                                            size: 20,
+                                          ),
+                                          onPressed: _openSaveStoreDialog,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  onChanged: (value) {
+                                    ref
+                                        .read(cartProvider.notifier)
+                                        .setStoreName(value);
+                                    if (_selectedSuggestion != null &&
+                                        value.trim().toLowerCase() !=
+                                            _selectedSuggestion!.name
+                                                .trim()
+                                                .toLowerCase()) {
+                                      setState(
+                                        () => _selectedSuggestion = null,
+                                      );
+                                    }
+                                  },
+                                );
+                              },
+                          optionsViewBuilder: (context, onSelected, options) {
+                            final items = options.toList();
+                            return Align(
+                              alignment: Alignment.topLeft,
+                              child: Material(
+                                elevation: 4,
+                                borderRadius: BorderRadius.circular(12),
+                                clipBehavior: Clip.antiAlias,
+                                child: ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    maxHeight: 220,
+                                    maxWidth: fieldWidth,
+                                    minWidth: fieldWidth,
+                                  ),
+                                  child: ListView.builder(
+                                    padding: EdgeInsets.zero,
+                                    shrinkWrap: true,
+                                    itemCount: items.length,
+                                    itemBuilder: (context, idx) {
+                                      final opt = items[idx];
+                                      return ListTile(
+                                        dense: true,
+                                        leading: Icon(
+                                          opt.isSaved
+                                              ? Icons.storefront_outlined
+                                              : Icons.history,
+                                          size: 20,
+                                        ),
+                                        title: Text(
+                                          opt.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        subtitle: opt.subtitle != null
+                                            ? Text(
+                                                opt.subtitle!,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              )
+                                            : null,
+                                        trailing: Text(
+                                          opt.isSaved
+                                              ? l10n.storeSavedBadge
+                                              : l10n.storeFromHistoryBadge,
+                                          style: textTheme.labelSmall?.copyWith(
+                                            color: opt.isSaved
+                                                ? Theme.of(
+                                                    context,
+                                                  ).colorScheme.primary
+                                                : Theme.of(
+                                                    context,
+                                                  ).colorScheme.outline,
+                                          ),
+                                        ),
+                                        onTap: () => onSelected(opt),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        );
                       },
                     ),
                   ),
@@ -257,6 +506,79 @@ class _PurchaseSessionScreenState extends ConsumerState<PurchaseSessionScreen> {
                 ],
               ),
             ),
+            if (!_nearbyDismissed && _nearbySuggestions.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
+                  decoration: BoxDecoration(
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.secondaryContainer.withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.near_me,
+                        size: 16,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        l10n.storeNearbyTitle,
+                        style: textTheme.labelMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              for (final s in _nearbySuggestions)
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 6),
+                                  child: ActionChip(
+                                    visualDensity: VisualDensity.compact,
+                                    avatar: s.isSaved
+                                        ? const Icon(
+                                            Icons.storefront_outlined,
+                                            size: 14,
+                                          )
+                                        : null,
+                                    label: Text(
+                                      '${s.name} · ${l10n.storeDistanceMeters(s.distanceMeters.round())}',
+                                      style: textTheme.labelSmall,
+                                    ),
+                                    onPressed: () {
+                                      _storeNameController.text = s.name;
+                                      _storeNameController.selection =
+                                          TextSelection.fromPosition(
+                                            TextPosition(offset: s.name.length),
+                                          );
+                                      ref
+                                          .read(cartProvider.notifier)
+                                          .setStoreName(s.name);
+                                      setState(() => _selectedSuggestion = s);
+                                    },
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.close, size: 16),
+                        onPressed: () =>
+                            setState(() => _nearbyDismissed = true),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             Expanded(
               child: cartState.items.isEmpty
                   ? Center(child: Text(l10n.addProductToStart))

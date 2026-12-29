@@ -1,42 +1,85 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-    <!-- 
-        Logo per Glufri App
-        Combina un carrello della spesa con il simbolo "Senza Glutine".
-        Colore Primario: Verde (#4CAF50), come da app_theme.dart.
-    -->
-    <defs>
-        <style>
-            .cart { fill: none; stroke: #4CAF50; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
-            .wheat-stem { fill: none; stroke: #E6B938; stroke-width: 3.5; stroke-linecap: round; }
-            .no-sign-circle { fill: none; stroke: #D32F2F; stroke-width: 4; }
-            .no-sign-slash { fill: none; stroke: #D32F2F; stroke-width: 4; stroke-linecap: round; }
-        </style>
-    </defs>
-    
-    <!-- Carrello della spesa -->
-    <g class="cart">
-        <path d="M25 75 L30 75" /> <!-- Ruota posteriore -->
-        <circle cx="30" cy="80" r="5" />
-        <path d="M70 75 L75 75" /> <!-- Ruota anteriore -->
-        <circle cx="75" cy="80" r="5" />
-        <path d="M10 20 H20 L30 65 H80 L90 35 H25" /> <!-- Cesto e manico -->
-        <path d="M40 50 L70 50" /> <!-- Linea interna del cesto -->
-        <path d="M35 57 L75 57" /> <!-- Linea interna del cesto -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1B5E20"/>
+      <stop offset="52%" stop-color="#2E7D32"/>
+      <stop offset="100%" stop-color="#66BB6A"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="30%" cy="22%" r="65%">
+      <stop offset="0%" stop-color="#A5D6A7" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#1B5E20" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wheatGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFE082"/>
+      <stop offset="55%" stop-color="#FFD54F"/>
+      <stop offset="100%" stop-color="#F9A825"/>
+    </linearGradient>
+    <linearGradient id="slashGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF5252"/>
+      <stop offset="100%" stop-color="#C62828"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Vector badge drop shadow (no raster filters) -->
+  <rect x="64" y="82" width="896" height="896" rx="210" ry="210" fill="#0B2E0F" fill-opacity="0.16"/>
+  <rect x="64" y="74" width="896" height="896" rx="210" ry="210" fill="#0B2E0F" fill-opacity="0.12"/>
+
+  <!-- Rounded emerald squircle badge -->
+  <rect x="64" y="64" width="896" height="896" rx="210" ry="210" fill="url(#bgGrad)"/>
+  <rect x="64" y="64" width="896" height="896" rx="210" ry="210" fill="url(#glow)"/>
+  <rect x="82" y="82" width="860" height="860" rx="194" ry="194" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="6"/>
+
+  <!-- Subtle leaf accent arc -->
+  <path d="M 220 790 C 310 660, 490 610, 740 610" fill="none" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="18" stroke-linecap="round"/>
+
+  <!-- Cart vector shadow -->
+  <g transform="translate(0, 14)" opacity="0.22">
+    <path d="M 195 290 L 285 290 C 308 290 326 306 330 328 L 382 602 C 388 632 414 654 445 654 L 748 654 C 776 654 800 634 806 607 L 842 420 C 848 390 825 362 794 362 L 340 362"
+          fill="none" stroke="#0D3B12" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="445" cy="744" r="52" fill="#0D3B12"/>
+    <circle cx="718" cy="744" r="52" fill="#0D3B12"/>
+  </g>
+
+  <!-- Crisp white modern shopping cart -->
+  <g>
+    <!-- Handle & frame -->
+    <path d="M 195 290 L 285 290 C 308 290 326 306 330 328 L 382 602 C 388 632 414 654 445 654 L 748 654 C 776 654 800 634 806 607 L 842 420 C 848 390 825 362 794 362 L 340 362"
+          fill="none" stroke="#FFFFFF" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Basket fill tint -->
+    <path d="M 352 384 L 814 384 L 784 600 C 780 618 764 632 745 632 L 448 632 C 429 632 412 618 408 599 Z"
+          fill="#FFFFFF" fill-opacity="0.18"/>
+    <!-- Wheels -->
+    <circle cx="445" cy="744" r="52" fill="#FFFFFF"/>
+    <circle cx="445" cy="744" r="20" fill="#2E7D32"/>
+    <circle cx="718" cy="744" r="52" fill="#FFFFFF"/>
+    <circle cx="718" cy="744" r="20" fill="#2E7D32"/>
+  </g>
+
+  <!-- Central Gluten-Free emblem (golden wheat ear + bold coral-red circle-slash) -->
+  <g transform="translate(590, 495)">
+    <!-- Vector shadow behind emblem -->
+    <circle cx="0" cy="14" r="146" fill="#0D3B12" fill-opacity="0.22"/>
+    <!-- Cream backing disc so emblem pops crisply over cart -->
+    <circle cx="0" cy="0" r="146" fill="#F9FBE7"/>
+
+    <!-- Minimalist golden wheat ear -->
+    <g fill="url(#wheatGrad)" stroke="#E69A00" stroke-width="3">
+      <!-- Stem -->
+      <path d="M 0 102 L 0 -86" fill="none" stroke="#E69A00" stroke-width="11" stroke-linecap="round"/>
+      <!-- Top grain -->
+      <ellipse cx="0" cy="-94" rx="14" ry="26"/>
+      <!-- Left grains -->
+      <ellipse cx="-26" cy="-54" rx="14" ry="26" transform="rotate(-36 -26 -54)"/>
+      <ellipse cx="-31" cy="-8" rx="14" ry="27" transform="rotate(-40 -31 -8)"/>
+      <ellipse cx="-31" cy="39" rx="14" ry="27" transform="rotate(-42 -31 39)"/>
+      <!-- Right grains -->
+      <ellipse cx="26" cy="-54" rx="14" ry="26" transform="rotate(36 26 -54)"/>
+      <ellipse cx="31" cy="-8" rx="14" ry="27" transform="rotate(40 31 -8)"/>
+      <ellipse cx="31" cy="39" rx="14" ry="27" transform="rotate(42 31 39)"/>
     </g>
 
-    <!-- Simbolo Senza Glutine -->
-    <g>
-        <!-- Spiga di Grano -->
-        <path class="wheat-stem" d="M55 40 Q 52 45, 55 50" />
-        <path class="wheat-stem" d="M55 40 Q 58 45, 55 50" />
-        <path class="wheat-stem" d="M55 45 Q 52 50, 55 55" />
-        <path class="wheat-stem" d="M55 45 Q 58 50, 55 55" />
-        <path class="wheat-stem" d="M55 50 Q 52 55, 55 60" />
-        <path class="wheat-stem" d="M55 50 Q 58 55, 55 60" />
-        <path class="wheat-stem" d="M55 35 V 65" />
-
-        <!-- Simbolo di divieto -->
-        <circle class="no-sign-circle" cx="55" cy="50" r="15" />
-        <line class="no-sign-slash" x1="44" y1="40" x2="66" y2="60" />
-    </g>
+    <!-- Prohibition circle & diagonal slash -->
+    <circle cx="0" cy="0" r="126" fill="none" stroke="url(#slashGrad)" stroke-width="30"/>
+    <line x1="-88" y1="-88" x2="88" y2="88" stroke="url(#slashGrad)" stroke-width="30" stroke-linecap="round"/>
+  </g>
 </svg>

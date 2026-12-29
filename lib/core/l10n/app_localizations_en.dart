@@ -560,7 +560,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String privacyPolicyBody(String controller, String email) {
-    return 'Privacy Policy (GDPR – EU Reg. 2016/679)\n\n1. Data Controller\nController: $controller\nPrivacy contact: $email\n\n2. Local storage on device\nPurchases, budgets, favorites, and shopping lists are stored locally on your device using Hive. Without a cloud account, this data stays only on your device.\n\n3. Optional cloud backup (Firebase)\nIf you sign in with email or Google Sign-In, your data is transmitted and stored securely on Google Firebase (Authentication and Cloud Firestore), linked exclusively to your user ID.\nLegal basis: performance of the requested service (Art. 6(1)(b) GDPR).\n\n4. Advertising and GDPR consent (Google AdMob)\nFor free-tier users, the app displays banner and interstitial ads provided by Google AdMob. In the EU/EEA/UK, personalized ads are only requested with your consent via Google UMP.\nLegal basis: user consent (Art. 6(1)(a) GDPR) or legitimate interest for non-personalized ads.\nYou can update or withdraw your consent at any time in Settings → Ad Privacy Preferences.\n\n5. In-app purchases (Google Play / App Store)\nGlufri Pro subscriptions are handled directly by the official app stores (Google Play / App Store). The app never collects or stores your payment card details.\n\n6. Product lookup (Open Food Facts)\nWhen you scan a barcode, only the barcode number is sent to the public Open Food Facts API to retrieve product information.\n\n7. Support emails\nWhen contacting support via email, you can choose whether to attach technical debug information (app version, OS, optional user ID, Pro status). This data is used solely to answer your request.\n\n8. Retention and your GDPR rights (Art. 15–22 GDPR)\nCloud data is retained as long as your account remains active. You may:\n• Access and export your data in CSV/PDF format (data portability).\n• Rectify purchases, lists, budgets, and favorites directly in the app.\n• Permanently delete your account and all cloud data in Settings → Delete Account.\n• Withdraw advertising consent in Settings → Ad Privacy Preferences.\n• Lodge a complaint with your local Data Protection Authority.\n\nFor privacy requests: $email';
+    return 'Privacy Policy (GDPR – EU Reg. 2016/679)\n\n1. Data Controller\nController: $controller\nPrivacy contact: $email\n\n2. Local storage on device\nPurchases, budgets, favorites, and shopping lists are stored locally on your device using Hive. Without a cloud account, this data stays only on your device.\n\n3. Optional cloud backup (Firebase)\nIf you sign in with email or Google Sign-In, your data is transmitted and stored securely on Google Firebase (Authentication and Cloud Firestore), linked exclusively to your user ID.\nLegal basis: performance of the requested service (Art. 6(1)(b) GDPR).\n\n4. Advertising and GDPR consent (Google AdMob)\nFor free-tier users, the app displays banner and interstitial ads provided by Google AdMob. In the EU/EEA/UK, personalized ads are only requested with your consent via Google UMP.\nLegal basis: user consent (Art. 6(1)(a) GDPR) or legitimate interest for non-personalized ads.\nYou can update or withdraw your consent at any time in Settings → Ad Privacy Preferences.\n\n5. In-app purchases (Google Play / App Store)\nGlufri Pro subscriptions are handled directly by the official app stores (Google Play / App Store). The app never collects or stores your payment card details.\n\n6. Product lookup (Open Food Facts)\nWhen you scan a barcode, only the barcode number is sent to the public Open Food Facts API to retrieve product information.\n\n7. Support emails\nWhen contacting support via email, you can choose whether to attach technical debug information (app version, OS, optional user ID, Pro status). This data is used solely to answer your request.\n\n8. Retention and your GDPR rights (Art. 15–22 GDPR)\nCloud data is retained as long as your account remains active. You may:\n• Access and export your data in CSV/PDF format (data portability).\n• Rectify purchases, lists, budgets, and favorites directly in the app.\n• Permanently delete your account and all cloud data in Settings → Delete Account.\n• Withdraw advertising consent in Settings → Ad Privacy Preferences.\n• Lodge a complaint with your local Data Protection Authority.\n\nFor privacy requests: $email\n\n9. Optional GPS Location (OpenStreetMap)\nOnly when you grant permission or tap the GPS button does the app read your location to suggest nearby supermarkets via OpenStreetMap Overpass API. Coordinates are never saved to the cloud unless you choose to store them in a saved store entry.';
   }
 
   @override
@@ -1239,4 +1239,104 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get novaGroup4 => 'Ultra-processed';
+
+  @override
+  String get savedStoresTitle => 'Saved stores';
+
+  @override
+  String get addStore => 'New store';
+
+  @override
+  String get editStore => 'Edit store';
+
+  @override
+  String get noSavedStores =>
+      'No saved stores yet.\nAdd a store to quickly select it with all its details.';
+
+  @override
+  String get storeSearchHint => 'Search store or city...';
+
+  @override
+  String get storeSaved => 'Store saved.';
+
+  @override
+  String storeDeleted(String name) {
+    return '\'$name\' removed from saved stores.';
+  }
+
+  @override
+  String get storeDuplicateWarning => 'A store with this name already exists.';
+
+  @override
+  String get storeNameLabel => 'Store name';
+
+  @override
+  String get storeBusinessName => 'Business name (optional)';
+
+  @override
+  String get storeVatNumber => 'VAT number (optional)';
+
+  @override
+  String get storeAddress => 'Street address (optional)';
+
+  @override
+  String get storeCity => 'City';
+
+  @override
+  String get storePostalCode => 'Postal code';
+
+  @override
+  String get storeProvince => 'State / Province';
+
+  @override
+  String get storeCountry => 'Country';
+
+  @override
+  String get storePhone => 'Phone (optional)';
+
+  @override
+  String get storeNotes => 'Notes (optional)';
+
+  @override
+  String get storeCoordinates => 'GPS coordinates (optional)';
+
+  @override
+  String get storeUseCurrentLocation => 'Use current location';
+
+  @override
+  String get storeLocationCaptured => 'Location captured.';
+
+  @override
+  String get storeNearbyTitle => 'Near you:';
+
+  @override
+  String get storeNearbyLoading => 'Looking for nearby stores...';
+
+  @override
+  String get storeNearbyNoneFound => 'No stores found nearby.';
+
+  @override
+  String get storeNearbyButtonTooltip => 'Suggest nearby stores (GPS)';
+
+  @override
+  String get storeLocationPermissionDenied =>
+      'Location permission denied. You can still enter the store manually.';
+
+  @override
+  String get storeLocationServiceDisabled =>
+      'Enable GPS to search for nearby stores.';
+
+  @override
+  String get storeSaveOptionalTooltip => 'Save or edit store details';
+
+  @override
+  String storeDistanceMeters(int meters) {
+    return '$meters m';
+  }
+
+  @override
+  String get storeSavedBadge => 'Saved';
+
+  @override
+  String get storeFromHistoryBadge => 'History';
 }

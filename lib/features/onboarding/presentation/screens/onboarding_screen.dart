@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:glufri/core/l10n/app_localizations.dart';
+import 'package:glufri/core/widgets/glufri_logo.dart';
 import 'package:glufri/features/onboarding/presentation/providers/onboarding_provider.dart';
 import 'package:introduction_screen/introduction_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -26,9 +27,7 @@ class OnboardingScreen extends ConsumerWidget {
         PageViewModel(
           title: l10n.onboardingWelcomeTitle,
           body: l10n.onboardingWelcomeBody,
-          image: const Center(
-            child: Icon(Icons.shopping_cart_checkout, size: 100),
-          ),
+          image: const Center(child: GlufriLogo(size: 132)),
         ),
         PageViewModel(
           title: l10n.onboardingScanTitle,

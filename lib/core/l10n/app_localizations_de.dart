@@ -565,7 +565,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String privacyPolicyBody(String controller, String email) {
-    return 'Datenschutzerklärung (DSGVO – EU-Verordnung 2016/679)\n\n1. Verantwortlicher\nVerantwortlicher: $controller\nDatenschutzkontakt: $email\n\n2. Lokale Speicherung auf dem Gerät\nEinkäufe, Budgets, Favoriten und Einkaufslisten werden lokal auf deinem Gerät mit Hive gespeichert. Ohne Cloud-Konto verbleiben diese Daten ausschließlich auf deinem Gerät.\n\n3. Optionales Cloud-Backup (Firebase)\nWenn du dich per E-Mail oder Google Sign-In anmeldest, werden deine Daten sicher über Google Firebase (Authentication und Cloud Firestore) gespeichert und ausschließlich deiner Benutzer-ID zugeordnet.\nRechtsgrundlage: Vertragserfüllung / Bereitstellung des Dienstes (Art. 6 Abs. 1 lit. b DSGVO).\n\n4. Werbung und DSGVO-Einwilligung (Google AdMob)\nFür kostenlose Nutzer zeigt die App Banner- und Interstitial-Anzeigen von Google AdMob. In der EU/EWR/UK wird personalisierte Werbung nur nach Einwilligung über Google UMP angefordert.\nRechtsgrundlage: Einwilligung (Art. 6 Abs. 1 lit. a DSGVO) oder berechtigtes Interesse für nicht personalisierte Werbung.\nDu kannst deine Einwilligung jederzeit unter Einstellungen → Datenschutzeinstellungen für Werbung ändern oder widerrufen.\n\n5. In-App-Käufe (Google Play / App Store)\nGlufri-Pro-Abonnements werden direkt über die offiziellen Stores abgewickelt. Die App erhebt oder speichert keine Zahlungsdaten.\n\n6. Produktsuche (Open Food Facts)\nBeim Scannen eines Barcodes wird nur der Barcode an die öffentliche Open Food Facts API gesendet, um Produktdaten abzurufen.\n\n7. Support-E-Mails\nWenn du den Support per E-Mail kontaktierst, kannst du freiwillig Debug-Infos anhängen (App-Version, Betriebssystem, optionale Benutzer-ID, Pro-Status). Diese Daten dienen nur zur Bearbeitung deiner Anfrage.\n\n8. Speicherdauer und Rechte (Art. 15–22 DSGVO)\nCloud-Daten werden gespeichert, solange dein Konto aktiv ist. Du hast das Recht auf:\n• Auskunft und Export im CSV-/PDF-Format (Datenübertragbarkeit).\n• Berichtigung deiner Daten direkt in der App.\n• Vollständige Löschung von Konto und Cloud-Daten unter Einstellungen → Konto löschen.\n• Widerruf der Werbeeinwilligung unter Einstellungen → Datenschutzeinstellungen für Werbung.\n• Beschwerde bei der zuständigen Datenschutzaufsichtsbehörde.\n\nFür Datenschutzanfragen: $email';
+    return 'Datenschutzerklärung (DSGVO – EU-Verordnung 2016/679)\n\n1. Verantwortlicher\nVerantwortlicher: $controller\nDatenschutzkontakt: $email\n\n2. Lokale Speicherung auf dem Gerät\nEinkäufe, Budgets, Favoriten und Einkaufslisten werden lokal auf deinem Gerät mit Hive gespeichert. Ohne Cloud-Konto verbleiben diese Daten ausschließlich auf deinem Gerät.\n\n3. Optionales Cloud-Backup (Firebase)\nWenn du dich per E-Mail oder Google Sign-In anmeldest, werden deine Daten sicher über Google Firebase (Authentication und Cloud Firestore) gespeichert und ausschließlich deiner Benutzer-ID zugeordnet.\nRechtsgrundlage: Vertragserfüllung / Bereitstellung des Dienstes (Art. 6 Abs. 1 lit. b DSGVO).\n\n4. Werbung und DSGVO-Einwilligung (Google AdMob)\nFür kostenlose Nutzer zeigt die App Banner- und Interstitial-Anzeigen von Google AdMob. In der EU/EWR/UK wird personalisierte Werbung nur nach Einwilligung über Google UMP angefordert.\nRechtsgrundlage: Einwilligung (Art. 6 Abs. 1 lit. a DSGVO) oder berechtigtes Interesse für nicht personalisierte Werbung.\nDu kannst deine Einwilligung jederzeit unter Einstellungen → Datenschutzeinstellungen für Werbung ändern oder widerrufen.\n\n5. In-App-Käufe (Google Play / App Store)\nGlufri-Pro-Abonnements werden direkt über die offiziellen Stores abgewickelt. Die App erhebt oder speichert keine Zahlungsdaten.\n\n6. Produktsuche (Open Food Facts)\nBeim Scannen eines Barcodes wird nur der Barcode an die öffentliche Open Food Facts API gesendet, um Produktdaten abzurufen.\n\n7. Support-E-Mails\nWenn du den Support per E-Mail kontaktierst, kannst du freiwillig Debug-Infos anhängen (App-Version, Betriebssystem, optionale Benutzer-ID, Pro-Status). Diese Daten dienen nur zur Bearbeitung deiner Anfrage.\n\n8. Speicherdauer und Rechte (Art. 15–22 DSGVO)\nCloud-Daten werden gespeichert, solange dein Konto aktiv ist. Du hast das Recht auf:\n• Auskunft und Export im CSV-/PDF-Format (Datenübertragbarkeit).\n• Berichtigung deiner Daten direkt in der App.\n• Vollständige Löschung von Konto und Cloud-Daten unter Einstellungen → Konto löschen.\n• Widerruf der Werbeeinwilligung unter Einstellungen → Datenschutzeinstellungen für Werbung.\n• Beschwerde bei der zuständigen Datenschutzaufsichtsbehörde.\n\nFür Datenschutzanfragen: $email\n\n9. Optionaler GPS-Standort (OpenStreetMap)\nNur mit deiner Einwilligung oder beim Tippen auf die GPS-Schaltfläche liest die App deinen Standort, um nahe Supermärkte über OpenStreetMap Overpass API vorzuschlagen. Koordinaten werden nur in der Cloud gespeichert, wenn du sie aktiv bei einem Markt speicherst.';
   }
 
   @override
@@ -1253,4 +1253,105 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get novaGroup4 => 'Hochverarbeitet';
+
+  @override
+  String get savedStoresTitle => 'Gespeicherte Märkte';
+
+  @override
+  String get addStore => 'Neuer Markt';
+
+  @override
+  String get editStore => 'Markt bearbeiten';
+
+  @override
+  String get noSavedStores =>
+      'Keine gespeicherten Märkte.\nFüge einen Markt hinzu, um ihn schnell mit allen Daten auszuwählen.';
+
+  @override
+  String get storeSearchHint => 'Markt oder Stadt suchen...';
+
+  @override
+  String get storeSaved => 'Markt gespeichert.';
+
+  @override
+  String storeDeleted(String name) {
+    return '\'$name\' entfernt.';
+  }
+
+  @override
+  String get storeDuplicateWarning =>
+      'Ein Markt mit diesem Namen existiert bereits.';
+
+  @override
+  String get storeNameLabel => 'Name des Marktes';
+
+  @override
+  String get storeBusinessName => 'Firmenname (optional)';
+
+  @override
+  String get storeVatNumber => 'USt-IdNr. (optional)';
+
+  @override
+  String get storeAddress => 'Straße / Adresse (optional)';
+
+  @override
+  String get storeCity => 'Stadt';
+
+  @override
+  String get storePostalCode => 'PLZ';
+
+  @override
+  String get storeProvince => 'Bundesland / Provinz';
+
+  @override
+  String get storeCountry => 'Land';
+
+  @override
+  String get storePhone => 'Telefon (optional)';
+
+  @override
+  String get storeNotes => 'Notizen (optional)';
+
+  @override
+  String get storeCoordinates => 'GPS-Koordinaten (optional)';
+
+  @override
+  String get storeUseCurrentLocation => 'Aktuellen Standort verwenden';
+
+  @override
+  String get storeLocationCaptured => 'Standort erfasst.';
+
+  @override
+  String get storeNearbyTitle => 'In deiner Nähe:';
+
+  @override
+  String get storeNearbyLoading => 'Suche Märkte in der Nähe...';
+
+  @override
+  String get storeNearbyNoneFound => 'Keine Märkte in der Nähe gefunden.';
+
+  @override
+  String get storeNearbyButtonTooltip => 'Märkte in der Nähe vorschlagen (GPS)';
+
+  @override
+  String get storeLocationPermissionDenied =>
+      'Standortberechtigung verweigert. Du kannst den Markt manuell eingeben.';
+
+  @override
+  String get storeLocationServiceDisabled =>
+      'Aktiviere GPS, um nahe Märkte zu suchen.';
+
+  @override
+  String get storeSaveOptionalTooltip => 'Marktdaten speichern oder bearbeiten';
+
+  @override
+  String storeDistanceMeters(int meters) {
+    return '$meters m';
+  }
+
+  @override
+  String get storeSavedBadge => 'Gespeichert';
+
+  @override
+  String get storeFromHistoryBadge => 'Verlauf';
 }

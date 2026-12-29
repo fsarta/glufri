@@ -563,7 +563,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String privacyPolicyBody(String controller, String email) {
-    return 'Politique de Confidentialité (RGPD – Règl. UE 2016/679)\n\n1. Responsable du traitement\nResponsable : $controller\nContact confidentialité : $email\n\n2. Stockage local sur l\'appareil\nLes achats, budgets, favoris et listes de courses sont enregistrés localement sur votre appareil via Hive. Sans compte cloud, ces données restent uniquement sur votre appareil.\n\n3. Sauvegarde cloud optionnelle (Firebase)\nSi vous vous connectez par e-mail ou Google Sign-In, vos données sont transmises et stockées sur Google Firebase (Authentication et Cloud Firestore), associées exclusivement à votre identifiant utilisateur.\nBase légale : exécution du service demandé (Art. 6(1)(b) RGPD).\n\n4. Publicité et consentement RGPD (Google AdMob)\nPour les utilisateurs gratuits, l\'application affiche des bannières et interstitiels fournis par Google AdMob. Dans l\'UE/EEE/Royaume-Uni, les annonces personnalisées ne sont demandées qu\'avec consentement via Google UMP.\nBase légale : consentement (Art. 6(1)(a) RGPD) ou intérêt légitime pour les annonces non personnalisées.\nVous pouvez modifier ou retirer votre choix dans Paramètres → Préférences de confidentialité des annonces.\n\n5. Achats intégrés (Google Play / App Store)\nLes abonnements Glufri Pro sont gérés directement par les boutiques officielles. L\'application ne collecte ni ne conserve vos données bancaires.\n\n6. Recherche de produits (Open Food Facts)\nLorsque vous scannez un code-barres, seul ce code est envoyé à l\'API publique d\'Open Food Facts pour récupérer les informations du produit.\n\n7. E-mails de support\nSi vous contactez le support par e-mail, vous pouvez choisir de joindre des données techniques de débogage (version, OS, ID utilisateur optionnel, statut Pro). Elles servent uniquement à traiter votre demande.\n\n8. Conservation et droits (Art. 15–22 RGPD)\nLes données cloud sont conservées tant que votre compte est actif. Vous pouvez :\n• Accéder à vos données et les exporter en CSV/PDF (portabilité).\n• Rectifier vos achats, listes, budgets et favoris dans l\'application.\n• Supprimer définitivement votre compte et vos données cloud dans Paramètres → Supprimer le compte.\n• Retirer votre consentement publicitaire dans Paramètres → Préférences de confidentialité des annonces.\n• Déposer une réclamation auprès de l\'autorité de protection des données compétente.\n\nPour toute demande liée à la confidentialité : $email';
+    return 'Politique de Confidentialité (RGPD – Règl. UE 2016/679)\n\n1. Responsable du traitement\nResponsable : $controller\nContact confidentialité : $email\n\n2. Stockage local sur l\'appareil\nLes achats, budgets, favoris et listes de courses sont enregistrés localement sur votre appareil via Hive. Sans compte cloud, ces données restent uniquement sur votre appareil.\n\n3. Sauvegarde cloud optionnelle (Firebase)\nSi vous vous connectez par e-mail ou Google Sign-In, vos données sont transmises et stockées sur Google Firebase (Authentication et Cloud Firestore), associées exclusivement à votre identifiant utilisateur.\nBase légale : exécution du service demandé (Art. 6(1)(b) RGPD).\n\n4. Publicité et consentement RGPD (Google AdMob)\nPour les utilisateurs gratuits, l\'application affiche des bannières et interstitiels fournis par Google AdMob. Dans l\'UE/EEE/Royaume-Uni, les annonces personnalisées ne sont demandées qu\'avec consentement via Google UMP.\nBase légale : consentement (Art. 6(1)(a) RGPD) ou intérêt légitime pour les annonces non personnalisées.\nVous pouvez modifier ou retirer votre choix dans Paramètres → Préférences de confidentialité des annonces.\n\n5. Achats intégrés (Google Play / App Store)\nLes abonnements Glufri Pro sont gérés directement par les boutiques officielles. L\'application ne collecte ni ne conserve vos données bancaires.\n\n6. Recherche de produits (Open Food Facts)\nLorsque vous scannez un code-barres, seul ce code est envoyé à l\'API publique d\'Open Food Facts pour récupérer les informations du produit.\n\n7. E-mails de support\nSi vous contactez le support par e-mail, vous pouvez choisir de joindre des données techniques de débogage (version, OS, ID utilisateur optionnel, statut Pro). Elles servent uniquement à traiter votre demande.\n\n8. Conservation et droits (Art. 15–22 RGPD)\nLes données cloud sont conservées tant que votre compte est actif. Vous pouvez :\n• Accéder à vos données et les exporter en CSV/PDF (portabilité).\n• Rectifier vos achats, listes, budgets et favoris dans l\'application.\n• Supprimer définitivement votre compte et vos données cloud dans Paramètres → Supprimer le compte.\n• Retirer votre consentement publicitaire dans Paramètres → Préférences de confidentialité des annonces.\n• Déposer une réclamation auprès de l\'autorité de protection des données compétente.\n\nPour toute demande liée à la confidentialité : $email\n\n9. Position GPS optionnelle (OpenStreetMap)\nUniquement si vous accordez la permission ou appuyez sur le bouton GPS, l\'application lit votre position pour suggérer des supermarchés proches via OpenStreetMap Overpass API. Les coordonnées ne sont envoyées au cloud que si vous les enregistrez volontairement dans un magasin.';
   }
 
   @override
@@ -1252,4 +1252,105 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get novaGroup4 => 'Ultra-transformé';
+
+  @override
+  String get savedStoresTitle => 'Magasins enregistrés';
+
+  @override
+  String get addStore => 'Nouveau magasin';
+
+  @override
+  String get editStore => 'Modifier le magasin';
+
+  @override
+  String get noSavedStores =>
+      'Aucun magasin enregistré.\nAjoutez un magasin pour le sélectionner rapidement avec toutes ses infos.';
+
+  @override
+  String get storeSearchHint => 'Rechercher un magasin ou une ville...';
+
+  @override
+  String get storeSaved => 'Magasin enregistré.';
+
+  @override
+  String storeDeleted(String name) {
+    return '\'$name\' supprimé.';
+  }
+
+  @override
+  String get storeDuplicateWarning => 'Un magasin portant ce nom existe déjà.';
+
+  @override
+  String get storeNameLabel => 'Nom du magasin';
+
+  @override
+  String get storeBusinessName => 'Raison sociale (optionnel)';
+
+  @override
+  String get storeVatNumber => 'Numéro TVA (optionnel)';
+
+  @override
+  String get storeAddress => 'Adresse (optionnel)';
+
+  @override
+  String get storeCity => 'Ville';
+
+  @override
+  String get storePostalCode => 'Code postal';
+
+  @override
+  String get storeProvince => 'Région / Province';
+
+  @override
+  String get storeCountry => 'Pays';
+
+  @override
+  String get storePhone => 'Téléphone (optionnel)';
+
+  @override
+  String get storeNotes => 'Notes (optionnel)';
+
+  @override
+  String get storeCoordinates => 'Coordonnées GPS (optionnel)';
+
+  @override
+  String get storeUseCurrentLocation => 'Utiliser la position actuelle';
+
+  @override
+  String get storeLocationCaptured => 'Position enregistrée.';
+
+  @override
+  String get storeNearbyTitle => 'Près de vous :';
+
+  @override
+  String get storeNearbyLoading => 'Recherche de magasins à proximité...';
+
+  @override
+  String get storeNearbyNoneFound => 'Aucun magasin trouvé à proximité.';
+
+  @override
+  String get storeNearbyButtonTooltip => 'Suggérer les magasins proches (GPS)';
+
+  @override
+  String get storeLocationPermissionDenied =>
+      'Autorisation de localisation refusée. Vous pouvez saisir le magasin manuellement.';
+
+  @override
+  String get storeLocationServiceDisabled =>
+      'Activez le GPS pour rechercher les magasins proches.';
+
+  @override
+  String get storeSaveOptionalTooltip =>
+      'Enregistrer ou modifier la fiche du magasin';
+
+  @override
+  String storeDistanceMeters(int meters) {
+    return '$meters m';
+  }
+
+  @override
+  String get storeSavedBadge => 'Enregistré';
+
+  @override
+  String get storeFromHistoryBadge => 'Historique';
 }

@@ -10,6 +10,7 @@ import 'package:glufri/features/favorites/data/models/favorite_product_model.dar
 import 'package:glufri/features/purchase/data/models/purchase_model.dart';
 import 'package:glufri/features/shopping_list/data/models/shopping_list_item_model.dart';
 import 'package:glufri/features/shopping_list/data/models/shopping_list_model.dart';
+import 'package:glufri/features/store/data/models/store_model.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 const int _firestoreBatchLimit = 450;
@@ -162,6 +163,22 @@ class SyncService {
       ops.add((batch) => batch.set(docRef, data));
     }
 
+    // 5. Supermercati salvati
+    final storeBox = await Hive.openBox<StoreModel>('stores_${user.uid}');
+    final localStoreIds = storeBox.values.map((s) => s.id).toSet();
+    final storeCol = userRef.collection('stores');
+    final existingStores = await storeCol.get();
+    for (final doc in existingStores.docs) {
+      if (!localStoreIds.contains(doc.id)) {
+        ops.add((batch) => batch.delete(doc.reference));
+      }
+    }
+    for (final store in storeBox.values) {
+      final docRef = storeCol.doc(store.id);
+      final data = store.toJson();
+      ops.add((batch) => batch.set(docRef, data));
+    }
+
     await _commitInChunks(ops);
     debugPrint("[Backup] Completato (${ops.length} operazioni).");
   }
@@ -285,6 +302,27 @@ class SyncService {
       await budgetBox.putAll({for (var b in cloudBudgets) b.id: b});
     }
 
+    // 5. Supermercati salvati
+    final storeSnapshot = await userRef.collection('stores').get();
+    final cloudStores = storeSnapshot.docs
+        .map((d) {
+          try {
+            return StoreModel.fromJson(d.data());
+          } catch (e) {
+            debugPrint("[Restore] Errore store ${d.id}: $e");
+            return null;
+          }
+        })
+        .whereType<StoreModel>()
+        .toList();
+    final storeBox = await Hive.openBox<StoreModel>('stores_${user.uid}');
+    if (!mergeWithLocal) {
+      await storeBox.clear();
+    }
+    if (cloudStores.isNotEmpty) {
+      await storeBox.putAll({for (var s in cloudStores) s.id: s});
+    }
+
     debugPrint("[Restore] Completato (merge=$mergeWithLocal).");
   }
 
@@ -298,6 +336,7 @@ class SyncService {
       'favorites',
       'shopping_lists',
       'budgets',
+      'stores',
     ]) {
       final snap = await userRef.collection(sub).get();
       for (final doc in snap.docs) {
@@ -322,6 +361,9 @@ class SyncService {
       }),
       () => Hive.boxExists('budgets_$userId').then((e) async {
         if (e) await (await Hive.openBox<BudgetModel>('budgets_$userId')).clear();
+      }),
+      () => Hive.boxExists('stores_$userId').then((e) async {
+        if (e) await (await Hive.openBox<StoreModel>('stores_$userId')).clear();
       }),
     ]) {
       await boxInfo();

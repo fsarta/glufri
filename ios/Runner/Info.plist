@@ -32,6 +32,8 @@
 		<string>Questa app ha bisogno di accedere alla fotocamera per scansionare i codici a barre dei prodotti.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
 		<string>Questa app ha bisogno di accedere alla galleria per permetterti di aggiungere immagini di prodotti e scontrini.</string>
+		<key>NSLocationWhenInUseUsageDescription</key>
+		<string>Glufri utilizza la tua posizione per suggerirti i supermercati nelle vicinanze quando registri una spesa.</string>
 		<key>NSUserTrackingUsageDescription</key>
 		<string>Questo identificatore viene utilizzato per mostrarti annunci pertinenti e migliorare la tua esperienza.</string>
 		<key>LSApplicationQueriesSchemes</key>

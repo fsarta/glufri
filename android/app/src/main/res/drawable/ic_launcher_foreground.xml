@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Scaled from 1024x1024 artboard into central 66x66dp adaptive safe zone (x: 23.5..84.5, y: 30.7..77.3) -->
+    <group
+        android:translateX="8.37"
+        android:translateY="7.23"
+        android:scaleX="0.088"
+        android:scaleY="0.088">
+        <!-- Subtle vector shadow under cart -->
+        <group android:translateY="14">
+            <path
+                android:pathData="M 195,290 L 285,290 C 308,290 326,306 330,328 L 382,602 C 388,632 414,654 445,654 L 748,654 C 776,654 800,634 806,607 L 842,420 C 848,390 825,362 794,362 L 340,362"
+                android:strokeColor="#380D3B12"
+                android:strokeWidth="46"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round" />
+            <path
+                android:pathData="M 393,744 A 52,52 0 1,0 497,744 A 52,52 0 1,0 393,744 Z"
+                android:fillColor="#380D3B12" />
+            <path
+                android:pathData="M 666,744 A 52,52 0 1,0 770,744 A 52,52 0 1,0 666,744 Z"
+                android:fillColor="#380D3B12" />
+        </group>
+
+        <!-- Shopping cart basket tint -->
+        <path
+            android:pathData="M 352,384 L 814,384 L 784,600 C 780,618 764,632 745,632 L 448,632 C 429,632 412,618 408,599 Z"
+            android:fillColor="#2EFFFFFF" />
+        <!-- Shopping cart frame -->
+        <path
+            android:pathData="M 195,290 L 285,290 C 308,290 326,306 330,328 L 382,602 C 388,632 414,654 445,654 L 748,654 C 776,654 800,634 806,607 L 842,420 C 848,390 825,362 794,362 L 340,362"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="46"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <!-- Wheels -->
+        <path
+            android:pathData="M 393,744 A 52,52 0 1,0 497,744 A 52,52 0 1,0 393,744 Z"
+            android:fillColor="#FFFFFFFF" />
+        <path
+            android:pathData="M 425,744 A 20,20 0 1,0 465,744 A 20,20 0 1,0 425,744 Z"
+            android:fillColor="#FF2E7D32" />
+        <path
+            android:pathData="M 666,744 A 52,52 0 1,0 770,744 A 52,52 0 1,0 666,744 Z"
+            android:fillColor="#FFFFFFFF" />
+        <path
+            android:pathData="M 698,744 A 20,20 0 1,0 738,744 A 20,20 0 1,0 698,744 Z"
+            android:fillColor="#FF2E7D32" />
+
+        <!-- Gluten-Free emblem centered at (590, 495) -->
+        <group
+            android:translateX="590"
+            android:translateY="495">
+            <!-- Shadow behind emblem -->
+            <path
+                android:pathData="M -146,14 A 146,146 0 1,0 146,14 A 146,146 0 1,0 -146,14 Z"
+                android:fillColor="#380D3B12" />
+            <!-- Cream disc -->
+            <path
+                android:pathData="M -146,0 A 146,146 0 1,0 146,0 A 146,146 0 1,0 -146,0 Z"
+                android:fillColor="#FFF9FBE7" />
+
+            <!-- Wheat stem -->
+            <path
+                android:pathData="M 0,102 L 0,-86"
+                android:strokeColor="#FFE69A00"
+                android:strokeWidth="11"
+                android:strokeLineCap="round" />
+            <!-- Top grain -->
+            <path
+                android:pathData="M -14,-94 A 14,26 0 1,0 14,-94 A 14,26 0 1,0 -14,-94 Z"
+                android:fillColor="#FFFFD54F"
+                android:strokeColor="#FFE69A00"
+                android:strokeWidth="3" />
+            <!-- Left grains -->
+            <group android:pivotX="-26" android:pivotY="-54" android:rotation="-36">
+                <path
+                    android:pathData="M -40,-54 A 14,26 0 1,0 -12,-54 A 14,26 0 1,0 -40,-54 Z"
+                    android:fillColor="#FFFFD54F"
+                    android:strokeColor="#FFE69A00"
+                    android:strokeWidth="3" />
+            </group>
+            <group android:pivotX="-31" android:pivotY="-8" android:rotation="-40">
+                <path
+                    android:pathData="M -45,-8 A 14,27 0 1,0 -17,-8 A 14,27 0 1,0 -45,-8 Z"
+                    android:fillColor="#FFFFD54F"
+                    android:strokeColor="#FFE69A00"
+                    android:strokeWidth="3" />
+            </group>
+            <group android:pivotX="-31" android:pivotY="39" android:rotation="-42">
+                <path
+                    android:pathData="M -45,39 A 14,27 0 1,0 -17,39 A 14,27 0 1,0 -45,39 Z"
+                    android:fillColor="#FFFFD54F"
+                    android:strokeColor="#FFE69A00"
+                    android:strokeWidth="3" />
+            </group>
+            <!-- Right grains -->
+            <group android:pivotX="26" android:pivotY="-54" android:rotation="36">
+                <path
+                    android:pathData="M 12,-54 A 14,26 0 1,0 40,-54 A 14,26 0 1,0 12,-54 Z"
+                    android:fillColor="#FFFFD54F"
+                    android:strokeColor="#FFE69A00"
+                    android:strokeWidth="3" />
+            </group>
+            <group android:pivotX="31" android:pivotY="-8" android:rotation="40">
+                <path
+                    android:pathData="M 17,-8 A 14,27 0 1,0 45,-8 A 14,27 0 1,0 17,-8 Z"
+                    android:fillColor="#FFFFD54F"
+                    android:strokeColor="#FFE69A00"
+                    android:strokeWidth="3" />
+            </group>
+            <group android:pivotX="31" android:pivotY="39" android:rotation="42">
+                <path
+                    android:pathData="M 17,39 A 14,27 0 1,0 45,39 A 14,27 0 1,0 17,39 Z"
+                    android:fillColor="#FFFFD54F"
+                    android:strokeColor="#FFE69A00"
+                    android:strokeWidth="3" />
+            </group>
+
+            <!-- Prohibition ring & slash -->
+            <path
+                android:pathData="M -126,0 A 126,126 0 1,0 126,0 A 126,126 0 1,0 -126,0 Z"
+                android:strokeColor="#FFE53935"
+                android:strokeWidth="30" />
+            <path
+                android:pathData="M -88,-88 L 88,88"
+                android:strokeColor="#FFE53935"
+                android:strokeWidth="30"
+                android:strokeLineCap="round" />
+        </group>
+    </group>
+</vector>
