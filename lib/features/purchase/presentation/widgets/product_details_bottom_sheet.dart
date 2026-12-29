@@ -38,7 +38,7 @@ Future<void> showProductDetailsBottomSheet(
                         width: 80,
                         height: 80,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) =>
+                        errorBuilder: (_, _, _) =>
                             const Icon(Icons.fastfood, size: 80),
                       ),
                     ),
@@ -153,7 +153,7 @@ Widget _getNovaGroupWidget(BuildContext context, int? group) {
   };
 
   return Text(
-    '${group} - ${descriptions[group] ?? ""}', // TODO: Localize
+    '$group - ${descriptions[group] ?? ""}',
     style: const TextStyle(fontWeight: FontWeight.bold),
   );
 }

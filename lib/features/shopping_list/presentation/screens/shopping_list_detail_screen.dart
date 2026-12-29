@@ -18,25 +18,36 @@ class ShoppingListDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Usiamo il provider corretto, non quello 'autoDispose'
     final listAsync = ref.watch(singleShoppingListProvider(listId));
     final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(listAsync.value?.name ?? l10n.loading), // Titolo dinamico
+        title: Text(listAsync.value?.name ?? l10n.loading),
+        actions: [
+          if (listAsync.value != null)
+            IconButton(
+              icon: const Icon(Icons.edit_outlined),
+              tooltip: l10n.renameList,
+              onPressed: () {
+                showDialog(
+                  context: context,
+                  builder: (_) => _RenameListDialog(list: listAsync.value!),
+                );
+              },
+            ),
+        ],
       ),
       body: listAsync.when(
         data: (list) {
           if (list == null) {
             return Center(child: Text(l10n.listNotFound));
           }
-          // Ordina gli item: prima quelli non spuntati, poi quelli spuntati
-          final sortedItems = List.from(list.items);
+          final sortedItems = List<ShoppingListItemModel>.from(list.items);
           sortedItems.sort((a, b) {
             if (a.isChecked && !b.isChecked) return 1;
             if (!a.isChecked && b.isChecked) return -1;
-            return a.name.compareTo(b.name);
+            return a.name.toLowerCase().compareTo(b.name.toLowerCase());
           });
 
           return ListView.builder(
@@ -44,7 +55,6 @@ class ShoppingListDetailScreen extends ConsumerWidget {
             itemBuilder: (ctx, index) {
               final item = sortedItems[index];
               return _ShoppingListItemTile(
-                // La chiave è ora sul nostro nuovo widget, come prima.
                 key: ValueKey(item.id),
                 item: item,
                 list: list,
@@ -61,7 +71,6 @@ class ShoppingListDetailScreen extends ConsumerWidget {
         child: const Icon(Icons.add),
         onPressed: () => _showAddItemSourceDialog(context, ref),
       ),
-      // Usa persistentFooterButtons per il pulsante 'Inizia Acquisto'
       persistentFooterButtons: [
         SafeArea(
           child: Container(
@@ -74,7 +83,6 @@ class ShoppingListDetailScreen extends ConsumerWidget {
                 final list = ref.read(singleShoppingListProvider(listId)).value;
                 if (list == null ||
                     list.items.where((i) => !i.isChecked).isEmpty) {
-                  // Mostra un messaggio se la lista è vuota o tutti gli item sono spuntati
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text(l10n.noItemsInShoppingList)),
                   );
@@ -89,13 +97,12 @@ class ShoppingListDetailScreen extends ConsumerWidget {
                     name: item.name,
                     quantity: item.quantity,
                     isGlutenFree: item.isGlutenFree,
-                    unitPrice:
-                        0.0, // Il prezzo andrà inserito/modificato dall'utente
+                    unitPrice: item.defaultPrice ?? 0.0,
+                    barcode: item.barcode,
                   );
                   ref.read(cartProvider.notifier).addItem(purchaseItem);
                 }
 
-                // Chiude questa schermata e va a quella di acquisto
                 Navigator.of(context).pushReplacement(
                   MaterialPageRoute(
                     builder: (_) => const PurchaseSessionScreen(),
@@ -109,15 +116,15 @@ class ShoppingListDetailScreen extends ConsumerWidget {
     );
   }
 
-  // Dialogo che chiede se aggiungere da Preferiti o Manualmente
   void _showAddItemSourceDialog(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
     showModalBottomSheet(
       context: context,
       builder: (ctx) => Wrap(
         children: [
           ListTile(
             leading: const Icon(Icons.favorite),
-            title: const Text('Aggiungi da Preferiti'), // TODO: Localize
+            title: Text(l10n.addFromFavorites),
             onTap: () {
               Navigator.of(ctx).pop();
               _showFavoritesPickerForList(context, ref);
@@ -125,13 +132,15 @@ class ShoppingListDetailScreen extends ConsumerWidget {
           ),
           ListTile(
             leading: const Icon(Icons.edit),
-            title: const Text('Aggiungi manualmente'), // TODO: Localize
+            title: Text(l10n.addManually),
             onTap: () {
               Navigator.of(ctx).pop();
               final list = ref.read(singleShoppingListProvider(listId)).value;
               if (list != null) {
-                // E la passiamo come parametro al dialogo
-                _showManualAddItemDialog(context, ref, list);
+                showDialog(
+                  context: context,
+                  builder: (_) => _AddEditItemDialog(list: list),
+                );
               }
             },
           ),
@@ -140,71 +149,13 @@ class ShoppingListDetailScreen extends ConsumerWidget {
     );
   }
 
-  // Dialogo per aggiungere un item MANUALE
-  void _showManualAddItemDialog(
-    BuildContext context,
-    WidgetRef ref,
-    ShoppingListModel list,
-  ) {
-    final l10n = AppLocalizations.of(context)!;
-    final controller = TextEditingController();
-    bool isGlutenFree = false;
-
-    showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        // Serve per il checkbox
-        builder: (dCtx, setState) => AlertDialog(
-          title: Text(l10n.addItemToShoppingList),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: controller,
-                decoration: InputDecoration(labelText: l10n.productName),
-              ),
-              CheckboxListTile(
-                title: Text(l10n.glutenFree),
-                value: isGlutenFree,
-                onChanged: (val) => setState(() => isGlutenFree = val ?? false),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dCtx).pop(),
-              child: Text(l10n.cancel),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (controller.text.trim().isNotEmpty) {
-                  // --- USA L'OGGETTO 'list' PASSATO COME PARAMETRO ---
-                  // Non serve più ref.read qui!
-                  ref
-                      .read(shoppingListActionsProvider)
-                      .addItemToList(
-                        list,
-                        controller.text.trim(),
-                        isGlutenFree,
-                      );
-                  Navigator.of(dCtx).pop();
-                }
-              },
-              child: Text(l10n.add),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // Dialogo che mostra i preferiti
   void _showFavoritesPickerForList(BuildContext context, WidgetRef ref) async {
     final favorites = await ref.read(favoriteListProvider.future);
     final list = ref.read(singleShoppingListProvider(listId)).value;
+    if (!context.mounted) return;
     final l10n = AppLocalizations.of(context)!;
 
-    if (list == null || !context.mounted) return;
+    if (list == null) return;
 
     if (favorites.isEmpty) {
       ScaffoldMessenger.of(
@@ -215,21 +166,18 @@ class ShoppingListDetailScreen extends ConsumerWidget {
 
     showModalBottomSheet(
       context: context,
-      // Bordi arrotondati e altezza controllata per un look moderno
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (_) {
-        // Usiamo DraggableScrollableSheet per un controllo migliore sullo scroll
         return DraggableScrollableSheet(
-          initialChildSize: 0.6, // Inizia al 60% dell'altezza
-          minChildSize: 0.3, // Può essere ridotto al 30%
-          maxChildSize: 0.9, // Può essere esteso al 90%
+          initialChildSize: 0.6,
+          minChildSize: 0.3,
+          maxChildSize: 0.9,
           expand: false,
           builder: (BuildContext context, ScrollController scrollController) {
             return Column(
               children: [
-                // 'Maniglia' per indicare che il foglio è trascinabile
                 Container(
                   margin: const EdgeInsets.symmetric(vertical: 12),
                   height: 5,
@@ -239,7 +187,6 @@ class ShoppingListDetailScreen extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
-                // Titolo del BottomSheet
                 Padding(
                   padding: const EdgeInsets.only(bottom: 16.0),
                   child: Text(
@@ -247,40 +194,32 @@ class ShoppingListDetailScreen extends ConsumerWidget {
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
-                // La nostra nuova griglia
                 Expanded(
                   child: GridView.builder(
-                    controller:
-                        scrollController, // Usa il controller del DraggableSheet
+                    controller: scrollController,
                     padding: const EdgeInsets.all(12),
-                    // Quante colonne mostrare
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 3, // 3 colonne in verticale
-                          crossAxisSpacing: 10, // Spazio orizzontale
-                          mainAxisSpacing: 10, // Spazio verticale
-                          childAspectRatio:
-                              0.9, // Rapporto larghezza/altezza delle card
+                          crossAxisCount: 3,
+                          crossAxisSpacing: 10,
+                          mainAxisSpacing: 10,
+                          childAspectRatio: 0.9,
                         ),
                     itemCount: favorites.length,
                     itemBuilder: (ctx, index) {
                       final fav = favorites[index];
-                      // Usiamo un widget card dedicato
                       return _FavoriteProductCard(
                         product: fav,
                         onTap: () {
                           ref
                               .read(shoppingListActionsProvider)
                               .addFavoriteToList(list, fav);
-                          // Aggiungiamo un feedback visivo rapido
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(l10n.itemAddedToList(fav.name)),
                               duration: const Duration(seconds: 1),
                             ),
                           );
-                          // Non chiudiamo il BottomSheet, così l'utente può aggiungere più item
-                          // Navigator.of(context).pop();
                         },
                       );
                     },
@@ -295,9 +234,185 @@ class ShoppingListDetailScreen extends ConsumerWidget {
   }
 }
 
+class _RenameListDialog extends ConsumerStatefulWidget {
+  final ShoppingListModel list;
+  const _RenameListDialog({required this.list});
+
+  @override
+  ConsumerState<_RenameListDialog> createState() => _RenameListDialogState();
+}
+
+class _RenameListDialogState extends ConsumerState<_RenameListDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.list.name);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AlertDialog(
+      title: Text(l10n.renameList),
+      content: Form(
+        key: _formKey,
+        child: TextFormField(
+          controller: _controller,
+          autofocus: true,
+          decoration: InputDecoration(labelText: l10n.listName),
+          validator: (v) =>
+              (v == null || v.trim().isEmpty) ? l10n.listNameEmptyError : null,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (!_formKey.currentState!.validate()) return;
+            ref
+                .read(shoppingListActionsProvider)
+                .renameList(widget.list, _controller.text.trim());
+            Navigator.of(context).pop();
+          },
+          child: Text(l10n.save),
+        ),
+      ],
+    );
+  }
+}
+
+class _AddEditItemDialog extends ConsumerStatefulWidget {
+  final ShoppingListModel list;
+  final ShoppingListItemModel? item;
+  const _AddEditItemDialog({required this.list, this.item});
+
+  @override
+  ConsumerState<_AddEditItemDialog> createState() => _AddEditItemDialogState();
+}
+
+class _AddEditItemDialogState extends ConsumerState<_AddEditItemDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _nameController;
+  late final TextEditingController _priceController;
+  late bool _isGlutenFree;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.item?.name ?? '');
+    _priceController = TextEditingController(
+      text: widget.item?.defaultPrice?.toString() ?? '',
+    );
+    _isGlutenFree = widget.item?.isGlutenFree ?? false;
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _priceController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final isEditing = widget.item != null;
+
+    return AlertDialog(
+      title: Text(isEditing ? l10n.editItem : l10n.addItemToShoppingList),
+      content: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _nameController,
+                autofocus: true,
+                decoration: InputDecoration(labelText: l10n.productName),
+                validator: (v) =>
+                    (v == null || v.trim().isEmpty) ? l10n.requiredField : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _priceController,
+                decoration: InputDecoration(
+                  labelText: l10n.defaultPrice,
+                  suffixText: '€',
+                ),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                validator: (v) {
+                  final raw = v?.trim() ?? '';
+                  if (raw.isEmpty) return null;
+                  final parsed = double.tryParse(raw.replaceAll(',', '.'));
+                  if (parsed == null || parsed < 0) return l10n.invalidValue;
+                  return null;
+                },
+              ),
+              CheckboxListTile(
+                title: Text(l10n.glutenFree),
+                value: _isGlutenFree,
+                onChanged: (val) =>
+                    setState(() => _isGlutenFree = val ?? false),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (!_formKey.currentState!.validate()) return;
+            final rawPrice = _priceController.text.trim().replaceAll(',', '.');
+            final price = rawPrice.isEmpty ? null : double.tryParse(rawPrice);
+            final actions = ref.read(shoppingListActionsProvider);
+            if (isEditing) {
+              actions.updateItem(
+                widget.list,
+                widget.item!,
+                name: _nameController.text.trim(),
+                isGlutenFree: _isGlutenFree,
+                defaultPrice: price,
+                barcode: widget.item!.barcode,
+              );
+            } else {
+              actions.addItemToList(
+                widget.list,
+                _nameController.text.trim(),
+                _isGlutenFree,
+                defaultPrice: price,
+              );
+            }
+            Navigator.of(context).pop();
+          },
+          child: Text(isEditing ? l10n.save : l10n.add),
+        ),
+      ],
+    );
+  }
+}
+
 class _ShoppingListItemTile extends ConsumerWidget {
   const _ShoppingListItemTile({
-    super.key, // Riceve la key
+    super.key,
     required this.item,
     required this.list,
   });
@@ -307,7 +422,7 @@ class _ShoppingListItemTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Il widget si costruisce con i dati dell'item che gli vengono passati.
+    final l10n = AppLocalizations.of(context)!;
 
     return Slidable(
       key: key!,
@@ -315,9 +430,19 @@ class _ShoppingListItemTile extends ConsumerWidget {
         motion: const StretchMotion(),
         children: [
           SlidableAction(
-            onPressed: (context) {
-              // Qui usiamo l'eliminazione diretta, perché
-              // l'item può essere facilmente ri-aggiunto.
+            onPressed: (_) {
+              showDialog(
+                context: context,
+                builder: (_) => _AddEditItemDialog(list: list, item: item),
+              );
+            },
+            backgroundColor: Theme.of(context).colorScheme.primary,
+            foregroundColor: Colors.white,
+            icon: Icons.edit,
+            label: l10n.edit,
+          ),
+          SlidableAction(
+            onPressed: (_) {
               ref
                   .read(shoppingListActionsProvider)
                   .deleteItemFromList(list, item);
@@ -325,8 +450,7 @@ class _ShoppingListItemTile extends ConsumerWidget {
             backgroundColor: const Color(0xFFFE4A49),
             foregroundColor: Colors.white,
             icon: Icons.delete,
-            label: AppLocalizations.of(context)!.delete, // Usa l10n
-            //borderRadius: BorderRadius.circular(12),
+            label: l10n.delete,
           ),
         ],
       ),
@@ -341,12 +465,14 @@ class _ShoppingListItemTile extends ConsumerWidget {
             color: item.isChecked ? Colors.grey : null,
           ),
         ),
+        subtitle: item.defaultPrice != null && item.defaultPrice! > 0
+            ? Text('${item.defaultPrice!.toStringAsFixed(2)} €')
+            : null,
+        secondary: item.isGlutenFree
+            ? const Icon(Icons.verified, color: Colors.green, size: 20)
+            : null,
         onChanged: (newValue) {
-          // 1. Modifica lo stato dell'oggetto item in memoria.
           item.isChecked = newValue ?? false;
-
-          // 2. Chiama il nuovo metodo `updateItemInList`, passando sia
-          //    la lista genitore (`list`) che l'item modificato (`item`).
           ref.read(shoppingListActionsProvider).updateItemInList(list, item);
         },
         activeColor: Theme.of(context).colorScheme.primary,
@@ -367,8 +493,7 @@ class _FavoriteProductCard extends StatelessWidget {
     return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      clipBehavior: Clip
-          .antiAlias, // Assicura che l'effetto InkWell rimanga dentro i bordi
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
@@ -377,7 +502,6 @@ class _FavoriteProductCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // Icona che indica lo stato (es. SG)
               Icon(
                 product.isGlutenFree ? Icons.verified : Icons.label_outline,
                 color: product.isGlutenFree
@@ -386,18 +510,15 @@ class _FavoriteProductCard extends StatelessWidget {
                 size: 36,
               ),
               const SizedBox(height: 8),
-              // Nome del prodotto, centrato e con gestione del testo a capo
               Text(
                 product.name,
                 textAlign: TextAlign.center,
                 maxLines: 2,
-                overflow: TextOverflow
-                    .ellipsis, // Aggiunge '...' se il testo è troppo lungo
+                overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              // Prezzo di default, se presente
               if (product.defaultPrice != null &&
                   product.defaultPrice! > 0) ...[
                 const SizedBox(height: 4),

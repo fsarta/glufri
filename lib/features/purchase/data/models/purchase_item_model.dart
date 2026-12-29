@@ -22,16 +22,16 @@ class PurchaseItemModel extends HiveObject {
   String? barcode;
 
   @HiveField(5)
-  String? imagePath; // Percorso nel filesystem locale
+  String? imagePath;
 
   @HiveField(6)
   late bool isGlutenFree;
 
   @HiveField(7)
-  double? unitValue; // Es: 500 (per 500g) o 1.5 (per 1.5L)
+  double? unitValue;
 
   @HiveField(8)
-  String? unitOfMeasure; // Salvato come stringa per compatibilità JSON/Hive
+  String? unitOfMeasure;
 
   PurchaseItemModel({
     required this.id,
@@ -54,8 +54,7 @@ class PurchaseItemModel extends HiveObject {
       'unitPrice': unitPrice,
       'quantity': quantity,
       'barcode': barcode,
-      'imagePath':
-          imagePath, // Nota: imagePath è locale, non funzionerà su altri device
+      'imagePath': imagePath,
       'isGlutenFree': isGlutenFree,
       'unitValue': unitValue,
       'unitOfMeasure': unitOfMeasure,
@@ -64,22 +63,21 @@ class PurchaseItemModel extends HiveObject {
 
   factory PurchaseItemModel.fromJson(Map<String, dynamic> json) {
     return PurchaseItemModel(
-      id: json['id'],
-      name: json['name'],
-      unitPrice: json['unitPrice'],
-      quantity: (json['quantity'] as num).toDouble(),
-      barcode: json['barcode'],
-      imagePath: json['imagePath'],
-      isGlutenFree: json['isGlutenFree'],
-      unitValue: json['unitValue'],
-      unitOfMeasure: json['unitOfMeasure'],
+      id: json['id'] as String,
+      name: json['name'] as String,
+      unitPrice: (json['unitPrice'] as num?)?.toDouble() ?? 0.0,
+      quantity: (json['quantity'] as num?)?.toDouble() ?? 1.0,
+      barcode: json['barcode'] as String?,
+      imagePath: json['imagePath'] as String?,
+      isGlutenFree: (json['isGlutenFree'] as bool?) ?? false,
+      unitValue: (json['unitValue'] as num?)?.toDouble(),
+      unitOfMeasure: json['unitOfMeasure'] as String?,
     );
   }
 
   /// Calcola il prezzo per unità standard (Kg, Litro o pezzo).
-  /// Restituisce null se le informazioni non sono disponibili.
   double? get pricePerStandardUnit {
-    if (unitValue == null || unitValue == 0 || unitOfMeasure == null) {
+    if (unitValue == null || unitValue! <= 0 || unitOfMeasure == null) {
       return null;
     }
 
@@ -89,23 +87,22 @@ class PurchaseItemModel extends HiveObject {
       );
       switch (unitEnum) {
         case UnitOfMeasure.grams:
-          return unitPrice / (unitValue! / 1000); // Prezzo per Kg
+          return unitPrice / (unitValue! / 1000);
         case UnitOfMeasure.kilograms:
-          return unitPrice / unitValue!; // Già in Kg
+          return unitPrice / unitValue!;
         case UnitOfMeasure.milliliters:
-          return unitPrice / (unitValue! / 1000); // Prezzo per Litro
+          return unitPrice / (unitValue! / 1000);
         case UnitOfMeasure.liters:
-          return unitPrice / unitValue!; // Già in Litro
+          return unitPrice / unitValue!;
         case UnitOfMeasure.pieces:
-          return unitPrice / unitValue!; // Prezzo per singolo pezzo
+          return unitPrice / unitValue!;
       }
-    } catch (e) {
-      return null; // Se il parsing dell'enum fallisce
+    } catch (_) {
+      return null;
     }
   }
 
   /// Restituisce una stringa formattata per il prezzo per unità, es. "12,50 €/Kg".
-  /// Restituisce una stringa vuota se non applicabile.
   String get pricePerStandardUnitDisplayString {
     final price = pricePerStandardUnit;
     if (price == null || unitOfMeasure == null) return '';

@@ -69,7 +69,7 @@ void main() {
           ),
           purchaseFilterProvider.overrideWith((ref) {
             final notifier = PurchaseFilterNotifier();
-            notifier.setSearchQuery('Biscotti');
+            notifier.setSearchQuery('Biscotti', immediate: true);
             return notifier;
           }),
         ],
@@ -102,7 +102,7 @@ void main() {
           ),
           purchaseFilterProvider.overrideWith((ref) {
             final notifier = PurchaseFilterNotifier();
-            notifier.setSearchQuery('111');
+            notifier.setSearchQuery('111', immediate: true);
             return notifier;
           }),
         ],
@@ -125,7 +125,7 @@ void main() {
           ),
           purchaseFilterProvider.overrideWith((ref) {
             final notifier = PurchaseFilterNotifier();
-            notifier.setSearchQuery('esselunga');
+            notifier.setSearchQuery('esselunga', immediate: true);
             return notifier;
           }),
         ],
@@ -137,6 +137,17 @@ void main() {
 
       expect(storeResults.length, 2);
       expect(storeResults.map((p) => p.id), containsAll(['p1', 'p3']));
+    });
+
+    test('debounces search query updates when immediate is false', () async {
+      final notifier = PurchaseFilterNotifier();
+      addTearDown(notifier.dispose);
+
+      notifier.setSearchQuery('Pasta');
+      expect(notifier.state.searchQuery, isEmpty);
+
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(notifier.state.searchQuery, 'Pasta');
     });
   });
 }

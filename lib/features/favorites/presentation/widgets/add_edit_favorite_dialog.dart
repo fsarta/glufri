@@ -10,21 +10,28 @@ import 'package:uuid/uuid.dart';
 void showAddEditFavoriteDialog(
   BuildContext context, {
   FavoriteProductModel? product,
+  String? initialBarcode,
   bool isFromScan = false,
 }) {
-  final isEditing = product != null;
-
   showDialog(
     context: context,
-    builder: (ctx) =>
-        _AddEditFavoriteDialogContent(product: product, isFromScan: isFromScan),
+    builder: (ctx) => _AddEditFavoriteDialogContent(
+      product: product,
+      initialBarcode: initialBarcode,
+      isFromScan: isFromScan,
+    ),
   );
 }
 
 class _AddEditFavoriteDialogContent extends ConsumerStatefulWidget {
   final FavoriteProductModel? product;
+  final String? initialBarcode;
   final bool isFromScan;
-  const _AddEditFavoriteDialogContent({this.product, this.isFromScan = false});
+  const _AddEditFavoriteDialogContent({
+    this.product,
+    this.initialBarcode,
+    this.isFromScan = false,
+  });
 
   @override
   ConsumerState<_AddEditFavoriteDialogContent> createState() =>
@@ -44,7 +51,9 @@ class _AddEditFavoriteDialogContentState
     super.initState();
     final p = widget.product;
     _nameController = TextEditingController(text: p?.name ?? '');
-    _barcodeController = TextEditingController(text: p?.barcode ?? '');
+    _barcodeController = TextEditingController(
+      text: p?.barcode ?? widget.initialBarcode ?? '',
+    );
     _priceController = TextEditingController(
       text: p?.defaultPrice?.toString() ?? '',
     );
@@ -62,28 +71,48 @@ class _AddEditFavoriteDialogContentState
   void _saveFavorite() {
     if (!_formKey.currentState!.validate()) return;
 
+    final l10n = AppLocalizations.of(context)!;
+    final name = _nameController.text.trim();
+    final barcode = _barcodeController.text.trim().isEmpty
+        ? null
+        : _barcodeController.text.trim();
+    final rawPrice = _priceController.text.trim().replaceAll(',', '.');
+    final parsedPrice = rawPrice.isEmpty ? null : double.tryParse(rawPrice);
+
+    final actions = ref.read(favoriteActionsProvider);
+    final isDuplicate = actions.existsDuplicate(
+      name: name,
+      barcode: barcode,
+      excludeId: widget.isFromScan ? null : widget.product?.id,
+    );
+    if (isDuplicate) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.duplicateFavoriteWarning)),
+      );
+      return;
+    }
+
     final newOrUpdatedProduct = FavoriteProductModel(
       id: widget.product?.id ?? const Uuid().v4(),
-      name: _nameController.text.trim(),
-      barcode: _barcodeController.text.trim().isEmpty
-          ? null
-          : _barcodeController.text.trim(),
-      defaultPrice: double.tryParse(_priceController.text),
+      name: name,
+      barcode: barcode,
+      defaultPrice: parsedPrice,
       isGlutenFree: _isGlutenFree,
     );
 
-    ref.read(favoriteActionsProvider).addFavorite(newOrUpdatedProduct);
+    actions.addFavorite(newOrUpdatedProduct);
     Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context); // Prendiamo il tema per i colori
+    final theme = Theme.of(context);
+    final isEditing = widget.product != null && !widget.isFromScan;
 
     return AlertDialog(
       title: Text(
-        widget.product != null
+        isEditing
             ? l10n.addEditFavoriteDialogEdit
             : l10n.addEditFavoriteDialogAdd,
       ),
@@ -102,15 +131,13 @@ class _AddEditFavoriteDialogContentState
               const SizedBox(height: 16),
               TextFormField(
                 controller: _barcodeController,
-                readOnly: widget.isFromScan, // Usa la variabile passata
+                readOnly: widget.isFromScan,
                 decoration: InputDecoration(
                   labelText: l10n.barcodeOptional,
-                  prefixIcon: const Icon(Icons.qr_code_2), // Aggiungi l'icona
+                  prefixIcon: const Icon(Icons.qr_code_2),
                   filled: widget.isFromScan,
                   fillColor: widget.isFromScan
-                      ? theme.disabledColor.withOpacity(
-                          0.1,
-                        ) // Colora lo sfondo se readOnly
+                      ? theme.disabledColor.withValues(alpha: 0.1)
                       : null,
                 ),
               ),
@@ -124,6 +151,15 @@ class _AddEditFavoriteDialogContentState
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
+                validator: (val) {
+                  final raw = val?.trim() ?? '';
+                  if (raw.isEmpty) return null;
+                  final parsed = double.tryParse(raw.replaceAll(',', '.'));
+                  if (parsed == null || parsed < 0) {
+                    return l10n.invalidValue;
+                  }
+                  return null;
+                },
               ),
               const SizedBox(height: 16),
               CheckboxListTile(

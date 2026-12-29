@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,13 +8,17 @@ import 'package:glufri/core/utils/debug_data_seeder.dart';
 import 'package:glufri/core/utils/debug_overrides.dart';
 import 'package:glufri/features/backup/domain/auth_repository.dart';
 import 'package:glufri/features/backup/domain/sync_service.dart';
+import 'package:glufri/features/backup/presentation/providers/user_provider.dart';
 import 'package:glufri/features/backup/presentation/screens/login_screen.dart';
+import 'package:glufri/features/budget/presentation/providers/budget_providers.dart';
+import 'package:glufri/features/favorites/presentation/providers/favorite_providers.dart';
 import 'package:glufri/features/monetization/presentation/providers/monetization_provider.dart';
 import 'package:glufri/features/monetization/presentation/screens/upsell_screen.dart';
 import 'package:glufri/features/purchase/presentation/providers/purchase_providers.dart';
 import 'package:glufri/features/settings/presentation/providers/settings_provider.dart';
 import 'package:glufri/features/settings/presentation/screens/privacy_policy_screen.dart';
 import 'package:glufri/features/settings/presentation/screens/support_screen.dart';
+import 'package:glufri/features/shopping_list/presentation/providers/shopping_list_providers.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -25,26 +30,105 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _isBackupLoading = false;
   bool _isRestoreLoading = false;
+  bool _isDeletingAccount = false;
 
-  // Funzione helper per mostrare la notifica di offline
   void _showOfflineSnackbar({String? message}) {
     if (!mounted) return;
-
-    // Ora usiamo il messaggio fornito, se c'è, altrimenti usiamo un testo di default
-    final snackBarMessage =
-        message ??
-        "Questa funzione richiede una connessione internet."; // TODO: Localize
-
+    final l10n = AppLocalizations.of(context)!;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(snackBarMessage), backgroundColor: Colors.orange),
+      SnackBar(
+        content: Text(message ?? l10n.offlineFeatureUnavailable),
+        backgroundColor: Colors.orange,
+      ),
     );
+  }
+
+  void _invalidateAllDataProviders() {
+    ref.invalidate(allPurchasesProvider);
+    ref.invalidate(purchaseListProvider);
+    ref.invalidate(favoriteListProvider);
+    ref.invalidate(shoppingListsProvider);
+    ref.invalidate(currentMonthBudgetProvider);
+    ref.invalidate(budgetForMonthProvider);
+  }
+
+  Future<void> _confirmAndDeleteAccount(
+    BuildContext context,
+    AppLocalizations l10n,
+    String uid,
+  ) async {
+    if (!ref.read(hasConnectionProvider)) {
+      _showOfflineSnackbar();
+      return;
+    }
+
+    final confirmed =
+        await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(l10n.deleteAccountConfirmationTitle),
+            content: Text(l10n.deleteAccountConfirmationBody),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: Text(l10n.cancel),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: Theme.of(ctx).colorScheme.error,
+                ),
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: Text(l10n.delete),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+
+    if (!confirmed || !mounted) return;
+
+    setState(() => _isDeletingAccount = true);
+    try {
+      await ref.read(syncServiceProvider).deleteUserCloudData(uid);
+      await ref.read(authRepositoryProvider).deleteAccount();
+      _invalidateAllDataProviders();
+      if (mounted && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.deleteAccountSuccess),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } on FirebaseAuthException catch (e) {
+      if (mounted && context.mounted) {
+        final msg = e.code == 'requires-recent-login'
+            ? l10n.deleteAccountReauthRequired
+            : l10n.deleteAccountError;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(msg), backgroundColor: Colors.red),
+        );
+      }
+    } catch (_) {
+      if (mounted && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.deleteAccountError),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isDeletingAccount = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final authState = ref.watch(authStateChangesProvider);
+    final l10n = AppLocalizations.of(context)!;
+    final user = ref.watch(userProvider);
     final isPro = ref.watch(isProUserProvider);
+    final isBusy = _isBackupLoading || _isRestoreLoading || _isDeletingAccount;
 
     return Scaffold(
       appBar: AppBar(
@@ -53,7 +137,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
           onPressed: () => Scaffold.of(context).openDrawer(),
         ),
-        title: Text(l10n!.settings),
+        title: Text(l10n.settings),
       ),
       body: ListView(
         children: [
@@ -88,11 +172,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   value: 'system',
                   child: Text(l10n.settingsLanguageSystem),
                 ),
-                DropdownMenuItem(value: 'it', child: Text("Italiano")),
-                DropdownMenuItem(value: 'en', child: Text("English")),
-                DropdownMenuItem(value: 'es', child: Text("Español")),
-                DropdownMenuItem(value: 'de', child: Text("Deutsch")),
-                DropdownMenuItem(value: 'fr', child: Text("Français")),
+                const DropdownMenuItem(value: 'it', child: Text("Italiano")),
+                const DropdownMenuItem(value: 'en', child: Text("English")),
+                const DropdownMenuItem(value: 'es', child: Text("Español")),
+                const DropdownMenuItem(value: 'de', child: Text("Deutsch")),
+                const DropdownMenuItem(value: 'fr', child: Text("Français")),
               ],
               onChanged: (value) {
                 ref.read(localeProvider.notifier).setLocaleFromString(value);
@@ -106,173 +190,177 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               style: Theme.of(context).textTheme.titleMedium,
             ),
           ),
-          authState.when(
-            data: (user) {
-              if (user == null) {
-                return ListTile(
-                  leading: const Icon(Icons.login),
-                  title: Text(l10n.settingsLoginForBackup),
-                  onTap: () async {
-                    // Controlla la connessione PRIMA di fare qualsiasi cosa
-                    if (!ref.read(hasConnectionProvider)) {
-                      _showOfflineSnackbar(
-                        message: "Il login richiede una connessione internet.",
-                      ); // TODO: Localize
-                      return;
-                    }
-
-                    // Se connesso, naviga alla schermata di login
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const LoginScreen()),
-                    );
-                  },
+          if (user == null)
+            ListTile(
+              leading: const Icon(Icons.login),
+              title: Text(l10n.settingsLoginForBackup),
+              onTap: () {
+                if (!ref.read(hasConnectionProvider)) {
+                  _showOfflineSnackbar(message: l10n.offlineAuthRequired);
+                  return;
+                }
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const LoginScreen()),
                 );
-              }
-              return Column(
-                children: [
-                  ListTile(
-                    leading: CircleAvatar(
-                      backgroundImage: user.photoURL != null
-                          ? NetworkImage(user.photoURL!)
-                          : null,
-                      child: user.photoURL == null
-                          ? const Icon(Icons.person)
-                          : null,
-                    ),
-                    title: Text(user.displayName ?? l10n.user),
-                    subtitle: Text(user.email ?? ''),
-                  ),
-                  // Pulsante Backup
-                  ListTile(
-                    enabled: !_isBackupLoading && !_isRestoreLoading,
-                    leading: _isBackupLoading
-                        ? const CircularProgressIndicator()
-                        : const Icon(Icons.cloud_upload_outlined),
-                    title: Text(l10n.settingsBackupNow),
-                    onTap: () async {
-                      // Aggiungi il controllo di connessione
-                      if (!ref.read(hasConnectionProvider)) {
-                        _showOfflineSnackbar();
-                        return;
-                      }
-                      if (!isPro) {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const UpsellScreen(),
-                          ),
-                        );
-                        return;
-                      }
-
-                      setState(() => _isBackupLoading = true);
-                      try {
-                        await ref.read(syncServiceProvider).backupToCloud();
-                        if (mounted)
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(l10n.backupSuccess),
-                              backgroundColor: Colors.green,
-                            ),
-                          );
-                      } catch (e) {
-                        if (mounted)
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(l10n.backupError),
-                              backgroundColor: Colors.red,
-                            ),
-                          );
-                      } finally {
-                        if (mounted) setState(() => _isBackupLoading = false);
-                      }
-                    },
-                  ),
-                  // Pulsante Ripristino
-                  ListTile(
-                    enabled: !_isBackupLoading && !_isRestoreLoading,
-                    leading: _isRestoreLoading
-                        ? const CircularProgressIndicator()
-                        : const Icon(Icons.cloud_download_outlined),
-                    title: Text(l10n.settingsRestoreFromCloud),
-                    onTap: () async {
-                      // Aggiungi il controllo di connessione
-                      if (!ref.read(hasConnectionProvider)) {
-                        _showOfflineSnackbar();
-                        return;
-                      }
-                      if (!isPro) {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const UpsellScreen(),
-                          ),
-                        );
-                        return;
-                      }
-
-                      final confirmed =
-                          await showDialog<bool>(
-                            context: context,
-                            builder: (ctx) => AlertDialog(
-                              title: Text(l10n.restoreConfirmationTitle),
-                              content: Text(l10n.restoreConfirmationBody),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.of(ctx).pop(false),
-                                  child: Text(l10n.cancel),
-                                ),
-                                FilledButton(
-                                  onPressed: () => Navigator.of(ctx).pop(true),
-                                  child: Text(l10n.settingsRestoreFromCloud),
-                                ),
-                              ],
-                            ),
-                          ) ??
-                          false;
-
-                      if (!confirmed) return;
-
-                      setState(() => _isRestoreLoading = true);
-                      try {
-                        await ref.read(syncServiceProvider).restoreFromCloud();
-                        ref.invalidate(
-                          purchaseListProvider,
-                        ); // <-- FONDAMENTALE
-                        if (mounted)
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(l10n.restoreSuccess),
-                              backgroundColor: Colors.green,
-                            ),
-                          );
-                      } catch (e) {
-                        if (mounted)
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(l10n.restoreError),
-                              backgroundColor: Colors.red,
-                            ),
-                          );
-                      } finally {
-                        if (mounted) setState(() => _isRestoreLoading = false);
-                      }
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.logout),
-                    title: Text(l10n.settingsLogout),
-                    onTap: () => ref.read(authRepositoryProvider).signOut(),
-                  ),
-                ],
-              );
-            },
-            loading: () => const Center(
-              child: Padding(
-                padding: EdgeInsets.all(16.0),
-                child: CircularProgressIndicator(),
+              },
+            )
+          else ...[
+            ListTile(
+              leading: CircleAvatar(
+                backgroundImage: user.photoURL != null
+                    ? NetworkImage(user.photoURL!)
+                    : null,
+                child: user.photoURL == null
+                    ? const Icon(Icons.person)
+                    : null,
               ),
+              title: Text(user.displayName ?? l10n.user),
+              subtitle: Text(user.email ?? ''),
             ),
-            error: (e, st) => ListTile(title: Text(l10n.settingsAuthError)),
-          ),
+            ListTile(
+              enabled: !isBusy,
+              leading: _isBackupLoading
+                  ? const SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.cloud_upload_outlined),
+              title: Text(l10n.settingsBackupNow),
+              onTap: () async {
+                if (!ref.read(hasConnectionProvider)) {
+                  _showOfflineSnackbar();
+                  return;
+                }
+                if (!isPro) {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const UpsellScreen()),
+                  );
+                  return;
+                }
+
+                setState(() => _isBackupLoading = true);
+                try {
+                  await ref.read(syncServiceProvider).backupToCloud();
+                  if (mounted && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(l10n.backupSuccess),
+                        backgroundColor: Colors.green,
+                      ),
+                    );
+                  }
+                } catch (e) {
+                  if (mounted && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(l10n.backupError),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                  }
+                } finally {
+                  if (mounted) setState(() => _isBackupLoading = false);
+                }
+              },
+            ),
+            ListTile(
+              enabled: !isBusy,
+              leading: _isRestoreLoading
+                  ? const SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.cloud_download_outlined),
+              title: Text(l10n.settingsRestoreFromCloud),
+              onTap: () async {
+                if (!ref.read(hasConnectionProvider)) {
+                  _showOfflineSnackbar();
+                  return;
+                }
+                if (!isPro) {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const UpsellScreen()),
+                  );
+                  return;
+                }
+
+                final confirmed =
+                    await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: Text(l10n.restoreConfirmationTitle),
+                        content: Text(l10n.restoreConfirmationBody),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.of(ctx).pop(false),
+                            child: Text(l10n.cancel),
+                          ),
+                          FilledButton(
+                            onPressed: () => Navigator.of(ctx).pop(true),
+                            child: Text(l10n.settingsRestoreFromCloud),
+                          ),
+                        ],
+                      ),
+                    ) ??
+                    false;
+
+                if (!confirmed || !mounted) return;
+
+                setState(() => _isRestoreLoading = true);
+                try {
+                  await ref
+                      .read(syncServiceProvider)
+                      .restoreFromCloud(mergeWithLocal: false);
+                  _invalidateAllDataProviders();
+                  if (mounted && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(l10n.restoreSuccess),
+                        backgroundColor: Colors.green,
+                      ),
+                    );
+                  }
+                } catch (e) {
+                  if (mounted && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(l10n.restoreError),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                  }
+                } finally {
+                  if (mounted) setState(() => _isRestoreLoading = false);
+                }
+              },
+            ),
+            ListTile(
+              enabled: !isBusy,
+              leading: const Icon(Icons.logout),
+              title: Text(l10n.settingsLogout),
+              onTap: () => ref.read(userProvider.notifier).signOut(),
+            ),
+            ListTile(
+              enabled: !isBusy,
+              leading: _isDeletingAccount
+                  ? const SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Icon(
+                      Icons.delete_forever_outlined,
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+              title: Text(
+                l10n.deleteAccount,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+              onTap: () => _confirmAndDeleteAccount(context, l10n, user.uid),
+            ),
+          ],
           const Divider(),
           ListTile(
             leading: const Icon(Icons.privacy_tip_outlined),
@@ -285,17 +373,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           ListTile(
             leading: const Icon(Icons.support_agent_outlined),
-            title: Text("Aiuto & Supporto"), // TODO: Localize
+            title: Text(l10n.helpAndSupport),
             onTap: () {
-              Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const SupportScreen()));
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const SupportScreen()),
+              );
             },
           ),
-          const Divider(),
-
-          // Questa intera sezione verrà compilata e mostrata SOLO in modalità debug.
-          // Non esisterà nell'app che pubblicherai sullo store.
           if (kDebugMode) ...[
             const Divider(thickness: 2, color: Colors.blueGrey),
             Padding(
@@ -313,14 +397,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               subtitle: const Text(
                 'Attiva per testare le funzionalità Pro senza pagare.',
               ),
-              // Leggi il valore direttamente dal provider
               value: ref.watch(debugProVersionOverrideProvider),
               onChanged: (newValue) {
-                // Scrivi il nuovo valore nel provider.
-                // Questo notificherà TUTTI i listener (incluso isProUserProvider)
                 ref.read(debugProVersionOverrideProvider.notifier).state =
                     newValue;
-
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(
@@ -337,7 +417,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               title: const Text("Aggiungi 50 Acquisti Finti"),
               subtitle: const Text("Popola la cronologia con dati casuali."),
               onTap: () async {
-                // Mostra un caricamento
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text("Generazione dati in corso..."),
@@ -345,8 +424,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                 );
                 await DebugDataSeeder.generateAndSavePurchases();
-
-                // Forza l'aggiornamento della UI
+                ref.invalidate(allPurchasesProvider);
                 ref.invalidate(purchaseListProvider);
 
                 if (context.mounted) {
@@ -367,8 +445,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               onTap: () async {
                 await DebugDataSeeder.clearLocalPurchases();
-
-                // Forza l'aggiornamento della UI
+                ref.invalidate(allPurchasesProvider);
                 ref.invalidate(purchaseListProvider);
 
                 if (context.mounted) {

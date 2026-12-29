@@ -70,13 +70,6 @@ dependencies:
   collection: ^1.19.1
 
   shimmer: ^3.0.0
-  
-  # In-App Purchases & Ads (opzionali per MVP, ma inclusi per completezza)
-  # in_app_purchase: ^3.2.0
-  # google_mobile_ads: ^5.1.0
-
-  # Per i modelli (usare 'flutter pub run build_runner build')
-  # json_annotation: ^4.9.0
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
@@ -100,7 +93,6 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
 
-  mockito: ^5.4.4
   build_runner: ^2.4.13
   hive_generator: ^2.0.1
   mocktail: ^1.0.4
@@ -111,8 +103,8 @@ dev_dependencies:
 flutter_native_splash:
   # Il colore dello sfondo dello splash screen. Puoi usare un codice esadecimale.
   # Usiamo i tuoi colori del tema per coerenza.
-  color: "#f5f5f5"  # backgroundColorLight
-  color_dark: "#121212" # backgroundColorDark
+  color: "#F9FBE7"  # backgroundColorLight
+  color_dark: "#263238" # backgroundColorDark
 
   # L'immagine del logo da mostrare al centro.
   image: assets/splash/logo.png
@@ -123,8 +115,8 @@ flutter_native_splash:
   # Per Android 12 e successivi, puoi personalizzare ulteriormente.
   android_12:
     # Colore di sfondo specifico per Android 12+
-    color: "#f5f5f5"
-    color_dark: "#121212"
+    color: "#F9FBE7"
+    color_dark: "#263238"
 
     # Logo specifico per Android 12+ (deve essere un'icona senza sfondo)
     image: assets/splash/logo.png
@@ -152,6 +144,8 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/splash/logo.png
+    - assets/fonts/Roboto-Regular.ttf
+    - assets/fonts/Roboto-Bold.ttf
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

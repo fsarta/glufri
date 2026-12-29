@@ -563,7 +563,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get privacyPolicyBody =>
-      'Votre vie privée est importante...\n[INSÉRER ICI LE TEXTO COMPLET DE LA POLITIQUE DE CONFIDENTIALITÉ]\n\nDonnées Collectées : L\'application sauvegarde les données d\'achat exclusivement sur votre appareil. Si vous choisissez d\'utiliser la fonction de sauvegarde cloud (fonctionnalité Pro), vos données seront cryptées et sauvegardées sur les serveurs sécurisés de Google Firebase.\n\nPartage de Données : Aucune donnée personnelle ou d\'achat n\'est partagée avec des tiers.\n...';
+      'Votre vie privée est importante pour nous.\n\n1. Stockage local : Les achats, budgets, favoris et listes de courses sont enregistrés localement sur votre appareil via Hive.\n\n2. Sauvegarde cloud facultative (Firebase) : Si vous vous connectez avec un compte (e-mail ou Google) et utilisez la sauvegarde cloud, vos données sont transmises et stockées en toute sécurité sur Google Firebase (Authentication et Cloud Firestore) associées uniquement à votre identifiant utilisateur.\n\n3. Publicité (Google AdMob) : Pour la version gratuite, l\'application affiche des bannières publicitaires fournies par Google AdMob, qui peut traiter des identifiants d\'appareil et des données d\'utilisation conformément à sa politique de confidentialité.\n\n4. Recherche de produits (Open Food Facts) : Lorsque vous scannez un code-barres, seul le code-barres est envoyé à l\'API publique d\'Open Food Facts.\n\n5. Suppression des données : Vous pouvez supprimer définitivement votre compte et toutes vos données cloud directement depuis les Paramètres.\n\nPour toute question : privacy@glufri.app';
 
   @override
   String get privacyPolicyTitle => 'Politique de Confidentialité';
@@ -797,4 +797,276 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get proHeader => 'PRO';
+
+  @override
+  String get settingsLanguageItalian => 'Italien';
+
+  @override
+  String get settingsLanguageEnglish => 'Anglais';
+
+  @override
+  String get navLists => 'Listes';
+
+  @override
+  String get navBudget => 'Budget';
+
+  @override
+  String get navFavorites => 'Favoris';
+
+  @override
+  String get deleteAccount => 'Supprimer le compte';
+
+  @override
+  String get deleteAccountConfirmationTitle => 'Supprimer le compte';
+
+  @override
+  String get deleteAccountConfirmationBody =>
+      'Cette action supprimera définitivement votre compte et toutes les données enregistrées dans le cloud. Continuer ?';
+
+  @override
+  String get deleteAccountSuccess => 'Compte supprimé avec succès.';
+
+  @override
+  String get deleteAccountReauthRequired =>
+      'Pour des raisons de sécurité, veuillez vous reconnecter avant de supprimer votre compte.';
+
+  @override
+  String get deleteAccountError => 'Erreur lors de la suppression du compte.';
+
+  @override
+  String budgetScreenTitle(Object month) {
+    return 'Budget de $month';
+  }
+
+  @override
+  String get spendingTrend => 'Aperçu des dépenses';
+
+  @override
+  String get budgetGlutenFree => 'Budget Sans Gluten';
+
+  @override
+  String get budgetTotal => 'Budget Total';
+
+  @override
+  String get budgetResidue => 'Budget restant';
+
+  @override
+  String get budgetInvalidAmount => 'Veuillez saisir un montant valide (>= 0).';
+
+  @override
+  String get addFavorite => 'Ajouter un favori';
+
+  @override
+  String get editFavorite => 'Modifier le favori';
+
+  @override
+  String favoriteRemoved(Object name) {
+    return '\'$name\' retiré des favoris.';
+  }
+
+  @override
+  String get favoriteDefaultPriceOptional => 'Prix par défaut (Optionnel)';
+
+  @override
+  String get noFavoritesYet => 'Vous n\'avez aucun produit favori.';
+
+  @override
+  String favoriteAddedToList(Object name) {
+    return '\'$name\' ajouté à la liste.';
+  }
+
+  @override
+  String get duplicateFavoriteWarning =>
+      'Ce produit est déjà dans les favoris.';
+
+  @override
+  String get shoppingListsTitle => 'Listes de courses';
+
+  @override
+  String get noShoppingLists =>
+      'Aucune liste de courses.\nAppuyez sur \'+\' pour en créer une.';
+
+  @override
+  String completedCount(Object checked, Object total) {
+    return '$checked / $total terminés';
+  }
+
+  @override
+  String deleteListConfirmation(Object name) {
+    return 'Voulez-vous vraiment supprimer la liste \'$name\' ?';
+  }
+
+  @override
+  String get newList => 'Nouvelle liste';
+
+  @override
+  String get createNewList => 'Créer une liste';
+
+  @override
+  String get renameList => 'Renommer la liste';
+
+  @override
+  String get listNameEmpty => 'Le nom ne peut pas être vide.';
+
+  @override
+  String get addOrUncheckItemToStart =>
+      'Ajoutez ou décochez au moins un article pour commencer.';
+
+  @override
+  String get addManually => 'Ajouter manuellement';
+
+  @override
+  String get editItem => 'Modifier l\'article';
+
+  @override
+  String get shoppingListsLoadError => 'Erreur lors du chargement des listes.';
+
+  @override
+  String get purchaseDate => 'Date d\'achat';
+
+  @override
+  String get unsavedCartTitle => 'Quitter sans enregistrer ?';
+
+  @override
+  String get unsavedCartMessage =>
+      'Vous avez des articles dans votre panier. Si vous quittez maintenant, ils seront perdus.';
+
+  @override
+  String get discard => 'Quitter';
+
+  @override
+  String get exportReport => 'Exporter le rapport';
+
+  @override
+  String get exportMonthlyReport => 'Exporter le rapport mensuel';
+
+  @override
+  String get exportAnnualReport => 'Exporter le rapport annuel';
+
+  @override
+  String get exportFullReport => 'Rapport complet';
+
+  @override
+  String get fullReportTitle => 'Rapport complet des dépenses';
+
+  @override
+  String reportTitleWithPeriod(Object period) {
+    return 'Rapport des dépenses - $period';
+  }
+
+  @override
+  String get pdfExportError => 'Erreur lors de la création du PDF.';
+
+  @override
+  String get noPurchasesToExport =>
+      'Aucun achat à exporter pour la période sélectionnée.';
+
+  @override
+  String get filterByDate => 'Filtrer par date';
+
+  @override
+  String get clearDateFilter => 'Supprimer le filtre de date';
+
+  @override
+  String get onlyGlutenFreeFilter => 'Sans gluten uniquement';
+
+  @override
+  String get proPriceHistoryTeaser =>
+      'Passez à Pro pour voir l\'historique des prix !';
+
+  @override
+  String get discover => 'DÉCOUVRIR';
+
+  @override
+  String get glutenWarningDetected =>
+      'Attention : ce produit peut contenir du gluten selon Open Food Facts.';
+
+  @override
+  String get addPhoto => 'Ajouter une photo';
+
+  @override
+  String get camera => 'Appareil photo';
+
+  @override
+  String get gallery => 'Galerie';
+
+  @override
+  String get removePhoto => 'Supprimer la photo';
+
+  @override
+  String get scannerPermissionDenied =>
+      'Autorisation caméra refusée ou indisponible.';
+
+  @override
+  String get toggleFlash => 'Flash';
+
+  @override
+  String get switchCamera => 'Changer de caméra';
+
+  @override
+  String get storeMatches => 'Magasins trouvés';
+
+  @override
+  String get purchaseNotFound => 'Achat introuvable ou supprimé.';
+
+  @override
+  String get restoreNoPurchasesFound =>
+      'Aucun achat précédent trouvé à restaurer.';
+
+  @override
+  String get purchaseFailed => 'Achat échoué. Veuillez réessayer.';
+
+  @override
+  String get purchaseSuccess => 'Glufri Pro activé !';
+
+  @override
+  String pdfPageOf(Object page, Object total) {
+    return 'Page $page sur $total';
+  }
+
+  @override
+  String get pdfSummaryTitle => 'Résumé général';
+
+  @override
+  String get pdfTotalSpent => 'Dépenses totales :';
+
+  @override
+  String get pdfGlutenFreeSpent => 'Dépenses sans gluten :';
+
+  @override
+  String get pdfOtherSpent => 'Autres dépenses :';
+
+  @override
+  String pdfPurchaseTotal(Object amount) {
+    return 'Total achat : $amount';
+  }
+
+  @override
+  String get pdfColProduct => 'Produit';
+
+  @override
+  String get pdfColQty => 'Qté';
+
+  @override
+  String get pdfColUnitPrice => 'P. unitaire';
+
+  @override
+  String get pdfColSubtotal => 'Sous-total';
+
+  @override
+  String get offlineAuthRequired =>
+      'Cette action nécessite une connexion Internet.';
+
+  @override
+  String get offlineFeatureUnavailable =>
+      'Fonctionnalité indisponible hors ligne.';
+
+  @override
+  String get productDetails => 'Détails du produit';
+
+  @override
+  String get helpAndSupport => 'Aide et Support';
+
+  @override
+  String get noResultsFound => 'Aucun résultat trouvé.';
 }

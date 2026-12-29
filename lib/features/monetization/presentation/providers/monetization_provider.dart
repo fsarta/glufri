@@ -3,83 +3,194 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:glufri/core/utils/debug_overrides.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
-// Per un mock, possiamo usare anche shared_preferences
-// import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-// ID del tuo abbonamento su Play Store/App Store
 const String _subscriptionId = 'glufri_pro_yearly';
+const String _proCacheKey = 'cached_is_pro';
 
 class MonetizationState {
   final bool isPro;
   final bool isProStatusLoading;
+  final bool isPurchasing;
+  final String? errorMessage;
 
-  MonetizationState({this.isPro = false, this.isProStatusLoading = true});
+  const MonetizationState({
+    this.isPro = false,
+    this.isProStatusLoading = true,
+    this.isPurchasing = false,
+    this.errorMessage,
+  });
+
+  MonetizationState copyWith({
+    bool? isPro,
+    bool? isProStatusLoading,
+    bool? isPurchasing,
+    String? errorMessage,
+    bool clearError = false,
+  }) {
+    return MonetizationState(
+      isPro: isPro ?? this.isPro,
+      isProStatusLoading: isProStatusLoading ?? this.isProStatusLoading,
+      isPurchasing: isPurchasing ?? this.isPurchasing,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+    );
+  }
 }
 
 class MonetizationNotifier extends StateNotifier<MonetizationState> {
-  late final StreamSubscription<List<PurchaseDetails>> _subscription;
+  StreamSubscription<List<PurchaseDetails>>? _subscription;
   final InAppPurchase _inAppPurchase = InAppPurchase.instance;
 
-  MonetizationNotifier() : super(MonetizationState()) {
-    final Stream<List<PurchaseDetails>> purchaseUpdated =
-        _inAppPurchase.purchaseStream;
-    _subscription = purchaseUpdated.listen(
+  MonetizationNotifier() : super(const MonetizationState()) {
+    _init();
+  }
+
+  Future<void> _init() async {
+    await _loadCachedProStatus();
+    if (kIsWeb ||
+        (defaultTargetPlatform != TargetPlatform.android &&
+            defaultTargetPlatform != TargetPlatform.iOS)) {
+      state = state.copyWith(isProStatusLoading: false);
+      return;
+    }
+
+    _subscription = _inAppPurchase.purchaseStream.listen(
       (purchaseDetailsList) {
         _listenToPurchaseUpdated(purchaseDetailsList);
       },
       onDone: () {
-        _subscription.cancel();
+        _subscription?.cancel();
       },
-      onError: (error) {
-        // Gestisci errore
+      onError: (Object error) {
+        debugPrint('[Monetization] Errore purchaseStream: $error');
+        state = state.copyWith(
+          isPurchasing: false,
+          isProStatusLoading: false,
+          errorMessage: error.toString(),
+        );
       },
     );
-    _initInAppPurchase();
+
+    state = state.copyWith(isProStatusLoading: false);
   }
 
-  Future<void> _initInAppPurchase() async {
-    final bool available = await _inAppPurchase.isAvailable();
-    if (!available) {
-      state = MonetizationState(isPro: false, isProStatusLoading: false);
-      return;
+  Future<void> _loadCachedProStatus() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final cached = prefs.getBool(_proCacheKey) ?? false;
+      state = state.copyWith(isPro: cached);
+    } catch (_) {
+      // Ignora errori di lettura cache.
     }
-    // Recupera acquisti precedenti
-    await _inAppPurchase.restorePurchases();
+  }
+
+  Future<void> _persistProStatus(bool isPro) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_proCacheKey, isPro);
+    } catch (_) {
+      // Ignora errori di scrittura cache.
+    }
   }
 
   Future<void> _listenToPurchaseUpdated(
     List<PurchaseDetails> purchaseDetailsList,
   ) async {
     bool isProUser = state.isPro;
-    for (var purchaseDetails in purchaseDetailsList) {
-      if (purchaseDetails.status == PurchaseStatus.purchased ||
-          purchaseDetails.status == PurchaseStatus.restored) {
-        if (purchaseDetails.productID == _subscriptionId) {
-          isProUser = true;
-        }
+    bool isPurchasing = state.isPurchasing;
+    String? errorMessage;
+
+    for (final purchaseDetails in purchaseDetailsList) {
+      switch (purchaseDetails.status) {
+        case PurchaseStatus.pending:
+          isPurchasing = true;
+          break;
+        case PurchaseStatus.purchased:
+        case PurchaseStatus.restored:
+          if (purchaseDetails.productID == _subscriptionId) {
+            isProUser = true;
+            await _persistProStatus(true);
+          }
+          isPurchasing = false;
+          break;
+        case PurchaseStatus.error:
+          errorMessage = purchaseDetails.error?.message ?? 'Purchase error';
+          isPurchasing = false;
+          break;
+        case PurchaseStatus.canceled:
+          isPurchasing = false;
+          break;
       }
+
       if (purchaseDetails.pendingCompletePurchase) {
         await _inAppPurchase.completePurchase(purchaseDetails);
       }
     }
-    state = MonetizationState(isPro: isProUser, isProStatusLoading: false);
+
+    state = state.copyWith(
+      isPro: isProUser,
+      isProStatusLoading: false,
+      isPurchasing: isPurchasing,
+      errorMessage: errorMessage,
+      clearError: errorMessage == null,
+    );
   }
 
   Future<void> purchasePro() async {
-    final ProductDetailsResponse response = await _inAppPurchase
-        .queryProductDetails({_subscriptionId});
-    if (response.notFoundIDs.isNotEmpty) return; // Prodotto non trovato
+    state = state.copyWith(isPurchasing: true, clearError: true);
+    try {
+      final available = await _inAppPurchase.isAvailable();
+      if (!available) {
+        state = state.copyWith(
+          isPurchasing: false,
+          errorMessage: 'Store unavailable',
+        );
+        return;
+      }
 
-    final ProductDetails productDetails = response.productDetails.first;
-    final PurchaseParam purchaseParam = PurchaseParam(
-      productDetails: productDetails,
-    );
-    _inAppPurchase.buyNonConsumable(purchaseParam: purchaseParam);
+      final ProductDetailsResponse response = await _inAppPurchase
+          .queryProductDetails({_subscriptionId});
+      if (response.error != null ||
+          response.notFoundIDs.isNotEmpty ||
+          response.productDetails.isEmpty) {
+        state = state.copyWith(
+          isPurchasing: false,
+          errorMessage: response.error?.message ?? 'Product not found',
+        );
+        return;
+      }
+
+      final ProductDetails productDetails = response.productDetails.first;
+      final PurchaseParam purchaseParam = PurchaseParam(
+        productDetails: productDetails,
+      );
+      await _inAppPurchase.buyNonConsumable(purchaseParam: purchaseParam);
+    } catch (e) {
+      state = state.copyWith(isPurchasing: false, errorMessage: e.toString());
+    }
+  }
+
+  Future<void> restorePurchases() async {
+    state = state.copyWith(isPurchasing: true, clearError: true);
+    try {
+      final available = await _inAppPurchase.isAvailable();
+      if (!available) {
+        state = state.copyWith(
+          isPurchasing: false,
+          errorMessage: 'Store unavailable',
+        );
+        return;
+      }
+      await _inAppPurchase.restorePurchases();
+      state = state.copyWith(isPurchasing: false);
+    } catch (e) {
+      state = state.copyWith(isPurchasing: false, errorMessage: e.toString());
+    }
   }
 
   @override
   void dispose() {
-    _subscription.cancel();
+    _subscription?.cancel();
     super.dispose();
   }
 }
@@ -89,16 +200,12 @@ final monetizationProvider =
       return MonetizationNotifier();
     });
 
-// Provider semplice per sapere se l'utente è PRO
 final isProUserProvider = Provider<bool>((ref) {
-  // Ora 'osserviamo' il nostro nuovo provider di debug
   final isDebugOverrideActive = ref.watch(debugProVersionOverrideProvider);
 
-  // La logica rimane la stessa, ma ora è REATTIVA
   if (kDebugMode && isDebugOverrideActive) {
     return true;
   }
 
-  // Altrimenti (sia in debug senza override che in release), usa la logica reale.
   return ref.watch(monetizationProvider).isPro;
 });

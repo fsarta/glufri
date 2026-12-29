@@ -22,13 +22,15 @@ class ShoppingListItemModelAdapter extends TypeAdapter<ShoppingListItemModel> {
       quantity: fields[2] as double,
       isChecked: fields[3] as bool,
       isGlutenFree: fields[4] as bool,
+      defaultPrice: fields[5] as double?,
+      barcode: fields[6] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, ShoppingListItemModel obj) {
     writer
-      ..writeByte(5)
+      ..writeByte(7)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -38,7 +40,11 @@ class ShoppingListItemModelAdapter extends TypeAdapter<ShoppingListItemModel> {
       ..writeByte(3)
       ..write(obj.isChecked)
       ..writeByte(4)
-      ..write(obj.isGlutenFree);
+      ..write(obj.isGlutenFree)
+      ..writeByte(5)
+      ..write(obj.defaultPrice)
+      ..writeByte(6)
+      ..write(obj.barcode);
   }
 
   @override

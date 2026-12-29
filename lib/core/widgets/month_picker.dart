@@ -22,7 +22,7 @@ Future<int?> showMonthPicker({
     context: context,
     builder: (BuildContext context) {
       return SimpleDialog(
-        title: Text(l10n.selectMonthOfYear(initialYear)),
+        title: Text(l10n.selectMonthOfYear(initialYear.toString())),
         children: months.map((monthName) {
           final monthNumber = months.indexOf(monthName) + 1;
           return SimpleDialogOption(

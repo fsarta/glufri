@@ -9,10 +9,9 @@ import 'package:glufri/features/backup/domain/sync_service.dart';
 import 'package:glufri/features/backup/domain/user_model.dart';
 import 'package:glufri/features/backup/presentation/providers/sync_providers.dart';
 import 'package:glufri/features/backup/presentation/providers/user_provider.dart';
-import 'package:glufri/features/budget/data/models/budget_model.dart';
 import 'package:glufri/features/budget/presentation/providers/budget_providers.dart';
-import 'package:glufri/features/favorites/data/models/favorite_product_model.dart';
 import 'package:glufri/features/favorites/presentation/providers/favorite_providers.dart';
+import 'package:glufri/features/monetization/presentation/providers/monetization_provider.dart';
 import 'package:glufri/features/onboarding/presentation/providers/onboarding_provider.dart';
 import 'package:glufri/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:glufri/features/purchase/data/datasources/purchase_local_datasource.dart';
@@ -21,22 +20,16 @@ import 'package:glufri/features/purchase/data/models/purchase_model.dart';
 import 'package:glufri/features/purchase/presentation/providers/purchase_providers.dart';
 import 'package:glufri/features/settings/presentation/providers/settings_provider.dart';
 import 'package:glufri/features/shell/presentation/screens/main_shell_screen.dart';
-import 'package:glufri/features/backup/domain/sync_service.dart';
-import 'package:glufri/features/shopping_list/data/models/shopping_list_item_model.dart';
-import 'package:glufri/features/shopping_list/data/models/shopping_list_model.dart';
 import 'package:glufri/features/shopping_list/presentation/providers/shopping_list_providers.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 class AuthWrapper extends ConsumerWidget {
-  final bool hasInitiallySeenOnboarding; // Rinominato per chiarezza
+  final bool hasInitiallySeenOnboarding;
   const AuthWrapper({super.key, required this.hasInitiallySeenOnboarding});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // 1. 'Osserva' lo stato del provider, non il suo notifier.
     final hasCompletedOnboarding = ref.watch(onboardingCompletedProvider);
-
-    // 2. Determina lo stato finale: se uno dei due è true, l'onboarding è 'fatto'.
     final shouldShowMainScreen =
         hasCompletedOnboarding || hasInitiallySeenOnboarding;
 
@@ -60,28 +53,30 @@ class _GlufriAppState extends ConsumerState<GlufriApp> {
   @override
   void initState() {
     super.initState();
-    // Imposta il listener una sola volta all'avvio dell'app.
-    // Usare initState è la pratica migliore per i listener che devono
-    // durare per l'intero ciclo di vita dell'app.
     _setupAuthListener();
   }
 
-  /// Imposta un listener che reagisce ai cambiamenti di stato dell'utente (login/logout).
+  void _invalidateAllDataProviders() {
+    ref.invalidate(allPurchasesProvider);
+    ref.invalidate(purchaseListProvider);
+    ref.invalidate(favoriteListProvider);
+    ref.invalidate(shoppingListsProvider);
+    ref.invalidate(currentMonthBudgetProvider);
+    ref.invalidate(budgetForMonthProvider);
+  }
+
   void _setupAuthListener() {
-    // Usiamo `ref.listenManual` perché il listener è in initState e non deve
-    // essere ricreato ad ogni build.
     ref.listenManual<UserModel?>(userProvider, (previous, next) async {
       final navigatorContext = navigatorKey.currentContext;
       if (navigatorContext == null) return;
       final l10n = AppLocalizations.of(navigatorContext)!;
 
-      // --- CASO LOGIN: l'utente passa da 'null' (sloggato) a un utente valido.
       if (previous == null && next != null) {
-        debugPrint(
-          '--- [Auth Listener] LOGIN RILEVATO per utente: ${next.uid} ---',
-        );
+        final isInteractiveLogin = ref.read(interactiveLoginPendingProvider);
+        if (!isInteractiveLogin) return;
 
-        // Mostra una notifica di benvenuto
+        ref.read(interactiveLoginPendingProvider.notifier).state = false;
+
         ScaffoldMessenger.of(navigatorContext).showSnackBar(
           SnackBar(
             content: Text(l10n.loginSuccess),
@@ -89,50 +84,28 @@ class _GlufriAppState extends ConsumerState<GlufriApp> {
             duration: const Duration(seconds: 2),
           ),
         );
-        debugPrint('[Auth Listener] Chiamo _handlePostLoginFlow...');
 
-        // `popUntil` chiude tutte le schermate una sopra l'altra
-        // fino a quando non trova una rotta che soddisfa la condizione.
-        // La condizione `(route) => route.isFirst` è vera solo per la
-        // primissima schermata dell'app (la nostra MainShellScreen/AuthWrapper).
-        Navigator.of(navigatorContext).popUntil((route) => route.isFirst);
-
-        // Il flusso di sync viene avviato subito dopo, mentre l'utente
-        // è già stato riportato alla home.
-        _handlePostLoginFlow(navigatorContext, next.uid);
-      }
-      // --- CASO LOGOUT: l'utente passa da uno stato valido a 'null'.
-      else if (previous != null && next == null) {
-        debugPrint('--- [Auth Listener] LOGOUT RILEVATO ---');
+        navigatorKey.currentState?.popUntil((route) => route.isFirst);
+        _handlePostLoginFlow(next.uid);
+      } else if (previous != null && next == null) {
         ScaffoldMessenger.of(navigatorContext).showSnackBar(
           SnackBar(
             content: Text(l10n.logoutSuccess),
             backgroundColor: Theme.of(navigatorContext).colorScheme.primary,
           ),
         );
-        // Anche dopo il logout, assicuriamoci di tornare alla home.
-        Navigator.of(navigatorContext).popUntil((route) => route.isFirst);
+        navigatorKey.currentState?.popUntil((route) => route.isFirst);
       }
     });
   }
 
-  /// Orchestra le operazioni da eseguire dopo un login (ripristino/migrazione).
-  Future<void> _handlePostLoginFlow(BuildContext context, String userId) async {
-    final l10n = AppLocalizations.of(context)!;
+  Future<void> _handlePostLoginFlow(String userId) async {
     ref.read(syncInProgressProvider.notifier).state = true;
-    debugPrint('[Sync & Migration] Avvio del flusso post-login...');
 
     try {
-      // --- STEP 1: GESTIONE MIGRAZIONE DATI OSPITE ---
-      // Questa è la priorità. Lo facciamo prima del sync intelligente.
-      // Chiamiamo il dialogo, e la funzione interna ora restituirà `true`
-      // se l'utente ha scelto di unire i dati.
       final bool didMergeAndBackup = await _showMigrationDialog(userId);
 
-      // --- STEP 2: SYNC INTELLIGENTE ---
-      // Eseguiamo il sync intelligente solo se NON abbiamo appena fatto una migrazione
-      // con backup, per evitare operazioni ridondanti.
-      if (!didMergeAndBackup) {
+      if (!didMergeAndBackup && ref.read(isProUserProvider)) {
         final syncService = ref.read(syncServiceProvider);
 
         final futures = await Future.wait([
@@ -142,82 +115,61 @@ class _GlufriAppState extends ConsumerState<GlufriApp> {
         final localLatestDate = futures[0];
         final cloudLatestDate = futures[1];
 
-        debugPrint(
-          '[Sync] Data locale più recente (utente loggato): $localLatestDate',
-        );
-        debugPrint('[Sync] Data cloud più recente: $cloudLatestDate');
-
-        // Logica decisionale (invariata, ma ora eseguita nel momento giusto)
         if (localLatestDate == null && cloudLatestDate == null) {
-          debugPrint('[Sync] Decisione: Nessun dato da sincronizzare.');
+          // Nessun dato da sincronizzare
         } else if (localLatestDate == null ||
             (cloudLatestDate != null &&
                 cloudLatestDate.isAfter(localLatestDate))) {
-          debugPrint(
-            '[Sync] Decisione: Dati cloud più recenti. Avvio RESTORE...',
-          );
-          await syncService.restoreFromCloud();
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text("Dati sincronizzati dal cloud.")),
+          await syncService.restoreFromCloud(mergeWithLocal: true);
+          final navContext = navigatorKey.currentContext;
+          if (mounted && navContext != null && navContext.mounted) {
+            ScaffoldMessenger.of(navContext).showSnackBar(
+              SnackBar(content: Text(AppLocalizations.of(navContext)!.restoreSuccess)),
             );
           }
-          ref.invalidate(purchaseListProvider);
-          ref.invalidate(favoriteListProvider);
-          ref.invalidate(shoppingListsProvider);
-          ref.invalidate(currentMonthBudgetProvider);
-          debugPrint('[Sync] RESTORE completato.');
+          _invalidateAllDataProviders();
         } else if (cloudLatestDate == null ||
-            localLatestDate!.isAfter(cloudLatestDate)) {
-          debugPrint(
-            '[Sync] Decisione: Dati locali più recenti. Avvio BACKUP...',
-          );
+            localLatestDate.isAfter(cloudLatestDate)) {
           await syncService.backupToCloud();
-          if (mounted)
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text(
-                  "Le modifiche offline sono state salvate nel cloud.",
-                ),
-              ),
+          final navContext = navigatorKey.currentContext;
+          if (mounted && navContext != null && navContext.mounted) {
+            ScaffoldMessenger.of(navContext).showSnackBar(
+              SnackBar(content: Text(AppLocalizations.of(navContext)!.backupSuccess)),
             );
-          ref.invalidate(purchaseListProvider);
-        } else {
-          debugPrint('[Sync] Decisione: Dati già sincronizzati.');
+          }
+          _invalidateAllDataProviders();
         }
       }
     } catch (e) {
-      debugPrint('[Sync & Migration] *** ERRORE CATTURATO: $e ***');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.syncError), backgroundColor: Colors.red),
+      debugPrint('[Sync & Migration] Errore: $e');
+      final navContext = navigatorKey.currentContext;
+      if (mounted && navContext != null && navContext.mounted) {
+        ScaffoldMessenger.of(navContext).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(navContext)!.syncError),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     } finally {
       if (mounted) {
         ref.read(syncInProgressProvider.notifier).state = false;
-        debugPrint('[Sync & Migration] Flusso terminato.');
       }
     }
   }
 
-  /// Controlla i dati "ospite" e chiede all'utente come gestirli.
-  /// Restituisce `true` se i dati sono stati uniti e backuppati, `false` altrimenti.
   Future<bool> _showMigrationDialog(String newUserId) async {
     final context = navigatorKey.currentContext;
     if (context == null) return false;
 
     final l10n = AppLocalizations.of(context)!;
     final localBoxName = 'purchases_$localUserId';
-
-    // Assicuriamoci di ritornare `false` di default se non facciamo nulla.
     bool didMergeAndBackup = false;
 
     if (await Hive.boxExists(localBoxName)) {
       final localBox = await Hive.openBox<PurchaseModel>(localBoxName);
 
       try {
-        // Usiamo un blocco try-finally per garantire la chiusura della box
         if (localBox.isNotEmpty && context.mounted) {
           final choice = await showDialog<String>(
             context: context,
@@ -243,21 +195,12 @@ class _GlufriAppState extends ConsumerState<GlufriApp> {
           );
 
           if (choice == 'merge') {
-            debugPrint("[Migration] Scelta: UNISCI. Avvio migrazione...");
-
             final userBox = await Hive.openBox<PurchaseModel>(
               'purchases_$newUserId',
             );
 
-            // --- INIZIO LOGICA DI CLONAZIONE ---
-
-            // 1. Creiamo una mappa vuota per ospitare le copie.
-            //    La chiave sarà l'ID dell'acquisto (String), il valore l'oggetto clonato (PurchaseModel).
             final Map<String, PurchaseModel> itemsToMigrate = {};
-
-            // 2. Iteriamo su ogni acquisto nel box "ospite".
             for (final oldPurchase in localBox.values) {
-              // 3. Creiamo una NUOVA lista di PurchaseItemModel, clonando ogni item.
               final newItems = oldPurchase.items.map((oldItem) {
                 return PurchaseItemModel(
                   id: oldItem.id,
@@ -272,8 +215,6 @@ class _GlufriAppState extends ConsumerState<GlufriApp> {
                 );
               }).toList();
 
-              // 4. Creiamo un NUOVO PurchaseModel usando i dati del vecchio e la nuova lista di item.
-              //    Questa è l'istanza "orfana", senza legami con il vecchio box.
               final newPurchase = PurchaseModel(
                 id: oldPurchase.id,
                 date: oldPurchase.date,
@@ -283,68 +224,43 @@ class _GlufriAppState extends ConsumerState<GlufriApp> {
                 currency: oldPurchase.currency,
               );
 
-              // 5. Aggiungiamo il clone alla nostra mappa.
               itemsToMigrate[newPurchase.id] = newPurchase;
             }
 
-            // 6. Ora salviamo la mappa di oggetti CLONATI nel box dell'utente.
             if (itemsToMigrate.isNotEmpty) {
               await userBox.putAll(itemsToMigrate);
             }
 
-            // --- FINE LOGICA DI CLONAZIONE ---
-
             await localBox.clear();
 
-            debugPrint(
-              "[Migration] Dati uniti localmente. Avvio backup sul cloud...",
-            );
-            await ref.read(syncServiceProvider).backupToCloud();
+            if (ref.read(isProUserProvider)) {
+              await ref.read(syncServiceProvider).backupToCloud();
+              didMergeAndBackup = true;
+            }
 
-            ref.invalidate(purchaseListProvider);
+            _invalidateAllDataProviders();
 
             if (context.mounted) {
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(SnackBar(content: Text(l10n.migrationSuccess)));
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(l10n.migrationSuccess)),
+              );
             }
-            debugPrint("[Migration] Migrazione completata e backup eseguito.");
-
-            didMergeAndBackup = true;
           } else if (choice == 'delete') {
-            debugPrint(
-              "[Migration] Scelta: ELIMINA. Cancellazione dati ospite...",
-            );
             await localBox.clear();
             if (context.mounted) {
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(SnackBar(content: Text(l10n.migrationDeleted)));
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(l10n.migrationDeleted)),
+              );
             }
-          } else {
-            // 'ignore' o dialogo chiuso
-            debugPrint(
-              "[Migration] Scelta: IGNORA. Nessuna azione intrapresa.",
-            );
           }
-        } else {
-          debugPrint(
-            "[Migration] Box 'purchases_local' trovata ma vuota. Nessuna migrazione necessaria.",
-          );
         }
       } finally {
-        // Questa parte viene eseguita SEMPRE, sia in caso di successo che di errore.
         if (localBox.isOpen) {
           await localBox.close();
         }
       }
-    } else {
-      debugPrint(
-        "[Migration] Nessuna box 'purchases_local' trovata. Nessuna migrazione necessaria.",
-      );
     }
 
-    // A prescindere dal percorso, la funzione ora restituisce sempre un booleano.
     return didMergeAndBackup;
   }
 
@@ -355,17 +271,13 @@ class _GlufriAppState extends ConsumerState<GlufriApp> {
 
     return MaterialApp(
       title: 'Glufri',
-      navigatorKey:
-          navigatorKey, // Fondamentale per accedere al context globale
+      navigatorKey: navigatorKey,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: themeMode,
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      // La 'home' è ora sempre il nostro AuthWrapper.
-      // `Navigator.pushReplacement` dall'onboarding non distruggerà più
-      // il contesto del MaterialApp, rendendo il layout più stabile.
       home: AuthWrapper(hasInitiallySeenOnboarding: widget.hasSeenOnboarding),
       debugShowCheckedModeBanner: false,
     );

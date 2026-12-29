@@ -6,19 +6,38 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const String _userCacheKey = 'lastKnownUser';
 
+/// Flag che distingue un login interattivo avviato dall'utente
+/// dall'idratazione iniziale dello stato di autenticazione all'avvio dell'app.
+final interactiveLoginPendingProvider = StateProvider<bool>((ref) => false);
+
 class UserNotifier extends StateNotifier<UserModel?> {
   final Ref _ref;
-  UserNotifier(this._ref) : super(null) {
-    // 1. Prova a caricare l'utente dalla cache all'avvio
+  UserNotifier(this._ref) : super(_initialUser(_ref)) {
     _loadUserFromCache();
-    // 2. Ascolta i cambiamenti di stato di Firebase
     _listenToAuthChanges();
   }
+
+  static UserModel? _initialUser(Ref ref) {
+    try {
+      final current = ref.read(authRepositoryProvider).currentUser;
+      if (current != null) {
+        return UserModel(
+          uid: current.uid,
+          email: current.email,
+          displayName: current.displayName,
+          photoURL: current.photoURL,
+        );
+      }
+    } catch (_) {
+      // In ambienti di test senza Firebase inizializzato, parte da null.
+    }
+    return null;
+  }
+
   void _listenToAuthChanges() {
     _ref.listen(authStateChangesProvider, (previous, authState) async {
       final user = authState.value;
       if (user != null) {
-        // Utente loggato online: aggiorna stato e cache
         final userModel = UserModel(
           uid: user.uid,
           email: user.email,
@@ -27,8 +46,7 @@ class UserNotifier extends StateNotifier<UserModel?> {
         );
         state = userModel;
         await _saveUserToCache(userModel);
-      } else {
-        // Utente ha fatto logout: pulisci stato e cache
+      } else if (authState.hasValue) {
         state = null;
         await _clearUserCache();
       }
@@ -36,9 +54,10 @@ class UserNotifier extends StateNotifier<UserModel?> {
   }
 
   Future<void> _loadUserFromCache() async {
+    if (state != null) return;
     final prefs = await SharedPreferences.getInstance();
     final jsonString = prefs.getString(_userCacheKey);
-    if (jsonString != null) {
+    if (jsonString != null && state == null) {
       state = UserModel.fromJson(json.decode(jsonString));
     }
   }
@@ -53,14 +72,11 @@ class UserNotifier extends StateNotifier<UserModel?> {
     await prefs.remove(_userCacheKey);
   }
 
-  // Esegue il logout e si assicura che lo stato locale sia aggiornato
   Future<void> signOut() async {
     await _ref.read(authRepositoryProvider).signOut();
-    // Il listener di authChanges farà il resto
   }
 }
 
-// Il provider che la UI userà per ottenere lo stato dell'utente (anche offline)
 final userProvider = StateNotifierProvider<UserNotifier, UserModel?>((ref) {
   return UserNotifier(ref);
 });

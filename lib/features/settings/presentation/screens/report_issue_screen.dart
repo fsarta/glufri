@@ -80,7 +80,7 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              "Impossibile aprire l'app di posta. Contattaci a tuo.supporto@esempio.com",
+              "Impossibile aprire l'app di posta. Contattaci a frasar86@gmail.com",
             ),
           ),
         );
@@ -105,7 +105,7 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
             ),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
-              value: _selectedCategory,
+              initialValue: _selectedCategory,
               items:
                   [
                         'Problema Tecnico', // TODO: Localize

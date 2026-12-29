@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:glufri/features/backup/domain/auth_repository.dart';
 import 'package:glufri/features/backup/domain/sync_service.dart';
 import 'package:glufri/features/backup/presentation/providers/user_provider.dart';
 import 'package:glufri/features/favorites/data/models/favorite_product_model.dart';
@@ -36,49 +37,57 @@ final shoppingListItemBoxProvider = FutureProvider<Box<ShoppingListItemModel>>((
 
 // --- PROVIDER DI LETTURA DEI DATI ---
 
+/// Osserva SIA il box delle liste SIA il box degli item così il conteggio
+/// degli elementi completati si aggiorna in tempo reale.
 final shoppingListsProvider = StreamProvider<List<ShoppingListModel>>((ref) {
-  final boxAsync = ref.watch(shoppingListBoxProvider);
+  final listBoxAsync = ref.watch(shoppingListBoxProvider);
+  final itemBoxAsync = ref.watch(shoppingListItemBoxProvider);
 
-  return boxAsync.when(
-    loading: () => Stream.value([]),
-    error: (err, stack) => Stream.error(err, stack),
-    data: (box) {
-      final controller = StreamController<List<ShoppingListModel>>();
-      void emitCurrentLists() {
-        if (controller.isClosed) return;
-        final lists = box.values.toList();
-        lists.sort((a, b) => b.dateCreated.compareTo(a.dateCreated));
-        controller.add(lists);
-      }
+  if (listBoxAsync.isLoading || itemBoxAsync.isLoading) {
+    return Stream.value([]);
+  }
+  if (listBoxAsync.hasError) {
+    return Stream.error(listBoxAsync.error!, listBoxAsync.stackTrace);
+  }
+  if (itemBoxAsync.hasError) {
+    return Stream.error(itemBoxAsync.error!, itemBoxAsync.stackTrace);
+  }
 
-      emitCurrentLists();
-      final subscription = box.watch().listen((_) => emitCurrentLists());
-      ref.onDispose(() {
-        subscription.cancel();
-        controller.close();
-      });
-      return controller.stream;
-    },
-  );
+  final listBox = listBoxAsync.value!;
+  final itemBox = itemBoxAsync.value!;
+
+  final controller = StreamController<List<ShoppingListModel>>();
+  void emitCurrentLists() {
+    if (controller.isClosed) return;
+    final lists = listBox.values.toList();
+    lists.sort((a, b) => b.dateCreated.compareTo(a.dateCreated));
+    controller.add(lists);
+  }
+
+  emitCurrentLists();
+  final listSub = listBox.watch().listen((_) => emitCurrentLists());
+  final itemSub = itemBox.watch().listen((_) => emitCurrentLists());
+  ref.onDispose(() {
+    listSub.cancel();
+    itemSub.cancel();
+    controller.close();
+  });
+  return controller.stream;
 });
-// Fornisce una SINGOLA lista della spesa. Si aggiorna automaticamente.
+
+/// Fornisce una SINGOLA lista della spesa. Si aggiorna automaticamente.
 final singleShoppingListProvider = StreamProvider.autoDispose
     .family<ShoppingListModel?, String>((ref, listId) {
-      // Questo provider ora dipende da due FutureProvider. Deve gestirlo.
-      final listBusAsync = ref.watch(shoppingListBoxProvider);
+      final listBoxAsync = ref.watch(shoppingListBoxProvider);
       final itemBoxAsync = ref.watch(shoppingListItemBoxProvider);
 
-      // Se anche solo uno dei due box è in caricamento, non possiamo procedere.
-      if (listBusAsync.isLoading || itemBoxAsync.isLoading) {
-        return Stream.value(null); // Emetti null mentre i box si aprono.
+      if (listBoxAsync.isLoading || itemBoxAsync.isLoading) {
+        return Stream.value(null);
       }
-
-      // Se uno dei due box ha un errore, propaghiamo l'errore.
-      if (listBusAsync.hasError) return Stream.error(listBusAsync.error!);
+      if (listBoxAsync.hasError) return Stream.error(listBoxAsync.error!);
       if (itemBoxAsync.hasError) return Stream.error(itemBoxAsync.error!);
 
-      // A questo punto, siamo sicuri che i box siano pronti (`data`).
-      final listBox = listBusAsync.value!;
+      final listBox = listBoxAsync.value!;
       final itemBox = itemBoxAsync.value!;
 
       final controller = StreamController<ShoppingListModel?>();
@@ -108,13 +117,10 @@ final singleShoppingListProvider = StreamProvider.autoDispose
 // --- PROVIDER DI SCRITTURA (AZIONI) ---
 
 final shoppingListActionsProvider = Provider((ref) {
-  // Leggiamo i box come prima
   final listBox = ref.watch(shoppingListBoxProvider).requireValue;
   final itemBox = ref.watch(shoppingListItemBoxProvider).requireValue;
-
-  // Aggiungiamo le dipendenze per Firestore
   final firestore = ref.watch(firestoreProvider);
-  final auth = ref.watch(authProvider);
+  final auth = ref.watch(firebaseAuthProvider);
 
   return ShoppingListActions(listBox, itemBox, firestore, auth);
 });
@@ -122,7 +128,6 @@ final shoppingListActionsProvider = Provider((ref) {
 class ShoppingListActions {
   final Box<ShoppingListModel> _listBox;
   final Box<ShoppingListItemModel> _itemBox;
-
   final FirebaseFirestore _firestore;
   final FirebaseAuth _auth;
 
@@ -133,7 +138,6 @@ class ShoppingListActions {
     this._auth,
   );
 
-  /// Helper per ottenere il riferimento alla collezione remota delle liste
   CollectionReference? _remoteListsCollection() {
     final user = _auth.currentUser;
     if (user == null) return null;
@@ -143,52 +147,55 @@ class ShoppingListActions {
         .collection('shopping_lists');
   }
 
+  Future<void> _updateRemoteList(ShoppingListModel list) async {
+    try {
+      final remote = _remoteListsCollection();
+      if (remote != null) {
+        await remote.doc(list.id).set(list.toJson());
+        debugPrint("[Sync List] Lista '${list.id}' aggiornata su Firestore.");
+      }
+    } catch (e) {
+      debugPrint(
+        "[Sync List] Errore sync (update list) su cloud (probabilmente offline): $e",
+      );
+    }
+  }
+
   // AZIONI SULLA LISTA
+
   Future<String> createNewList(String name) async {
     final newList = ShoppingListModel(
       id: const Uuid().v4(),
       name: name,
       dateCreated: DateTime.now(),
-      // Inizializza con un HiveList vuoto che punta alla box degli item
       items: HiveList(_itemBox),
     );
     await _listBox.put(newList.id, newList);
     debugPrint("[Sync List] Nuova lista '${newList.name}' salvata in Hive.");
-
-    // 2. Prova a salvare in cloud
-    try {
-      final remote = _remoteListsCollection();
-      if (remote != null) {
-        await remote.doc(newList.id).set(newList.toJson());
-        debugPrint("[Sync List] Nuova lista salvata anche su Firestore.");
-      }
-    } catch (e) {
-      debugPrint(
-        "[Sync List] Errore sync (create list) su cloud (probabilmente offline): $e",
-      );
-    }
+    await _updateRemoteList(newList);
     return newList.id;
+  }
+
+  Future<void> renameList(ShoppingListModel list, String newName) async {
+    list.name = newName.trim();
+    await list.save();
+    debugPrint("[Sync List] Lista '${list.id}' rinominata in '${list.name}'.");
+    await _updateRemoteList(list);
   }
 
   Future<void> deleteList(ShoppingListModel list) async {
     final listId = list.id;
-    // Prima si cancellano gli item dalla loro box, poi la lista.
-    // list.items.deleteAll(keys) non è un metodo valido. Facciamo in loop.
     final itemsToDeleteKeys = list.items
         .map((item) => item.key as dynamic)
         .toList();
     await _itemBox.deleteAll(itemsToDeleteKeys);
-    // Ora cancella la lista principale
     await _listBox.delete(list.id);
 
     debugPrint("[Sync List] Lista '$listId' e i suoi item cancellati da Hive.");
 
-    // Prova a cancellare anche dal cloud
     try {
       final remote = _remoteListsCollection();
       if (remote != null) {
-        // In Firestore, cancellando il documento della lista si cancellano anche i dati degli item
-        // contenuti nel suo array 'items', quindi non servono cancellazioni multiple.
         await remote.doc(listId).delete();
         debugPrint(
           "[Sync List] Lista '$listId' cancellata anche da Firestore.",
@@ -201,39 +208,28 @@ class ShoppingListActions {
     }
   }
 
-  /// Helper DRY per aggiornare una lista su Firestore
-  Future<void> _updateRemoteList(ShoppingListModel list) async {
-    try {
-      final remote = _remoteListsCollection();
-      if (remote != null) {
-        await remote.doc(list.id).set(list.toJson());
-        debugPrint("[Sync List] Lista '${list.id}' aggiornata su Firestore.");
-      }
-    } catch (e) {
-      debugPrint(
-        "[Sync List] Errore sync (update list item) su cloud (probabilmente offline): $e",
-      );
-    }
-  }
-
   // AZIONI SUGLI ITEM
 
   Future<void> addItemToList(
     ShoppingListModel list,
     String name,
-    bool isGlutenFree,
-  ) async {
+    bool isGlutenFree, {
+    double quantity = 1,
+    double? defaultPrice,
+    String? barcode,
+  }) async {
     final newItem = ShoppingListItemModel(
       id: const Uuid().v4(),
       name: name,
+      quantity: quantity,
       isGlutenFree: isGlutenFree,
+      defaultPrice: defaultPrice,
+      barcode: barcode,
     );
     await _itemBox.add(newItem);
     list.items.add(newItem);
-    await list.save(); // Fondamentale per Hive
+    await list.save();
     debugPrint("[Sync List] Item '${newItem.name}' aggiunto a Hive.");
-
-    // Aggiorna l'intera lista su Firestore
     await _updateRemoteList(list);
   }
 
@@ -245,6 +241,8 @@ class ShoppingListActions {
       id: const Uuid().v4(),
       name: fav.name,
       isGlutenFree: fav.isGlutenFree,
+      defaultPrice: fav.defaultPrice,
+      barcode: fav.barcode,
     );
     await _itemBox.add(newItem);
     list.items.add(newItem);
@@ -252,8 +250,6 @@ class ShoppingListActions {
     debugPrint(
       "[Sync List] Preferito '${newItem.name}' aggiunto alla lista su Hive.",
     );
-
-    // Aggiorna l'intera lista su Firestore
     await _updateRemoteList(list);
   }
 
@@ -261,24 +257,38 @@ class ShoppingListActions {
     ShoppingListModel list,
     ShoppingListItemModel item,
   ) async {
-    // Le modifiche all'item (come cambiare isChecked) vengono fatte PRIMA di chiamare questo metodo.
-    // Qui dobbiamo solo salvare.
-    await item.save(); // Salva le modifiche all'oggetto item in Hive.
-    await list
-        .save(); // Salva la lista genitore (anche se non strettamente necessario, è una buona pratica).
+    await item.save();
+    await list.save();
     debugPrint("[Sync List] Item '${item.name}' aggiornato in Hive.");
-    await _updateRemoteList(list); // Aggiorna l'intera lista su Firestore.
+    await _updateRemoteList(list);
+  }
+
+  Future<void> updateItem(
+    ShoppingListModel list,
+    ShoppingListItemModel item, {
+    required String name,
+    required bool isGlutenFree,
+    double? quantity,
+    double? defaultPrice,
+    String? barcode,
+  }) async {
+    item.name = name.trim();
+    item.isGlutenFree = isGlutenFree;
+    if (quantity != null && quantity > 0) {
+      item.quantity = quantity;
+    }
+    item.defaultPrice = defaultPrice;
+    item.barcode = barcode;
+    await updateItemInList(list, item);
   }
 
   Future<void> deleteItemFromList(
     ShoppingListModel list,
     ShoppingListItemModel item,
   ) async {
-    await item.delete(); // Questo lo rimuove da itemBox E da list.items
-    await list.save(); // Salva lo stato della lista senza l'item
+    await item.delete();
+    await list.save();
     debugPrint("[Sync List] Item '${item.name}' cancellato da Hive.");
-
-    // Aggiorna l'intera lista su Firestore
     await _updateRemoteList(list);
   }
 }

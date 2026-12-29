@@ -1,68 +1,83 @@
 // lib/features/monetization/presentation/providers/interstitial_ad_manager.dart
 
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:glufri/core/config/ad_config.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
-
-// Usa SEMPRE gli ID di test durante lo sviluppo!
-const String _testAdUnitId = 'ca-app-pub-3940256099942544/1033173712';
 
 class InterstitialAdManager {
   InterstitialAd? _interstitialAd;
-  int _saveCounter = 0; // Contatore per la frequenza
-  final int _adFrequency = 3; // Mostra l'ad ogni 3 salvataggi
+  int _saveCounter = 0;
+  final int _adFrequency = 3;
+  bool _isLoading = false;
 
   /// Carica un nuovo annuncio in memoria.
   void loadAd() {
-    // Se c'è già un annuncio caricato, non fare nulla.
-    if (_interstitialAd != null) {
+    final adUnitId = AdConfig.interstitialAdUnitId;
+    if (adUnitId == null || _interstitialAd != null || _isLoading) {
       return;
     }
 
+    _isLoading = true;
     InterstitialAd.load(
-      adUnitId: _testAdUnitId, // Sostituisci con il tuo vero ID in produzione
+      adUnitId: adUnitId,
       request: const AdRequest(),
       adLoadCallback: InterstitialAdLoadCallback(
         onAdLoaded: (ad) {
-          debugPrint('$ad caricato.');
+          _isLoading = false;
           _interstitialAd = ad;
+          debugPrint('[Ads] Interstitial caricato.');
         },
         onAdFailedToLoad: (LoadAdError error) {
-          debugPrint('InterstitialAd failed to load: $error');
+          _isLoading = false;
+          _interstitialAd = null;
+          debugPrint('[Ads] InterstitialAd failed to load: $error');
         },
       ),
     );
   }
 
-  /// Mostra l'annuncio se è pronto E se le condizioni di frequenza sono soddisfatte.
+  /// Mostra l'annuncio se è pronto e se la frequenza è raggiunta.
   void showAdIfAvailable({VoidCallback? onAdDismissed}) {
+    if (!AdConfig.isSupportedPlatform) {
+      onAdDismissed?.call();
+      return;
+    }
+
     _saveCounter++;
 
-    // Controlla se l'annuncio è pronto E se il contatore ha raggiunto la soglia
     if (_interstitialAd != null && _saveCounter % _adFrequency == 0) {
       _interstitialAd!.fullScreenContentCallback = FullScreenContentCallback(
         onAdDismissedFullScreenContent: (ad) {
-          ad.dispose(); // Libera la memoria
+          ad.dispose();
           _interstitialAd = null;
-          loadAd(); // Pre-carica il prossimo annuncio
-          onAdDismissed?.call(); // Esegui la callback
+          loadAd();
+          onAdDismissed?.call();
         },
         onAdFailedToShowFullScreenContent: (ad, error) {
           ad.dispose();
           _interstitialAd = null;
           loadAd();
-          onAdDismissed?.call(); // Esegui la callback anche in caso di errore
+          onAdDismissed?.call();
         },
       );
       _interstitialAd!.show();
     } else {
-      // Se non mostriamo l'annuncio, eseguiamo subito la callback.
+      if (_interstitialAd == null) {
+        loadAd();
+      }
       onAdDismissed?.call();
     }
   }
+
+  void dispose() {
+    _interstitialAd?.dispose();
+    _interstitialAd = null;
+  }
 }
 
-// Il provider Riverpod per accedere al nostro manager
 final interstitialAdManagerProvider = Provider<InterstitialAdManager>((ref) {
-  return InterstitialAdManager();
+  final manager = InterstitialAdManager();
+  ref.onDispose(manager.dispose);
+  return manager;
 });

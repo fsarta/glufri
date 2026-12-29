@@ -3,7 +3,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:glufri/core/l10n/app_localizations.dart';
-import 'package:glufri/features/backup/domain/auth_repository.dart';
 import 'package:glufri/features/backup/domain/user_model.dart';
 import 'package:glufri/features/backup/presentation/providers/sync_providers.dart';
 import 'package:glufri/features/backup/presentation/providers/user_provider.dart';
@@ -28,7 +27,6 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
   int _selectedIndex = 0;
   static const String _lastTabIndexKey = 'lastTabIndex';
 
-  // Manteniamo la lista di widget come prima
   static const List<Widget> _screens = <Widget>[
     PurchaseHistoryScreen(), // 0
     ShoppingListsScreen(), // 1
@@ -37,7 +35,7 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
     SettingsScreen(), // 4
   ];
 
-  final proScreenIndexes = {1, 2, 3};
+  static const Set<int> _proScreenIndexes = {1, 2, 3};
 
   @override
   void initState() {
@@ -45,13 +43,9 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
     _loadLastTabIndex();
   }
 
-  /// Carica l'ultimo indice della tab salvato dalle preferenze.
   Future<void> _loadLastTabIndex() async {
     final prefs = await SharedPreferences.getInstance();
-    // Legge l'indice salvato. Se non c'è, usa 0 (Cronologia) come default.
     final lastIndex = prefs.getInt(_lastTabIndexKey) ?? 0;
-
-    // Controlliamo che lo stato esista ancora prima di aggiornarlo
     if (mounted) {
       setState(() {
         _selectedIndex = lastIndex;
@@ -59,14 +53,13 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
     }
   }
 
-  /// Salva l'indice della tab corrente e aggiorna lo stato.
   Future<void> _onItemTapped(int index) async {
     final isPro = ref.read(isProUserProvider);
 
-    if (proScreenIndexes.contains(index) && !isPro) {
-      Navigator.of(
-        context,
-      ).push(MaterialPageRoute(builder: (_) => const UpsellScreen()));
+    if (_proScreenIndexes.contains(index) && !isPro) {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const UpsellScreen()),
+      );
       return;
     }
 
@@ -81,27 +74,24 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-
-    // 1. OSSERVIAMO il nostro nuovo provider di stato di sincronizzazione
     final isSyncing = ref.watch(syncInProgressProvider);
+    final isPro = ref.watch(isProUserProvider);
+    final effectiveIndex =
+        (!isPro && _proScreenIndexes.contains(_selectedIndex))
+        ? 0
+        : _selectedIndex;
 
     return Scaffold(
       drawer: _AppDrawer(
-        currentIndex: _selectedIndex,
+        currentIndex: effectiveIndex,
         onItemTapped: (index) {
-          // Chiudi il drawer prima di cambiare pagina
           Navigator.of(context).pop();
           _onItemTapped(index);
         },
       ),
-      // 2. AVVOLGIAMO il body in uno Stack
       body: Stack(
         children: [
-          // Widget principale (era il vecchio body)
-          IndexedStack(index: _selectedIndex, children: _screens),
-
-          // 3. MOSTRIAMO L'OVERLAY di caricamento in modo condizionale
-          // se isSyncing è true.
+          IndexedStack(index: effectiveIndex, children: _screens),
           if (isSyncing)
             const ColoredBox(
               color: Colors.black45,
@@ -119,22 +109,22 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
           ),
           BottomNavigationBarItem(
             icon: const Icon(Icons.list_alt_outlined),
-            label: l10n.shoppingLists,
+            label: l10n.navLists,
           ),
           BottomNavigationBarItem(
             icon: const Icon(Icons.assessment_outlined),
-            label: l10n.monthlyBudget,
+            label: l10n.navBudget,
           ),
           BottomNavigationBarItem(
             icon: const Icon(Icons.favorite_border),
-            label: l10n.favoriteProducts,
+            label: l10n.navFavorites,
           ),
           BottomNavigationBarItem(
             icon: const Icon(Icons.settings),
             label: l10n.settings,
           ),
         ],
-        currentIndex: _selectedIndex,
+        currentIndex: effectiveIndex,
         onTap: _onItemTapped,
         type: BottomNavigationBarType.fixed,
         selectedItemColor: Theme.of(context).colorScheme.primary,
@@ -156,7 +146,6 @@ class _AppDrawer extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final user = ref.watch(userProvider);
     final isPro = ref.watch(isProUserProvider);
-    final proScreenIndexes = {1, 2, 3}; // Indici delle schermate Pro
 
     return Drawer(
       child: ListView(
@@ -211,8 +200,8 @@ class _AppDrawer extends ConsumerWidget {
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
               onTap: () {
-                Navigator.of(context).pop(); // Chiudi il drawer prima
-                ref.read(authRepositoryProvider).signOut();
+                Navigator.of(context).pop();
+                ref.read(userProvider.notifier).signOut();
               },
             ),
         ],
@@ -222,9 +211,9 @@ class _AppDrawer extends ConsumerWidget {
 
   Widget _buildDrawerHeader(BuildContext context, UserModel? user) {
     final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
 
     if (user != null) {
-      // Intestazione per l'utente loggato
       return UserAccountsDrawerHeader(
         accountName: Text(user.displayName ?? l10n.user),
         accountEmail: Text(user.email ?? ''),
@@ -236,13 +225,12 @@ class _AppDrawer extends ConsumerWidget {
               ? const Icon(Icons.person, size: 40)
               : null,
         ),
-        decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary),
+        decoration: BoxDecoration(color: theme.colorScheme.primary),
       );
     } else {
-      // Intestazione per l'utente ospite
       return DrawerHeader(
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.primary.withOpacity(0.8),
+          color: theme.colorScheme.primary.withValues(alpha: 0.9),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -250,27 +238,27 @@ class _AppDrawer extends ConsumerWidget {
           children: [
             Icon(
               Icons.person_pin,
-              color: Theme.of(context).colorScheme.onPrimary,
+              color: theme.colorScheme.onPrimary,
               size: 40,
             ),
             const SizedBox(height: 10),
             Text(
               l10n.userGuest,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: Theme.of(context).colorScheme.onPrimary,
+              style: theme.textTheme.titleLarge?.copyWith(
+                color: theme.colorScheme.onPrimary,
               ),
             ),
             TextButton(
               onPressed: () {
                 Navigator.of(context).pop();
-                Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => const LoginScreen()));
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const LoginScreen()),
+                );
               },
               child: Text(
                 l10n.loginToSaveData,
                 style: TextStyle(
-                  color: Theme.of(context).colorScheme.onPrimary,
+                  color: theme.colorScheme.onPrimary,
                   decoration: TextDecoration.underline,
                 ),
               ),
@@ -291,12 +279,13 @@ class _AppDrawer extends ConsumerWidget {
   }) {
     final bool isSelected = currentIndex == index;
     final bool isLocked = isProFeature && !userIsPro;
+    final theme = Theme.of(context);
 
     return ListTile(
       leading: Icon(
         icon,
         color: isSelected
-            ? Theme.of(context).colorScheme.primary
+            ? theme.colorScheme.primary
             : (isLocked ? Colors.grey.shade500 : null),
       ),
       title: Text(
@@ -304,7 +293,7 @@ class _AppDrawer extends ConsumerWidget {
         style: TextStyle(color: isLocked ? Colors.grey.shade500 : null),
       ),
       selected: isSelected,
-      selectedTileColor: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+      selectedTileColor: theme.colorScheme.primary.withValues(alpha: 0.1),
       onTap: () => onItemTapped(index),
       trailing: isLocked
           ? Icon(Icons.lock, size: 18, color: Colors.grey.shade600)

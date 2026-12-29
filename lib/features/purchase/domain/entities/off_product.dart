@@ -5,8 +5,10 @@ class OffProduct {
   final String? imageUrl;
   final String? ingredients;
   final String? allergens;
-  final String? nutriScore; // Es. 'a', 'b', 'c', 'd', 'e'
-  final int? novaGroup; // Es. 1, 2, 3, 4
+  final String? nutriScore;
+  final int? novaGroup;
+  final bool isGlutenFree;
+  final bool containsGluten;
 
   OffProduct({
     required this.barcode,
@@ -17,32 +19,62 @@ class OffProduct {
     this.allergens,
     this.nutriScore,
     this.novaGroup,
+    this.isGlutenFree = false,
+    this.containsGluten = false,
   });
+
+  static String? _firstNonEmpty(List<dynamic> candidates) {
+    for (final candidate in candidates) {
+      if (candidate is String && candidate.trim().isNotEmpty) {
+        return candidate.trim();
+      }
+    }
+    return null;
+  }
 
   factory OffProduct.fromJson(Map<String, dynamic> json) {
     final productJson = json['product'];
-    if (productJson == null) {
+    if (productJson == null || productJson is! Map<String, dynamic>) {
       throw const FormatException('Product data is missing');
     }
 
-    // Prova a prendere il nome del prodotto da diversi campi in ordine di preferenza
-    final name =
-        productJson['product_name_it'] ??
-        productJson['product_name_en'] ??
-        productJson['product_name'] ??
-        '';
+    final name = _firstNonEmpty([
+      productJson['product_name_it'],
+      productJson['product_name_en'],
+      productJson['product_name'],
+    ]);
+
+    final labelsTags = (productJson['labels_tags'] as List? ?? const [])
+        .map((e) => e.toString().toLowerCase())
+        .toList();
+    final allergensTags = (productJson['allergens_tags'] as List? ?? const [])
+        .map((e) => e.toString().toLowerCase())
+        .toList();
+
+    final isGlutenFree = labelsTags.any(
+      (t) =>
+          t == 'en:gluten-free' ||
+          t == 'it:senza-glutine' ||
+          t.endsWith(':gluten-free'),
+    );
+    final containsGluten = allergensTags.any(
+      (t) => t == 'en:gluten' || t.endsWith(':gluten'),
+    );
 
     return OffProduct(
-      barcode: json['code'] as String,
-      name: name.isNotEmpty ? name : null,
+      barcode: json['code']?.toString() ?? '',
+      name: name,
       brand: productJson['brands'] as String?,
       imageUrl: productJson['image_front_url'] as String?,
-      ingredients:
-          productJson['ingredients_text_it'] ?? productJson['ingredients_text'],
-      allergens: productJson['allergens_from_ingredients'] as String?,
+      ingredients: _firstNonEmpty([
+        productJson['ingredients_text_it'],
+        productJson['ingredients_text'],
+      ]),
+      allergens: _firstNonEmpty([productJson['allergens_from_ingredients']]),
       nutriScore: productJson['nutriscore_grade'] as String?,
-      // Usiamo int.tryParse per sicurezza, nel caso il valore non fosse un numero
       novaGroup: int.tryParse(productJson['nova_group']?.toString() ?? ''),
+      isGlutenFree: isGlutenFree,
+      containsGluten: containsGluten,
     );
   }
 }

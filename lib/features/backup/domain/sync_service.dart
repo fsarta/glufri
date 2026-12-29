@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:glufri/features/backup/domain/auth_repository.dart';
 import 'package:glufri/features/budget/data/models/budget_model.dart';
 import 'package:glufri/features/favorites/data/models/favorite_product_model.dart';
 import 'package:glufri/features/purchase/data/models/purchase_model.dart';
@@ -11,13 +12,14 @@ import 'package:glufri/features/shopping_list/data/models/shopping_list_item_mod
 import 'package:glufri/features/shopping_list/data/models/shopping_list_model.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
+const int _firestoreBatchLimit = 450;
+
 class SyncService {
   final FirebaseFirestore _firestore;
   final FirebaseAuth _auth;
 
   SyncService(this._firestore, this._auth);
 
-  /// Helper per ottenere l'utente corrente e lanciare un'eccezione se non è loggato.
   User _getCurrentUser() {
     final user = _auth.currentUser;
     if (user == null) {
@@ -26,63 +28,56 @@ class SyncService {
     return user;
   }
 
+  DocumentReference<Map<String, dynamic>> _userDoc(String userId) {
+    return _firestore.collection('users').doc(userId);
+  }
+
+  Future<void> _commitInChunks(List<void Function(WriteBatch)> ops) async {
+    if (ops.isEmpty) return;
+    for (int i = 0; i < ops.length; i += _firestoreBatchLimit) {
+      final batch = _firestore.batch();
+      final end = (i + _firestoreBatchLimit < ops.length)
+          ? i + _firestoreBatchLimit
+          : ops.length;
+      for (int j = i; j < end; j++) {
+        ops[j](batch);
+      }
+      await batch.commit();
+    }
+  }
+
   // =======================================================================
   // --- METODI PER IL CONFRONTO DEI TIMESTAMP (PER IL SYNC INTELLIGENTE) ---
   // =======================================================================
 
-  /// Recupera la data dell'acquisto più recente presente su Firestore.
   Future<DateTime?> getLatestPurchaseDateFromCloud() async {
     final user = _getCurrentUser();
-    debugPrint(
-      "[Sync Check] Tentativo di recuperare l'ultimo timestamp degli acquisti da Firestore per l'utente ${user.uid}...",
-    );
-
-    final querySnapshot = await _firestore
-        .collection('users')
-        .doc(user.uid)
+    final querySnapshot = await _userDoc(user.uid)
         .collection('purchases')
         .orderBy('date', descending: true)
         .limit(1)
         .get();
 
     if (querySnapshot.docs.isNotEmpty) {
-      final latestDate = (querySnapshot.docs.first.data()['date'] as Timestamp)
-          .toDate();
-      debugPrint(
-        "[Sync Check] Trovato ultimo timestamp acquisto su Firestore: $latestDate",
-      );
-      return latestDate;
+      final rawDate = querySnapshot.docs.first.data()['date'];
+      return rawDate is Timestamp
+          ? rawDate.toDate()
+          : DateTime.tryParse(rawDate?.toString() ?? '');
     }
-    debugPrint("[Sync Check] Nessun acquisto trovato su Firestore.");
     return null;
   }
 
-  /// Recupera la data dell'acquisto più recente salvato localmente su Hive.
   Future<DateTime?> getLatestPurchaseDateFromLocal() async {
     final user = _getCurrentUser();
     final boxName = 'purchases_${user.uid}';
-    debugPrint(
-      "[Sync Check] Tentativo di recuperare l'ultimo timestamp degli acquisti da Hive ($boxName)...",
-    );
-
-    if (!await Hive.boxExists(boxName)) {
-      debugPrint(
-        "[Sync Check] Box Hive '$boxName' non esiste. Nessun dato locale.",
-      );
-      return null;
-    }
+    if (!await Hive.boxExists(boxName)) return null;
 
     final box = await Hive.openBox<PurchaseModel>(boxName);
     if (box.values.isNotEmpty) {
-      final purchases = box.values.toList();
-      purchases.sort((a, b) => b.date.compareTo(a.date));
-      final latestDate = purchases.first.date;
-      debugPrint(
-        "[Sync Check] Trovato ultimo timestamp acquisto su Hive: $latestDate",
-      );
-      return latestDate;
+      final purchases = box.values.toList()
+        ..sort((a, b) => b.date.compareTo(a.date));
+      return purchases.first.date;
     }
-    debugPrint("[Sync Check] Box Hive '$boxName' è vuota.");
     return null;
   }
 
@@ -90,204 +85,255 @@ class SyncService {
   // --- OPERAZIONI DI SINCRONIZZAZIONE (BACKUP & RESTORE) ---
   // =====================================================================
 
-  /// Esegue un BACKUP COMPLETO, caricando tutti i dati locali sul cloud.
-  /// Sovrascrive i dati esistenti sul cloud.
+  /// Carica tutti i dati locali per utente (acquisti, preferiti, liste, budget)
+  /// su Firestore, rimuovendo i documenti eliminati localmente e spezzando i batch (<500).
   Future<void> backupToCloud() async {
     final user = _getCurrentUser();
-    debugPrint("[Backup] INIZIO BACKUP COMPLETO per l'utente ${user.uid}...");
-    final batch = _firestore.batch();
+    final userRef = _userDoc(user.uid);
+    final ops = <void Function(WriteBatch)>[];
 
-    // --- 1. Backup Acquisti ---
+    // 1. Acquisti
     final purchaseBox = await Hive.openBox<PurchaseModel>(
       'purchases_${user.uid}',
     );
-    debugPrint(
-      "[Backup] Trovati ${purchaseBox.length} acquisti da backuppare.",
-    );
+    final localPurchaseIds = purchaseBox.values.map((p) => p.id).toSet();
+    final purchasesCol = userRef.collection('purchases');
+    final existingPurchases = await purchasesCol.get();
+    for (final doc in existingPurchases.docs) {
+      if (!localPurchaseIds.contains(doc.id)) {
+        ops.add((batch) => batch.delete(doc.reference));
+      }
+    }
     for (final purchase in purchaseBox.values) {
-      final docRef = _firestore
-          .collection('users')
-          .doc(user.uid)
-          .collection('purchases')
-          .doc(purchase.id);
-      // Assicurati che `purchase.toJson()` esista e funzioni!
-      batch.set(docRef, purchase.toJson());
+      final docRef = purchasesCol.doc(purchase.id);
+      final data = purchase.toJson();
+      ops.add((batch) => batch.set(docRef, data));
     }
 
-    // --- 2. Backup Preferiti ---
+    // 2. Preferiti
     final favBox = await Hive.openBox<FavoriteProductModel>(
       'favorites_${user.uid}',
     );
-    debugPrint("[Backup] Trovati ${favBox.length} preferiti da backuppare.");
+    final localFavIds = favBox.values.map((f) => f.id).toSet();
+    final favCol = userRef.collection('favorites');
+    final existingFavs = await favCol.get();
+    for (final doc in existingFavs.docs) {
+      if (!localFavIds.contains(doc.id)) {
+        ops.add((batch) => batch.delete(doc.reference));
+      }
+    }
     for (final fav in favBox.values) {
-      final docRef = _firestore
-          .collection('users')
-          .doc(user.uid)
-          .collection('favorites')
-          .doc(fav.id);
-      // Assicurati che `fav.toJson()` esista!
-      batch.set(docRef, fav.toJson());
+      final docRef = favCol.doc(fav.id);
+      final data = fav.toJson();
+      ops.add((batch) => batch.set(docRef, data));
     }
 
-    // --- 3. Backup Liste della Spesa ---
-    // NOTA: Questo richiede che `ShoppingListModel` abbia un `toJson` che gestisca anche `HiveList`.
-    // L'implementazione corretta di `toJson` è cruciale qui.
+    // 3. Liste della spesa
     final listBox = await Hive.openBox<ShoppingListModel>(
       'shopping_lists_${user.uid}',
     );
-    debugPrint(
-      "[Backup] Trovate ${listBox.length} liste della spesa da backuppare.",
-    );
+    final localListIds = listBox.values.map((l) => l.id).toSet();
+    final listCol = userRef.collection('shopping_lists');
+    final existingLists = await listCol.get();
+    for (final doc in existingLists.docs) {
+      if (!localListIds.contains(doc.id)) {
+        ops.add((batch) => batch.delete(doc.reference));
+      }
+    }
     for (final list in listBox.values) {
-      final docRef = _firestore
-          .collection('users')
-          .doc(user.uid)
-          .collection('shopping_lists')
-          .doc(list.id);
-      // Assicurati che `list.toJson()` esista!
-      batch.set(docRef, list.toJson());
+      final docRef = listCol.doc(list.id);
+      final data = list.toJson();
+      ops.add((batch) => batch.set(docRef, data));
     }
 
-    // --- 4. Backup Budget ---
+    // 4. Budget
     final budgetBox = await Hive.openBox<BudgetModel>('budgets_${user.uid}');
-    debugPrint("[Backup] Trovati ${budgetBox.length} budget da backuppare.");
+    final localBudgetIds = budgetBox.values.map((b) => b.id).toSet();
+    final budgetCol = userRef.collection('budgets');
+    final existingBudgets = await budgetCol.get();
+    for (final doc in existingBudgets.docs) {
+      if (!localBudgetIds.contains(doc.id)) {
+        ops.add((batch) => batch.delete(doc.reference));
+      }
+    }
     for (final budget in budgetBox.values) {
-      final docRef = _firestore
-          .collection('users')
-          .doc(user.uid)
-          .collection('budgets')
-          .doc(budget.id);
-      // Assicurati che `budget.toJson()` esista!
-      batch.set(docRef, budget.toJson());
+      final docRef = budgetCol.doc(budget.id);
+      final data = budget.toJson();
+      ops.add((batch) => batch.set(docRef, data));
     }
 
-    // --- 5. Commit finale ---
-    debugPrint("[Backup] Invio del batch di scrittura a Firestore...");
-    await batch.commit();
-    debugPrint("🚀 [Backup] BACKUP COMPLETATO CON SUCCESSO.");
+    await _commitInChunks(ops);
+    debugPrint("[Backup] Completato (${ops.length} operazioni).");
   }
 
-  /// Esegue un RESTORE COMPLETO, scaricando tutti i dati dal cloud e
-  /// sovrascrivendo i dati locali.
-  Future<void> restoreFromCloud() async {
+  /// Scarica i dati da Firestore nelle box per utente.
+  /// Se [mergeWithLocal] è `true`, unisce i dati cloud senza cancellare quelli locali.
+  /// Se `false` (ripristino manuale con conferma), sostituisce i dati locali.
+  Future<void> restoreFromCloud({bool mergeWithLocal = false}) async {
     final user = _getCurrentUser();
-    debugPrint("[Restore] INIZIO RESTORE COMPLETO per l'utente ${user.uid}...");
+    final userRef = _userDoc(user.uid);
 
-    // --- 1. Restore Acquisti ---
-    final purchaseSnapshot = await _firestore
-        .collection('users')
-        .doc(user.uid)
-        .collection('purchases')
-        .get();
+    // 1. Acquisti
+    final purchaseSnapshot = await userRef.collection('purchases').get();
     final cloudPurchases = purchaseSnapshot.docs
-        .map((d) => PurchaseModel.fromJson(d.data()))
+        .map((d) {
+          try {
+            return PurchaseModel.fromJson(d.data());
+          } catch (e) {
+            debugPrint("[Restore] Errore acquisto ${d.id}: $e");
+            return null;
+          }
+        })
+        .whereType<PurchaseModel>()
         .toList();
-    debugPrint(
-      "[Restore] Trovati ${cloudPurchases.length} acquisti nel cloud.",
-    );
     final purchaseBox = await Hive.openBox<PurchaseModel>(
       'purchases_${user.uid}',
     );
-    await purchaseBox.clear();
-    await purchaseBox.putAll({for (var p in cloudPurchases) p.id: p});
-    debugPrint("[Restore] Box acquisti locale aggiornata.");
+    if (!mergeWithLocal) {
+      await purchaseBox.clear();
+    }
+    if (cloudPurchases.isNotEmpty) {
+      await purchaseBox.putAll({for (var p in cloudPurchases) p.id: p});
+    }
 
-    // --- 2. Restore Preferiti ---
-    final favSnapshot = await _firestore
-        .collection('users')
-        .doc(user.uid)
-        .collection('favorites')
-        .get();
+    // 2. Preferiti
+    final favSnapshot = await userRef.collection('favorites').get();
     final cloudFavorites = favSnapshot.docs
-        .map((d) => FavoriteProductModel.fromJson(d.data()))
+        .map((d) {
+          try {
+            return FavoriteProductModel.fromJson(d.data());
+          } catch (e) {
+            debugPrint("[Restore] Errore preferito ${d.id}: $e");
+            return null;
+          }
+        })
+        .whereType<FavoriteProductModel>()
         .toList();
-    debugPrint(
-      "[Restore] Trovati ${cloudFavorites.length} preferiti nel cloud.",
-    );
     final favBox = await Hive.openBox<FavoriteProductModel>(
       'favorites_${user.uid}',
     );
-    await favBox.clear();
-    await favBox.putAll({for (var f in cloudFavorites) f.id: f});
-    debugPrint("[Restore] Box preferiti locale aggiornata.");
+    if (!mergeWithLocal) {
+      await favBox.clear();
+    }
+    if (cloudFavorites.isNotEmpty) {
+      await favBox.putAll({for (var f in cloudFavorites) f.id: f});
+    }
 
-    // --- 3. Restore Liste della Spesa (e i loro item) ---
-    // Questo è il più complesso. Dobbiamo ricostruire i dati e le relazioni di HiveList.
-    final listSnapshot = await _firestore
-        .collection('users')
-        .doc(user.uid)
-        .collection('shopping_lists')
-        .get();
-    final cloudListsData = listSnapshot.docs.map((d) => d.data()).toList();
-    debugPrint(
-      "[Restore] Trovate ${cloudListsData.length} liste della spesa nel cloud.",
-    );
-
+    // 3. Liste della spesa (e i loro item)
+    final listSnapshot = await userRef.collection('shopping_lists').get();
     final listBox = await Hive.openBox<ShoppingListModel>(
       'shopping_lists_${user.uid}',
     );
     final itemBox = await Hive.openBox<ShoppingListItemModel>(
       'shopping_list_items_${user.uid}',
     );
-    await listBox.clear();
-    await itemBox
-        .clear(); // Svuotiamo anche gli item per una ricostruzione pulita
-
-    for (final listData in cloudListsData) {
-      // 1. Prima salviamo tutti gli item di questa lista nella loro box.
-      final List<ShoppingListItemModel> items =
-          (listData['items'] as List<dynamic>?)
-              ?.map((itemJson) => ShoppingListItemModel.fromJson(itemJson))
-              .toList() ??
-          [];
-
-      await itemBox.addAll(items); // Aggiunge tutti gli item alla loro box.
-
-      // 2. Creiamo un nuovo HiveList che ora può referenziare gli item appena salvati.
-      final hiveListItems = HiveList(itemBox, objects: items);
-
-      // 3. Creiamo l'oggetto ShoppingListModel con la relazione HiveList corretta.
-      final newList = ShoppingListModel.fromJson(
-        listData,
-        items: hiveListItems,
-      );
-      await listBox.put(newList.id, newList);
+    if (!mergeWithLocal) {
+      await listBox.clear();
+      await itemBox.clear();
     }
-    debugPrint("[Restore] Box liste e item locali aggiornate.");
 
-    // --- 4. Restore Budget ---
-    final budgetSnapshot = await _firestore
-        .collection('users')
-        .doc(user.uid)
-        .collection('budgets')
-        .get();
+    for (final doc in listSnapshot.docs) {
+      try {
+        final listData = doc.data();
+        final listId = listData['id'] as String? ?? doc.id;
+        if (mergeWithLocal && listBox.containsKey(listId)) {
+          final existing = listBox.get(listId);
+          if (existing != null) {
+            final oldKeys = existing.items
+                .map((i) => i.key)
+                .whereType<dynamic>()
+                .toList();
+            await itemBox.deleteAll(oldKeys);
+          }
+        }
+        final List<ShoppingListItemModel> items =
+            (listData['items'] as List<dynamic>?)
+                ?.whereType<Map<String, dynamic>>()
+                .map((itemJson) => ShoppingListItemModel.fromJson(itemJson))
+                .toList() ??
+            [];
+        await itemBox.addAll(items);
+        final hiveListItems = HiveList(itemBox, objects: items);
+        final newList = ShoppingListModel.fromJson(
+          listData,
+          items: hiveListItems,
+        );
+        await listBox.put(newList.id, newList);
+      } catch (e) {
+        debugPrint("[Restore] Errore lista ${doc.id}: $e");
+      }
+    }
+
+    // 4. Budget
+    final budgetSnapshot = await userRef.collection('budgets').get();
     final cloudBudgets = budgetSnapshot.docs
-        .map((d) => BudgetModel.fromJson(d.data()))
+        .map((d) {
+          try {
+            return BudgetModel.fromJson(d.data());
+          } catch (e) {
+            debugPrint("[Restore] Errore budget ${d.id}: $e");
+            return null;
+          }
+        })
+        .whereType<BudgetModel>()
         .toList();
-    debugPrint("[Restore] Trovati ${cloudBudgets.length} budget nel cloud.");
     final budgetBox = await Hive.openBox<BudgetModel>('budgets_${user.uid}');
-    await budgetBox.clear();
-    await budgetBox.putAll({for (var b in cloudBudgets) b.id: b});
-    debugPrint("[Restore] Box budget locale aggiornata.");
+    if (!mergeWithLocal) {
+      await budgetBox.clear();
+    }
+    if (cloudBudgets.isNotEmpty) {
+      await budgetBox.putAll({for (var b in cloudBudgets) b.id: b});
+    }
 
-    debugPrint("🚀 [Restore] RESTORE COMPLETATO CON SUCCESSO.");
+    debugPrint("[Restore] Completato (merge=$mergeWithLocal).");
+  }
+
+  /// Elimina tutti i dati dell'utente dal cloud e svuota le sue box Hive locali.
+  Future<void> deleteUserCloudData(String userId) async {
+    final userRef = _userDoc(userId);
+    final ops = <void Function(WriteBatch)>[];
+
+    for (final sub in const [
+      'purchases',
+      'favorites',
+      'shopping_lists',
+      'budgets',
+    ]) {
+      final snap = await userRef.collection(sub).get();
+      for (final doc in snap.docs) {
+        ops.add((batch) => batch.delete(doc.reference));
+      }
+    }
+
+    await _commitInChunks(ops);
+
+    for (final boxInfo in [
+      () => Hive.boxExists('purchases_$userId').then((e) async {
+        if (e) await (await Hive.openBox<PurchaseModel>('purchases_$userId')).clear();
+      }),
+      () => Hive.boxExists('favorites_$userId').then((e) async {
+        if (e) await (await Hive.openBox<FavoriteProductModel>('favorites_$userId')).clear();
+      }),
+      () => Hive.boxExists('shopping_lists_$userId').then((e) async {
+        if (e) await (await Hive.openBox<ShoppingListModel>('shopping_lists_$userId')).clear();
+      }),
+      () => Hive.boxExists('shopping_list_items_$userId').then((e) async {
+        if (e) await (await Hive.openBox<ShoppingListItemModel>('shopping_list_items_$userId')).clear();
+      }),
+      () => Hive.boxExists('budgets_$userId').then((e) async {
+        if (e) await (await Hive.openBox<BudgetModel>('budgets_$userId')).clear();
+      }),
+    ]) {
+      await boxInfo();
+    }
   }
 }
 
-// =======================================================================
-// --- PROVIDERS DI RIVERPOD ---
-// =======================================================================
-
-/// Provider per l'istanza di Firestore.
 final firestoreProvider = Provider((ref) => FirebaseFirestore.instance);
 
-/// Provider per l'istanza di FirebaseAuth.
-final authProvider = Provider((ref) => FirebaseAuth.instance);
-
-/// Provider principale per il SyncService.
-/// È un provider sincrono perché le sue dipendenze (firestore, auth)
-/// sono disponibili immediatamente all'avvio dell'app.
 final syncServiceProvider = Provider<SyncService>((ref) {
-  debugPrint("[Provider] Istanza di SyncService creata/richiesta.");
-  return SyncService(ref.watch(firestoreProvider), ref.watch(authProvider));
+  return SyncService(
+    ref.watch(firestoreProvider),
+    ref.watch(firebaseAuthProvider),
+  );
 });

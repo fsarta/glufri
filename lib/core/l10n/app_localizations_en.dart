@@ -560,7 +560,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyPolicyBody =>
-      'Your privacy is important...\n[INSERT FULL PRIVACY POLICY TEXT HERE]\n\nData Collected: The app saves purchase data exclusively on your device. If you choose to use the cloud backup feature (Pro feature), your data will be encrypted and saved on Google Firebase\'s secure servers.\n\nData Sharing: No personal or purchase data is shared with third parties.\n...';
+      'Your privacy matters to us.\n\n1. Local storage: Purchases, budgets, favorites, and shopping lists are stored locally on your device using Hive.\n\n2. Optional cloud backup (Firebase): If you sign in with an account (email or Google) and use cloud backup, your data is securely transmitted and stored on Google Firebase (Authentication and Cloud Firestore) associated strictly with your user ID.\n\n3. Advertising (Google AdMob): For free-tier users, the app displays banner ads provided by Google AdMob, which may process device identifiers and usage data in accordance with its privacy policy.\n\n4. Product lookup (Open Food Facts): When you scan a barcode, the app sends only the barcode to the public Open Food Facts API to retrieve product details.\n\n5. Data deletion: You can permanently delete your account and all cloud data directly from Settings.\n\nFor privacy inquiries, contact: privacy@glufri.app';
 
   @override
   String get privacyPolicyTitle => 'Privacy Policy';
@@ -789,4 +789,273 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get proHeader => 'PRO';
+
+  @override
+  String get settingsLanguageItalian => 'Italian';
+
+  @override
+  String get settingsLanguageEnglish => 'English';
+
+  @override
+  String get navLists => 'Lists';
+
+  @override
+  String get navBudget => 'Budget';
+
+  @override
+  String get navFavorites => 'Favorites';
+
+  @override
+  String get deleteAccount => 'Delete Account';
+
+  @override
+  String get deleteAccountConfirmationTitle => 'Delete Account';
+
+  @override
+  String get deleteAccountConfirmationBody =>
+      'This action will permanently delete your account and all data saved in the cloud. Continue?';
+
+  @override
+  String get deleteAccountSuccess => 'Account deleted successfully.';
+
+  @override
+  String get deleteAccountReauthRequired =>
+      'For security reasons, please sign in again before deleting your account.';
+
+  @override
+  String get deleteAccountError => 'Error deleting account.';
+
+  @override
+  String budgetScreenTitle(Object month) {
+    return '$month Budget';
+  }
+
+  @override
+  String get spendingTrend => 'Spending Overview';
+
+  @override
+  String get budgetGlutenFree => 'Gluten-Free Budget';
+
+  @override
+  String get budgetTotal => 'Total Budget';
+
+  @override
+  String get budgetResidue => 'Remaining Budget';
+
+  @override
+  String get budgetInvalidAmount => 'Please enter a valid amount (>= 0).';
+
+  @override
+  String get addFavorite => 'Add Favorite';
+
+  @override
+  String get editFavorite => 'Edit Favorite';
+
+  @override
+  String favoriteRemoved(Object name) {
+    return '\'$name\' removed from favorites.';
+  }
+
+  @override
+  String get favoriteDefaultPriceOptional => 'Default Price (Optional)';
+
+  @override
+  String get noFavoritesYet => 'You have no favorite products.';
+
+  @override
+  String favoriteAddedToList(Object name) {
+    return '\'$name\' added to list.';
+  }
+
+  @override
+  String get duplicateFavoriteWarning =>
+      'This product is already in favorites.';
+
+  @override
+  String get shoppingListsTitle => 'Shopping Lists';
+
+  @override
+  String get noShoppingLists => 'No shopping lists.\nTap \'+\' to create one.';
+
+  @override
+  String completedCount(Object checked, Object total) {
+    return '$checked / $total completed';
+  }
+
+  @override
+  String deleteListConfirmation(Object name) {
+    return 'Are you sure you want to delete the list \'$name\'?';
+  }
+
+  @override
+  String get newList => 'New List';
+
+  @override
+  String get createNewList => 'Create New List';
+
+  @override
+  String get renameList => 'Rename List';
+
+  @override
+  String get listNameEmpty => 'Name cannot be empty.';
+
+  @override
+  String get addOrUncheckItemToStart =>
+      'Add or uncheck at least one item to start.';
+
+  @override
+  String get addManually => 'Add manually';
+
+  @override
+  String get editItem => 'Edit Item';
+
+  @override
+  String get shoppingListsLoadError => 'Error loading lists.';
+
+  @override
+  String get purchaseDate => 'Purchase date';
+
+  @override
+  String get unsavedCartTitle => 'Leave without saving?';
+
+  @override
+  String get unsavedCartMessage =>
+      'You have items in your cart. Leaving now will discard them.';
+
+  @override
+  String get discard => 'Leave';
+
+  @override
+  String get exportReport => 'Export Report';
+
+  @override
+  String get exportMonthlyReport => 'Export Monthly Report';
+
+  @override
+  String get exportAnnualReport => 'Export Annual Report';
+
+  @override
+  String get exportFullReport => 'Full Report';
+
+  @override
+  String get fullReportTitle => 'Full Spending Report';
+
+  @override
+  String reportTitleWithPeriod(Object period) {
+    return 'Spending Report - $period';
+  }
+
+  @override
+  String get pdfExportError => 'Error creating PDF.';
+
+  @override
+  String get noPurchasesToExport =>
+      'No purchases to export for the selected period.';
+
+  @override
+  String get filterByDate => 'Filter by date';
+
+  @override
+  String get clearDateFilter => 'Clear date filter';
+
+  @override
+  String get onlyGlutenFreeFilter => 'Gluten-Free Only';
+
+  @override
+  String get proPriceHistoryTeaser => 'Upgrade to Pro to view price history!';
+
+  @override
+  String get discover => 'DISCOVER';
+
+  @override
+  String get glutenWarningDetected =>
+      'Warning: this product may contain gluten according to Open Food Facts.';
+
+  @override
+  String get addPhoto => 'Add photo';
+
+  @override
+  String get camera => 'Camera';
+
+  @override
+  String get gallery => 'Gallery';
+
+  @override
+  String get removePhoto => 'Remove photo';
+
+  @override
+  String get scannerPermissionDenied =>
+      'Camera permission denied or unavailable.';
+
+  @override
+  String get toggleFlash => 'Flash';
+
+  @override
+  String get switchCamera => 'Switch camera';
+
+  @override
+  String get storeMatches => 'Matching stores';
+
+  @override
+  String get purchaseNotFound => 'Purchase not found or deleted.';
+
+  @override
+  String get restoreNoPurchasesFound =>
+      'No previous purchases found to restore.';
+
+  @override
+  String get purchaseFailed => 'Purchase failed. Please try again.';
+
+  @override
+  String get purchaseSuccess => 'Glufri Pro activated!';
+
+  @override
+  String pdfPageOf(Object page, Object total) {
+    return 'Page $page of $total';
+  }
+
+  @override
+  String get pdfSummaryTitle => 'General Summary';
+
+  @override
+  String get pdfTotalSpent => 'Total Spent:';
+
+  @override
+  String get pdfGlutenFreeSpent => 'Gluten-Free Spent:';
+
+  @override
+  String get pdfOtherSpent => 'Other Spent:';
+
+  @override
+  String pdfPurchaseTotal(Object amount) {
+    return 'Purchase Total: $amount';
+  }
+
+  @override
+  String get pdfColProduct => 'Product';
+
+  @override
+  String get pdfColQty => 'Qty';
+
+  @override
+  String get pdfColUnitPrice => 'Unit Price';
+
+  @override
+  String get pdfColSubtotal => 'Subtotal';
+
+  @override
+  String get offlineAuthRequired =>
+      'This action requires an Internet connection.';
+
+  @override
+  String get offlineFeatureUnavailable => 'Feature unavailable offline.';
+
+  @override
+  String get productDetails => 'Product details';
+
+  @override
+  String get helpAndSupport => 'Help & Support';
+
+  @override
+  String get noResultsFound => 'No results found.';
 }

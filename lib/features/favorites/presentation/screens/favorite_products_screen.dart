@@ -1,9 +1,10 @@
-//lib/features/favorites/presentation/screens/favorite_products_screen.dart
+// lib/features/favorites/presentation/screens/favorite_products_screen.dart
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:glufri/core/l10n/app_localizations.dart';
+import 'package:glufri/core/providers/connectivity_provider.dart';
 import 'package:glufri/core/widgets/skeletons/shimmer_list.dart';
 import 'package:glufri/core/widgets/skeletons/skeleton_card.dart';
 import 'package:glufri/features/favorites/data/models/favorite_product_model.dart';
@@ -33,69 +34,7 @@ class FavoriteProductsScreen extends ConsumerWidget {
           IconButton(
             tooltip: l10n.scanBarcode,
             icon: const Icon(Icons.qr_code_scanner),
-            onPressed: () async {
-              final barcode = await Navigator.of(context).push<String>(
-                MaterialPageRoute(builder: (_) => const BarcodeScannerScreen()),
-              );
-
-              if (barcode != null && barcode.isNotEmpty && context.mounted) {
-                // 1. Mostra un dialog di caricamento
-                showDialog(
-                  context: context,
-                  barrierDismissible: false,
-                  builder: (ctx) =>
-                      const Center(child: CircularProgressIndicator()),
-                );
-
-                try {
-                  // 2. Chiama Open Food Facts per ottenere i dettagli
-                  final offProduct = await ref.read(
-                    offProductProvider(barcode).future,
-                  );
-
-                  // Chiudi il dialog di caricamento
-                  Navigator.of(context, rootNavigator: true).pop();
-
-                  // 3. Se non troviamo il prodotto, mostriamo un avviso
-                  if (offProduct == null && context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(l10n.productNotFoundOrNetworkError),
-                      ),
-                    );
-                  }
-
-                  // 4. Crea il nuovo modello, usando il nome trovato (o vuoto se non trovato)
-                  final newProduct = FavoriteProductModel(
-                    id: const Uuid().v4(),
-                    name: offProduct?.name ?? '',
-                    barcode: barcode,
-                    isGlutenFree:
-                        false, // Di default è false, l'utente può cambiarlo
-                  );
-
-                  // 5. Apri il dialogo con i dati pre-compilati
-                  if (context.mounted) {
-                    showAddEditFavoriteDialog(
-                      context,
-                      product: newProduct,
-                      isFromScan: true,
-                    );
-                  }
-                } catch (e) {
-                  // In caso di errore, chiudi comunque il dialogo
-                  if (context.mounted) {
-                    Navigator.of(context, rootNavigator: true).pop();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(l10n.genericError(e)),
-                        backgroundColor: Colors.red,
-                      ),
-                    );
-                  }
-                }
-              }
-            },
+            onPressed: () => _handleScanBarcode(context, ref, l10n),
           ),
         ],
       ),
@@ -107,57 +46,52 @@ class FavoriteProductsScreen extends ConsumerWidget {
           if (favorites.isEmpty) {
             return Center(
               child: Text(
-                l10n.noFavoriteProducts, // <-- Usa una nuova chiave
+                l10n.noFavoriteProducts,
                 textAlign: TextAlign.center,
               ),
             );
           }
           return ListView.builder(
-            padding: const EdgeInsets.only(
-              top: 8,
-              bottom: 80,
-            ), // Padding per il FAB
+            padding: const EdgeInsets.only(top: 8, bottom: 80),
             itemCount: favorites.length,
             itemBuilder: (context, index) {
               final product = favorites[index];
 
               return Slidable(
-                // Chiave univoca, come prima
                 key: ValueKey(product.id),
-
-                // --- 2. DEFINIAMO IL PANNELLO DELLE AZIONI A DESTRA (endActionPane) ---
                 endActionPane: ActionPane(
-                  // `motion` definisce l'animazione. `StretchMotion` è un bell'effetto elastico.
                   motion: const StretchMotion(),
-                  // `children` è la lista dei pulsanti di azione che vogliamo mostrare.
                   children: [
                     SlidableAction(
-                      onPressed: (context) {
-                        // Rimuovi il dialogo e chiama direttamente l'azione di eliminazione.
-                        ref
-                            .read(favoriteActionsProvider)
-                            .removeFavorite(product.id);
-                        // Mostra una SnackBar per conferma (e futuro 'Annulla')
+                      onPressed: (ctx) {
+                        final actions = ref.read(favoriteActionsProvider);
+                        final snapshot = FavoriteProductModel(
+                          id: product.id,
+                          name: product.name,
+                          barcode: product.barcode,
+                          defaultPrice: product.defaultPrice,
+                          isGlutenFree: product.isGlutenFree,
+                        );
+                        actions.removeFavorite(product.id);
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
                               l10n.favoriteProductRemoved(product.name),
                             ),
+                            action: SnackBarAction(
+                              label: l10n.undoAction,
+                              onPressed: () => actions.addFavorite(snapshot),
+                            ),
                           ),
                         );
                       },
-                      backgroundColor: const Color(
-                        0xFFFE4A49,
-                      ), // Un rosso standard per l'eliminazione
+                      backgroundColor: const Color(0xFFFE4A49),
                       foregroundColor: Colors.white,
                       icon: Icons.delete,
                       label: l10n.delete,
-                      //borderRadius: BorderRadius.circular(12),
                     ),
                   ],
                 ),
-
-                // --- 3. IL NOSTRO LISTTILE È ORA IL 'child' DI SLIDABLE ---
                 child: ListTile(
                   leading: Icon(
                     product.isGlutenFree ? Icons.verified : Icons.label,
@@ -169,10 +103,6 @@ class FavoriteProductsScreen extends ConsumerWidget {
                           "${l10n.lastPrice} ${product.defaultPrice!.toStringAsFixed(2)} €",
                         )
                       : null,
-                  // NON abbiamo più bisogno del trailing: IconButton. La UI è più pulita.
-                  // L'unica azione ora è lo swipe.
-
-                  // L'onTap rimane per la MODIFICA
                   onTap: () {
                     showAddEditFavoriteDialog(context, product: product);
                   },
@@ -191,5 +121,80 @@ class FavoriteProductsScreen extends ConsumerWidget {
         },
       ),
     );
+  }
+
+  Future<void> _handleScanBarcode(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+  ) async {
+    final barcode = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => const BarcodeScannerScreen()),
+    );
+
+    if (barcode == null || barcode.isEmpty || !context.mounted) return;
+
+    final hasConnection = ref.read(hasConnectionProvider);
+    if (!hasConnection) {
+      showAddEditFavoriteDialog(
+        context,
+        initialBarcode: barcode,
+        isFromScan: true,
+      );
+      return;
+    }
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => const Center(child: CircularProgressIndicator()),
+    );
+
+    try {
+      final offProduct = await ref.read(offProductProvider(barcode).future);
+
+      if (context.mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+      }
+
+      if (!context.mounted) return;
+
+      if (offProduct == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.productNotFoundOrNetworkError)),
+        );
+      } else if (offProduct.containsGluten) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.glutenWarningDetected),
+            backgroundColor: Colors.orange.shade800,
+          ),
+        );
+      }
+
+      final newProduct = FavoriteProductModel(
+        id: const Uuid().v4(),
+        name: offProduct?.name ?? '',
+        barcode: barcode,
+        isGlutenFree: offProduct?.isGlutenFree ?? false,
+      );
+
+      showAddEditFavoriteDialog(
+        context,
+        product: newProduct,
+        initialBarcode: barcode,
+        isFromScan: true,
+      );
+    } catch (e) {
+      if (context.mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.genericError(e)),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 }

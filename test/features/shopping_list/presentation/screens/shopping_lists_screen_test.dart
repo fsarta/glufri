@@ -1,31 +1,40 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:glufri/core/l10n/app_localizations.dart';
+import 'package:glufri/features/shopping_list/data/models/shopping_list_item_model.dart';
+import 'package:glufri/features/shopping_list/data/models/shopping_list_model.dart';
 import 'package:glufri/features/shopping_list/presentation/providers/shopping_list_providers.dart';
 import 'package:glufri/features/shopping_list/presentation/screens/shopping_lists_screen.dart';
+import 'package:hive/hive.dart';
 import 'package:mocktail/mocktail.dart';
 
-// Importa il file di localizzazione per il test
-import 'package:glufri/core/l10n/app_localizations.dart';
-
-// Mock della classe delle azioni
 class MockShoppingListActions extends Mock implements ShoppingListActions {}
+
+class MockShoppingListBox extends Mock implements Box<ShoppingListModel> {}
+
+class MockShoppingListItemBox extends Mock
+    implements Box<ShoppingListItemModel> {}
 
 void main() {
   late MockShoppingListActions mockActions;
 
-  // Widget di test
   Widget createTestWidget() {
     return ProviderScope(
       overrides: [
-        shoppingListsProvider.overrideWith(
-          (ref) => Stream.value([]),
-        ), // Partiamo con una lista vuota
+        shoppingListsProvider.overrideWith((ref) => Stream.value([])),
+        shoppingListBoxProvider.overrideWith(
+          (ref) => Future.value(MockShoppingListBox()),
+        ),
+        shoppingListItemBoxProvider.overrideWith(
+          (ref) => Future.value(MockShoppingListItemBox()),
+        ),
         shoppingListActionsProvider.overrideWithValue(mockActions),
       ],
       child: const MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
+        locale: Locale('it'),
         home: ShoppingListsScreen(),
       ),
     );
@@ -38,19 +47,16 @@ void main() {
   testWidgets(
     'should create a new list when user enters a name and taps create',
     (tester) async {
-      // ARRANGE: Diciamo al mock che il metodo createNewList non deve fare nulla di speciale
       when(
         () => mockActions.createNewList(any()),
       ).thenAnswer((_) async => 'some_id');
 
       await tester.pumpWidget(createTestWidget());
+      await tester.pumpAndSettle();
 
-      // ACT: Simula il click sul FloatingActionButton
       await tester.tap(find.byIcon(Icons.add));
-      await tester.pumpAndSettle(); // Attendi che il dialogo appaia
+      await tester.pumpAndSettle();
 
-      // Inserisci del testo nel TextFormField
-      // Troviamo il widget TextField tramite il suo labelText
       await tester.enterText(
         find.byWidgetPredicate(
           (widget) =>
@@ -60,11 +66,9 @@ void main() {
         'Spesa di Natale',
       );
 
-      // Clicca il pulsante 'Crea'
       await tester.tap(find.text('Crea'));
-      await tester.pumpAndSettle(); // Attendi che il dialogo si chiuda
+      await tester.pumpAndSettle();
 
-      // ASSERT: Verifica che il nostro mock sia stato chiamato correttamente
       verify(() => mockActions.createNewList('Spesa di Natale')).called(1);
     },
   );

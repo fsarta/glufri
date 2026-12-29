@@ -12,20 +12,20 @@ import 'package:glufri/features/favorites/presentation/providers/favorite_provid
 import 'package:glufri/features/monetization/presentation/providers/interstitial_ad_manager.dart';
 import 'package:glufri/features/monetization/presentation/providers/monetization_provider.dart';
 import 'package:glufri/features/monetization/presentation/screens/upsell_screen.dart';
+import 'package:glufri/features/purchase/data/models/purchase_item_model.dart';
 import 'package:glufri/features/purchase/data/models/purchase_model.dart';
 import 'package:glufri/features/purchase/domain/entities/off_product.dart';
 import 'package:glufri/features/purchase/domain/entities/product_price_history.dart';
 import 'package:glufri/features/purchase/domain/entities/unit_of_measure.dart';
 import 'package:glufri/features/purchase/presentation/providers/cart_provider.dart';
-import 'package:glufri/features/purchase/data/models/purchase_item_model.dart';
 import 'package:glufri/features/purchase/presentation/providers/product_api_provider.dart';
 import 'package:glufri/features/purchase/presentation/providers/purchase_providers.dart';
 import 'package:glufri/features/purchase/presentation/widgets/product_details_bottom_sheet.dart';
 import 'package:glufri/features/scanner/presentation/screens/barcode_scanner_screen.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
 class PurchaseSessionScreen extends ConsumerStatefulWidget {
@@ -45,14 +45,13 @@ class PurchaseSessionScreen extends ConsumerStatefulWidget {
 
 class _PurchaseSessionScreenState extends ConsumerState<PurchaseSessionScreen> {
   final _storeNameController = TextEditingController();
-  bool _isInitialized = false; // Flag per l'inizializzazione
+  bool _isInitialized = false;
 
   void _showOfflineSnackbar() {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          "Questa funzione richiede una connessione internet.",
-        ), // TODO: Localize
+      SnackBar(
+        content: Text(AppLocalizations.of(context)!.offlineFeatureUnavailable),
         backgroundColor: Colors.orange,
       ),
     );
@@ -61,25 +60,17 @@ class _PurchaseSessionScreenState extends ConsumerState<PurchaseSessionScreen> {
   @override
   void initState() {
     super.initState();
-    // Esegui la logica di caricamento qui.
-    // Usiamo `Future.microtask` per assicurarci che la build iniziale sia completata
-    // prima di tentare di modificare lo stato di un provider.
-    // Questo previene potenziali errori di 'modifying a provider during build'.
     Future.microtask(() {
+      if (!mounted) return;
       final isPro = ref.read(isProUserProvider);
       if (!isPro) {
         ref.read(interstitialAdManagerProvider).loadAd();
       }
-
       final purchase = widget.purchaseToEdit;
       if (purchase != null) {
-        // Chiama la funzione di caricamento sul notifier!
         ref
             .read(cartProvider.notifier)
-            .loadPurchase(
-              purchase,
-              isDuplicate: widget.isDuplicate, // Passa anche questo flag!
-            );
+            .loadPurchase(purchase, isDuplicate: widget.isDuplicate);
       }
     });
   }
@@ -90,18 +81,69 @@ class _PurchaseSessionScreenState extends ConsumerState<PurchaseSessionScreen> {
     super.dispose();
   }
 
+  Future<bool> _confirmDiscardCart(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.unsavedCartTitle),
+        content: Text(l10n.unsavedCartMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n.discard),
+          ),
+        ],
+      ),
+    );
+    return result ?? false;
+  }
+
+  Future<void> _pickPurchaseDate(
+    BuildContext context,
+    DateTime currentDate,
+  ) async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: currentDate.isAfter(now) ? now : currentDate,
+      firstDate: DateTime(2015),
+      lastDate: now,
+    );
+    if (picked != null && mounted) {
+      final updated = DateTime(
+        picked.year,
+        picked.month,
+        picked.day,
+        currentDate.hour,
+        currentDate.minute,
+      );
+      ref.read(cartProvider.notifier).setDate(updated);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final cartState = ref.watch(cartProvider);
-    final l10n = AppLocalizations.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
     final isPro = ref.watch(isProUserProvider);
+    final activeDate = cartState.date ?? DateTime.now();
 
     if (!_isInitialized && cartState.storeName != null) {
       _storeNameController.text = cartState.storeName!;
       _isInitialized = true;
     }
 
-    // Ascolta i cambiamenti futuri (utile se lo stato potesse cambiare da altrove)
     ref.listen<String?>(cartProvider.select((state) => state.storeName), (
       previous,
       next,
@@ -111,236 +153,223 @@ class _PurchaseSessionScreenState extends ConsumerState<PurchaseSessionScreen> {
       }
     });
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.purchaseToEdit != null && !widget.isDuplicate
-              ? l10n!.editPurchase
-              : l10n!.newPurchase,
-        ),
-        actions: [
-          // Bottone Salva abilitato solo se ci sono items
-          Padding(
-            padding: const EdgeInsets.only(right: 8.0),
-            child: FilledButton.icon(
-              icon: const Icon(Icons.save),
-              label: Text(l10n!.savePurchase),
-              onPressed: cartState.items.isNotEmpty
-                  ? () async {
-                      // Prima salva l'acquisto
-                      await ref.read(cartProvider.notifier).savePurchase();
+    return PopScope(
+      canPop: cartState.items.isEmpty,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        final shouldDiscard = await _confirmDiscardCart(context, l10n);
+        if (shouldDiscard && context.mounted) {
+          ref.read(cartProvider.notifier).reset();
+          Navigator.of(context).pop();
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(
+            widget.purchaseToEdit != null && !widget.isDuplicate
+                ? l10n.editPurchase
+                : l10n.newPurchase,
+          ),
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 8.0),
+              child: FilledButton.icon(
+                icon: const Icon(Icons.save),
+                label: Text(l10n.savePurchase),
+                onPressed: cartState.items.isNotEmpty
+                    ? () async {
+                        await ref.read(cartProvider.notifier).savePurchase();
+                        if (!context.mounted) return;
 
-                      if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(l10n.purchaseSavedSuccess)),
+                        );
 
-                      // Mostra la conferma all'utente SUBITO
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(l10n.purchaseSavedSuccess)),
-                      );
-
-                      // Funzione che chiude la pagina
-                      final void Function() navigateBack = () {
-                        if (context.mounted) {
-                          Navigator.of(context).pop();
+                        void navigateBack() {
+                          if (context.mounted) {
+                            Navigator.of(context).pop();
+                          }
                         }
-                      };
 
-                      // Ora gestisci l'annuncio o la navigazione
-                      final isPro = ref.read(isProUserProvider);
-                      if (!isPro) {
-                        // Se l'utente non è Pro, prova a mostrare l'annuncio.
-                        // La navigazione indietro avverrà DOPO che l'annuncio è stato chiuso.
-                        ref
-                            .read(interstitialAdManagerProvider)
-                            .showAdIfAvailable(onAdDismissed: navigateBack);
-                      } else {
-                        // Se l'utente è Pro, torna indietro subito.
-                        navigateBack();
+                        if (!ref.read(isProUserProvider)) {
+                          ref
+                              .read(interstitialAdManagerProvider)
+                              .showAdIfAvailable(onAdDismissed: navigateBack);
+                        } else {
+                          navigateBack();
+                        }
                       }
-                    }
-                  : null,
-            ),
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: TextFormField(
-              controller: _storeNameController,
-              decoration: InputDecoration(
-                labelText: l10n.store,
-                hintText: l10n.storeHint,
-                border: const OutlineInputBorder(),
+                    : null,
               ),
-              onChanged: (value) {
-                ref.read(cartProvider.notifier).setStoreName(value);
-              },
             ),
-          ),
-          Expanded(
-            child: cartState.items.isEmpty
-                ? Center(child: Text(l10n.addProductToStart))
-                : ListView.builder(
-                    itemCount: cartState.items.length,
-                    itemBuilder: (context, index) {
-                      final item = cartState.items[index];
-                      if (index == 0) {
-                        // Stampiamo solo per il primo item per non intasare la console
-                        debugPrint('--- [DEBUG 3: VISUALIZZAZIONE UI] ---');
-                        debugPrint('Visualizzando item: ${item.name}');
-                        debugPrint(
-                          'Item dal provider ha unitValue: ${item.unitValue}',
-                        );
-                        debugPrint(
-                          'Item dal provider ha unitOfMeasure: ${item.unitOfMeasure}',
-                        );
-                        debugPrint(
-                          'Risultato del calcolo: ${item.pricePerStandardUnitDisplayString}',
-                        );
-                        debugPrint('------------------------------------');
-                      }
-                      final priceInfo =
-                          '${item.quantity} x ${NumberFormat.currency(locale: 'it_IT', symbol: '€').format(item.unitPrice)}';
-                      final unitPriceInfo =
-                          item.pricePerStandardUnitDisplayString;
-                      return Slidable(
-                        key: ValueKey(item.id),
-                        endActionPane: ActionPane(
-                          motion: const StretchMotion(),
-                          children: [
-                            // AZIONE: Dettagli Prodotto
-                            // La mostriamo solo se l'item ha un barcode
-                            if (item.barcode != null &&
-                                item.barcode!.isNotEmpty &&
-                                isPro)
-                              SlidableAction(
-                                onPressed: (context) async {
-                                  // Aggiungi il controllo di connessione
-                                  if (!ref.read(hasConnectionProvider)) {
-                                    _showOfflineSnackbar();
-                                    return;
-                                  }
-                                  // Mostriamo un caricamento perché dobbiamo fare la chiamata API
-                                  showDialog(
-                                    context: context,
-                                    barrierDismissible: false,
-                                    builder: (ctx) => const Center(
-                                      child: CircularProgressIndicator(),
-                                    ),
-                                  );
-                                  try {
-                                    final offProduct = await ref.read(
-                                      offProductProvider(item.barcode!).future,
-                                    );
-                                    // Togliamo il dialog di caricamento
-                                    Navigator.of(
-                                      context,
-                                      rootNavigator: true,
-                                    ).pop();
-
-                                    if (context.mounted && offProduct != null) {
-                                      showProductDetailsBottomSheet(
-                                        context,
-                                        offProduct,
-                                      );
-                                    } else if (context.mounted) {
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            l10n.productNotFoundOrNetworkError,
-                                          ),
-                                        ),
-                                      );
-                                    }
-                                  } catch (e) {
-                                    // Assicurati di chiudere il dialogo anche in caso di errore
-                                    if (context.mounted) {
-                                      Navigator.of(
-                                        context,
-                                        rootNavigator: true,
-                                      ).pop();
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            l10n.productNotFoundOrNetworkError,
-                                          ),
-                                          backgroundColor: Colors.red,
-                                        ),
-                                      );
-                                    }
-                                  }
-                                },
-                                backgroundColor: Colors.blue.shade700,
-                                foregroundColor: Colors.white,
-                                icon: Icons.info_outline,
-                                label: "Dettagli", // TODO: Localize
-                                //borderRadius: BorderRadius.circular(12),
-                              ),
-
-                            // AZIONE: Elimina
-                            SlidableAction(
-                              onPressed: (context) {
-                                // Non serve un'ulteriore conferma qui, l'azione
-                                // di per sé è a basso rischio in questa schermata.
-                                ref
-                                    .read(cartProvider.notifier)
-                                    .removeItem(item.id);
-                              },
-                              backgroundColor: const Color(0xFFFE4A49),
-                              foregroundColor: Colors.white,
-                              icon: Icons.delete,
-                              label: l10n.delete,
-                              //borderRadius: BorderRadius.circular(12),
-                            ),
-                          ],
-                        ),
-                        child: ListTile(
-                          leading: item.isGlutenFree
-                              ? const Icon(Icons.verified, color: Colors.green)
-                              : const Icon(Icons.shopping_cart_outlined),
-                          title: Text(item.name),
-                          subtitle: Text(
-                            unitPriceInfo.isNotEmpty
-                                ? '$priceInfo  •  $unitPriceInfo' // Se c'è prezzo/kg, lo mostriamo
-                                : priceInfo, // Altrimenti solo il normale sottotitolo
-                          ),
-                          trailing: Text(
-                            '${item.subtotal.toStringAsFixed(2)} €',
-                            style: textTheme.bodyLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          onTap: () =>
-                              _showAddItemDialog(context, ref, item: item),
-                        ),
-                      );
-                    },
+          ],
+        ),
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _storeNameController,
+                      decoration: InputDecoration(
+                        labelText: l10n.store,
+                        hintText: l10n.storeHint,
+                        border: const OutlineInputBorder(),
+                      ),
+                      onChanged: (value) {
+                        ref.read(cartProvider.notifier).setStoreName(value);
+                      },
+                    ),
                   ),
-          ),
-        ],
-      ),
-      // --- NUOVA PARTE: USA IL bottomNavigationBar ---
-      // Usiamo SafeArea per assicurarci che i pulsanti non finiscano sotto
-      // le barre di sistema inferiori (es. la home bar su iOS)
-      bottomNavigationBar: SafeArea(
-        child: Material(
-          elevation: 16.0,
-          child: Column(
-            mainAxisSize: MainAxisSize
-                .min, // La Colonna è alta solo quanto il suo contenuto
-            children: [
-              const _TotalSummarySection(),
-              Padding(
-                // Un po' di padding per staccare i pulsanti dal bordo
-                padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                child: _buildActionButtons(context, ref, l10n),
+                  const SizedBox(width: 8),
+                  ActionChip(
+                    avatar: const Icon(Icons.calendar_today, size: 16),
+                    label: Text(
+                      DateFormat.yMd(l10n.localeName).format(activeDate),
+                    ),
+                    tooltip: l10n.purchaseDate,
+                    onPressed: () => _pickPurchaseDate(context, activeDate),
+                  ),
+                ],
               ),
-            ],
+            ),
+            Expanded(
+              child: cartState.items.isEmpty
+                  ? Center(child: Text(l10n.addProductToStart))
+                  : ListView.builder(
+                      itemCount: cartState.items.length,
+                      itemBuilder: (context, index) {
+                        final item = cartState.items[index];
+                        final priceInfo =
+                            '${item.quantity} x ${NumberFormat.currency(locale: l10n.localeName, symbol: '€').format(item.unitPrice)}';
+                        final unitPriceInfo =
+                            item.pricePerStandardUnitDisplayString;
+                        return Slidable(
+                          key: ValueKey(item.id),
+                          endActionPane: ActionPane(
+                            motion: const StretchMotion(),
+                            children: [
+                              if (item.barcode != null &&
+                                  item.barcode!.isNotEmpty &&
+                                  isPro)
+                                SlidableAction(
+                                  onPressed: (slidableCtx) async {
+                                    if (!ref.read(hasConnectionProvider)) {
+                                      _showOfflineSnackbar();
+                                      return;
+                                    }
+                                    showDialog(
+                                      context: context,
+                                      barrierDismissible: false,
+                                      builder: (ctx) => const Center(
+                                        child: CircularProgressIndicator(),
+                                      ),
+                                    );
+                                    try {
+                                      final offProduct = await ref.read(
+                                        offProductProvider(item.barcode!).future,
+                                      );
+                                      if (context.mounted) {
+                                        Navigator.of(
+                                          context,
+                                          rootNavigator: true,
+                                        ).pop();
+                                      }
+                                      if (context.mounted && offProduct != null) {
+                                        showProductDetailsBottomSheet(
+                                          context,
+                                          offProduct,
+                                        );
+                                      } else if (context.mounted) {
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  l10n.productNotFoundOrNetworkError,
+                                                ),
+                                              ),
+                                            );
+                                      }
+                                    } catch (_) {
+                                      if (context.mounted) {
+                                        Navigator.of(
+                                          context,
+                                          rootNavigator: true,
+                                        ).pop();
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  l10n.productNotFoundOrNetworkError,
+                                                ),
+                                                backgroundColor: Colors.red,
+                                              ),
+                                            );
+                                      }
+                                    }
+                                  },
+                                  backgroundColor: Colors.blue.shade700,
+                                  foregroundColor: Colors.white,
+                                  icon: Icons.info_outline,
+                                  label: l10n.productDetails,
+                                ),
+                              SlidableAction(
+                                onPressed: (slidableCtx) {
+                                  ref
+                                      .read(cartProvider.notifier)
+                                      .removeItem(item.id);
+                                },
+                                backgroundColor: const Color(0xFFFE4A49),
+                                foregroundColor: Colors.white,
+                                icon: Icons.delete,
+                                label: l10n.delete,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ],
+                          ),
+                          child: ListTile(
+                            leading: item.isGlutenFree
+                                ? const Icon(
+                                    Icons.verified,
+                                    color: Colors.green,
+                                  )
+                                : const Icon(Icons.shopping_cart_outlined),
+                            title: Text(item.name),
+                            subtitle: Text(
+                              unitPriceInfo.isNotEmpty
+                                  ? '$priceInfo  •  $unitPriceInfo'
+                                  : priceInfo,
+                            ),
+                            trailing: Text(
+                              '${item.subtotal.toStringAsFixed(2)} €',
+                              style: textTheme.bodyLarge?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            onTap: () =>
+                                _showAddItemDialog(context, ref, item: item),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+        bottomNavigationBar: SafeArea(
+          child: Material(
+            elevation: 16.0,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const _TotalSummarySection(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                  child: _buildActionButtons(context, ref, l10n),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -348,7 +377,6 @@ class _PurchaseSessionScreenState extends ConsumerState<PurchaseSessionScreen> {
   }
 }
 
-// UI per i bottoni
 Widget _buildActionButtons(
   BuildContext context,
   WidgetRef ref,
@@ -356,24 +384,10 @@ Widget _buildActionButtons(
 ) {
   final isPro = ref.watch(isProUserProvider);
 
-  // Funzione helper locale (il context è già disponibile)
-  void _showOfflineSnackbar() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          "Questa funzione richiede una connessione internet.",
-        ), // TODO: Localize
-        backgroundColor: Colors.orange,
-      ),
-    );
-  }
-
   return Padding(
     padding: const EdgeInsets.all(8.0),
     child: Column(
-      // Trasformiamo in Column per avere due righe
       children: [
-        // --- Prima riga con i pulsanti principali ---
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
@@ -390,151 +404,120 @@ Widget _buildActionButtons(
                 icon: const Icon(Icons.qr_code_scanner),
                 label: Text(l10n.scanBarcode),
                 onPressed: () async {
-                  // Aggiungi il controllo PRIMA di avviare lo scanner
-                  // (non ha senso scansionare se poi non possiamo fare la chiamata API)
-                  if (!ref.read(hasConnectionProvider)) {
-                    _showOfflineSnackbar();
-                    return;
-                  }
                   final barcode = await Navigator.of(context).push<String>(
                     MaterialPageRoute(
                       builder: (ctx) => const BarcodeScannerScreen(),
                     ),
                   );
 
-                  if (barcode != null && context.mounted) {
-                    showDialog(
-                      context: context,
-                      barrierDismissible: false,
-                      builder: (ctx) =>
-                          const Center(child: CircularProgressIndicator()),
-                    );
+                  if (barcode == null || !context.mounted) return;
 
-                    // 1. Controlla se l'utente è Pro PRIMA di fare la ricerca nella cronologia
-                    final isPro = ref.read(isProUserProvider);
+                  showDialog(
+                    context: context,
+                    barrierDismissible: false,
+                    builder: (ctx) =>
+                        const Center(child: CircularProgressIndicator()),
+                  );
 
-                    // Prepariamo i future, ma eseguiremo quello della cronologia solo se necessario
-                    final apiResultFuture = ref.read(
-                      offProductProvider(barcode).future,
-                    );
+                  final isPro = ref.read(isProUserProvider);
+                  final hasConnection = ref.read(hasConnectionProvider);
+                  OffProduct? offProduct;
+                  ProductPriceHistory? historyResult;
+                  bool lookupFailed = false;
 
-                    // Future condizionale per la cronologia
+                  try {
+                    final Future<OffProduct?> apiResultFuture = hasConnection
+                        ? ref
+                              .read(offProductProvider(barcode).future)
+                              .catchError((_) {
+                                lookupFailed = true;
+                                return null;
+                              })
+                        : Future.value(null);
+
                     final Future<ProductPriceHistory?> historyResultFuture =
                         isPro
                         ? ref.read(productHistoryProvider(barcode).future)
-                        : Future.value(
-                            null,
-                          ); // Se non è Pro, il risultato sarà sempre null
+                        : Future.value(null);
 
-                    // Usiamo 'Future.wait<dynamic>' per evitare problemi con i tipi
                     final List<dynamic> results = await Future.wait([
                       apiResultFuture,
                       historyResultFuture,
                     ]);
 
-                    final apiResult = results[0]; // Questo è OffProduct?
-                    final historyResult = results[1] as ProductPriceHistory?;
-
-                    // Ora che abbiamo entrambi i risultati, chiudiamo il dialog di caricamento
-                    if (context.mounted) Navigator.pop(context);
-
-                    // 2. Se abbiamo trovato una cronologia, la mostriamo
-                    if (context.mounted && historyResult != null) {
-                      await _showPriceHistoryBottomSheet(
-                        context,
-                        l10n,
-                        historyResult,
-                      );
+                    offProduct = results[0] as OffProduct?;
+                    historyResult = results[1] as ProductPriceHistory?;
+                  } catch (_) {
+                    lookupFailed = true;
+                  } finally {
+                    if (context.mounted) {
+                      Navigator.of(context, rootNavigator: true).pop();
                     }
+                  }
 
-                    final offProduct = apiResult is OffProduct
-                        ? apiResult
-                        : null;
-                    if (context.mounted && offProduct != null && isPro) {
-                      // Aspetta che il bottom sheet venga chiuso prima di procedere
-                      await showProductDetailsBottomSheet(context, offProduct);
-                    }
+                  if (lookupFailed && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(l10n.productNotFoundOrNetworkError),
+                      ),
+                    );
+                  }
 
-                    // Aggiungiamo un feedback per l'utente NON-PRO quando scansiona un prodotto
-                    // per fargli sapere cosa si sta perdendo.
-                    if (context.mounted && offProduct != null && !isPro) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: const Text(
-                            "Passa a Pro per vedere ingredienti e Nutri-Score!",
-                          ), // TODO: Localize
-                          action: SnackBarAction(
-                            label: l10n.unlockPro,
-                            onPressed: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const UpsellScreen(),
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    }
+                  if (context.mounted && historyResult != null) {
+                    await _showPriceHistoryBottomSheet(
+                      context,
+                      l10n,
+                      historyResult,
+                    );
+                  }
 
-                    // Aggiungiamo un piccolo feedback visivo per gli utenti non-Pro
-                    // che scansionano un prodotto che avrebbero in cronologia (ma non possono vederla)
-                    if (context.mounted && !isPro) {
-                      // Controlliamo in background (senza 'await') se ci sarebbero stati risultati
-                      ref.read(productHistoryProvider(barcode).future).then((
-                        history,
-                      ) {
-                        if (history != null && context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(l10n.proRequiredForHistory),
-                              action: SnackBarAction(
-                                label: l10n.unlockPro,
-                                onPressed: () => Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => const UpsellScreen(),
-                                  ),
+                  if (context.mounted && !isPro) {
+                    ref.read(productHistoryProvider(barcode).future).then((
+                      history,
+                    ) {
+                      if (history != null && context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(l10n.proPriceHistoryTeaser),
+                            action: SnackBarAction(
+                              label: l10n.discover,
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const UpsellScreen(),
                                 ),
                               ),
                             ),
-                          );
-                        }
-                      });
-                    }
+                          ),
+                        );
+                      }
+                    });
+                  }
 
-                    // 3. Apriamo il dialogo di aggiunta prodotto, come prima
-                    if (context.mounted) {
-                      // L'apiResult qui potrebbe essere un `OffProduct` o `null`
-                      final offProduct = apiResult is OffProduct
-                          ? apiResult
-                          : null;
-
-                      _showAddItemDialog(
-                        context,
-                        ref,
-                        barcode: barcode,
-                        offProduct: offProduct,
-                        // Pre-compiliamo il prezzo con l'ultimo prezzo pagato!
-                        lastPrice: historyResult?.lastPurchaseItem.unitPrice,
-                      );
-                    }
+                  if (context.mounted) {
+                    _showAddItemDialog(
+                      context,
+                      ref,
+                      barcode: barcode,
+                      offProduct: offProduct,
+                      lastPrice: historyResult?.lastPurchaseItem.unitPrice,
+                    );
                   }
                 },
               ),
             ),
           ],
         ),
-
         if (isPro) ...[
           const SizedBox(height: 10),
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
               icon: const Icon(Icons.favorite),
-              label: const Text('Aggiungi da Preferiti'), // TODO: Localize
+              label: Text(l10n.addFromFavorites),
               onPressed: () async {
-                // Apriamo un nuovo BottomSheet per mostrare i preferiti
                 final favorites = await ref.read(favoriteListProvider.future);
                 if (context.mounted) {
-                  _showFavoritesPicker(context, ref, favorites);
+                  _showFavoritesPicker(context, ref, l10n, favorites);
                 }
               },
             ),
@@ -545,53 +528,6 @@ Widget _buildActionButtons(
   );
 }
 
-// UI per il totale
-Widget _buildTotalSummary(BuildContext context, WidgetRef ref) {
-  // <-- Ora riceve ref
-  final l10n = AppLocalizations.of(context)!;
-  final cartState = ref.watch(cartProvider); // Osserva il carrello
-  final isPro = ref.watch(isProUserProvider); // Controlla se è Pro
-
-  final double totalSg = cartState.items
-      .where((i) => i.isGlutenFree)
-      .fold(0.0, (sum, i) => sum + i.subtotal);
-
-  return Container(
-    padding: const EdgeInsets.all(16.0),
-    decoration: BoxDecoration(
-      color: Theme.of(context).cardColor,
-      border: Border(top: BorderSide(color: Theme.of(context).dividerColor)),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withOpacity(0.1),
-          spreadRadius: 0,
-          blurRadius: 8,
-          offset: const Offset(0, -4),
-        ),
-      ],
-    ),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        // --- NUOVO WIDGET PER IL RESIDUO DEL BUDGET ---
-        // Lo mostriamo solo se l'utente è Pro
-        if (isPro)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12.0),
-            child: _BudgetResidueView(),
-          ),
-
-        if (totalSg > 0) ...[
-          _TotalRow(l10n.totalGlutenFree, totalSg),
-          const SizedBox(height: 8),
-        ],
-        _TotalRow(l10n.total, cartState.total, isTotal: true),
-      ],
-    ),
-  );
-}
-
-// Funzione helper per mostrare il dialog di aggiunta/modifica
 void _showAddItemDialog(
   BuildContext context,
   WidgetRef ref, {
@@ -600,377 +536,468 @@ void _showAddItemDialog(
   OffProduct? offProduct,
   double? lastPrice,
 }) {
-  final isEditing = item != null;
-  final l10n = AppLocalizations.of(context)!;
-  final formKey = GlobalKey<FormState>();
-  final theme = Theme.of(context);
-  // Determina se il barcode proviene da una scansione e quindi non deve essere modificato
-  final bool isFromScan = barcode != null && offProduct != null;
-
-  // Controller per i campi di testo. Pre-popolati se si modifica o si scansiona.
-  final nameController = TextEditingController(
-    text: item?.name ?? offProduct?.name ?? '',
-  );
-  final priceController = TextEditingController(
-    // Se c'è un `lastPrice`, usalo! Altrimenti usa il prezzo dell'item in modifica, altrimenti vuoto
-    text:
-        item?.unitPrice.toString().replaceAll('.', ',') ??
-        (lastPrice?.toString().replaceAll('.', ',') ?? ''),
-  );
-  final quantityController = TextEditingController(
-    text: item?.quantity.toString().replaceAll('.', ',') ?? '1',
-  );
-
-  final barcodeController = TextEditingController(
-    text: item?.barcode ?? barcode ?? '',
-  );
-
-  File? _imageFile;
-  if (item?.imagePath != null && item!.imagePath!.isNotEmpty) {
-    _imageFile = File(item.imagePath!);
-  }
-
-  bool isGlutenFree = item?.isGlutenFree ?? false;
-  bool saveAsFavorite = false;
-
-  final unitValueController = TextEditingController(
-    text: item?.unitValue?.toString().replaceAll('.', ',') ?? '',
-  );
-  String? selectedUnit = item?.unitOfMeasure;
-
   showModalBottomSheet(
     context: context,
-    isScrollControlled: true, // Fondamentale per far spazio alla tastiera
+    isScrollControlled: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
     ),
-    builder: (ctx) {
-      return StatefulBuilder(
-        builder: (modalContext, setStateDialog) {
-          // Usiamo Padding per gestire lo spazio occupato dalla tastiera (viewInsets)
-          return Padding(
-            padding: EdgeInsets.only(
-              bottom: MediaQuery.of(ctx).viewInsets.bottom,
-              left: 16,
-              right: 16,
-              top: 16,
-            ),
-            // SingleChildScrollView rende il contenuto scorrevole.
-            child: SingleChildScrollView(
-              child: Form(
-                key: formKey,
-                child: Column(
-                  mainAxisSize:
-                      MainAxisSize.min, // Occupa solo lo spazio necessario
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        if (isEditing)
-                          const SizedBox(width: 48)
-                        else
-                          const Spacer(),
-                        Expanded(
-                          child: Text(
-                            isEditing ? l10n.editProduct : l10n.addItem,
-                            style: theme.textTheme.headlineMedium,
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                        if (isEditing)
-                          IconButton(
-                            tooltip: l10n.delete,
-                            icon: Icon(
-                              Icons.delete_outline,
-                              color: theme.colorScheme.error,
-                            ),
-                            onPressed: () {
-                              ref
-                                  .read(cartProvider.notifier)
-                                  .removeItem(item!.id);
-                              Navigator.of(ctx).pop();
-                            },
-                          )
-                        else
-                          const Spacer(),
-                      ],
-                    ),
+    builder: (ctx) => _AddEditCartItemSheet(
+      item: item,
+      barcode: barcode,
+      offProduct: offProduct,
+      lastPrice: lastPrice,
+    ),
+  );
+}
 
-                    const SizedBox(height: 24),
-                    // ... (logica immagine, se presente, può andare qui)
-                    TextFormField(
-                      controller: nameController,
-                      decoration: InputDecoration(labelText: l10n.productName),
+class _AddEditCartItemSheet extends ConsumerStatefulWidget {
+  final PurchaseItemModel? item;
+  final String? barcode;
+  final OffProduct? offProduct;
+  final double? lastPrice;
+
+  const _AddEditCartItemSheet({
+    this.item,
+    this.barcode,
+    this.offProduct,
+    this.lastPrice,
+  });
+
+  @override
+  ConsumerState<_AddEditCartItemSheet> createState() =>
+      _AddEditCartItemSheetState();
+}
+
+class _AddEditCartItemSheetState extends ConsumerState<_AddEditCartItemSheet> {
+  final _formKey = GlobalKey<FormState>();
+  final _imagePicker = ImagePicker();
+  late final TextEditingController _nameController;
+  late final TextEditingController _priceController;
+  late final TextEditingController _quantityController;
+  late final TextEditingController _barcodeController;
+  late final TextEditingController _unitValueController;
+  String? _selectedUnit;
+  late bool _isGlutenFree;
+  bool _saveAsFavorite = false;
+  File? _imageFile;
+
+  bool get _isEditing => widget.item != null;
+  bool get _isFromScan => widget.barcode != null && widget.offProduct != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final item = widget.item;
+    _nameController = TextEditingController(
+      text: item?.name ?? widget.offProduct?.name ?? '',
+    );
+    _priceController = TextEditingController(
+      text:
+          item?.unitPrice.toString().replaceAll('.', ',') ??
+          (widget.lastPrice?.toString().replaceAll('.', ',') ?? ''),
+    );
+    _quantityController = TextEditingController(
+      text: item?.quantity.toString().replaceAll('.', ',') ?? '1',
+    );
+    _barcodeController = TextEditingController(
+      text: item?.barcode ?? widget.barcode ?? '',
+    );
+    _unitValueController = TextEditingController(
+      text: item?.unitValue?.toString().replaceAll('.', ',') ?? '',
+    );
+    _selectedUnit = item?.unitOfMeasure;
+    if (item?.imagePath != null && item!.imagePath!.isNotEmpty) {
+      _imageFile = File(item.imagePath!);
+    }
+    _isGlutenFree =
+        item?.isGlutenFree ?? (widget.offProduct?.isGlutenFree ?? false);
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _priceController.dispose();
+    _quantityController.dispose();
+    _barcodeController.dispose();
+    _unitValueController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickImage(ImageSource source) async {
+    try {
+      final picked = await _imagePicker.pickImage(
+        source: source,
+        imageQuality: 80,
+      );
+      if (picked != null && mounted) {
+        setState(() => _imageFile = File(picked.path));
+      }
+    } catch (_) {
+      // Ignora cancellazione o permessi non concessi.
+    }
+  }
+
+  Future<void> _saveItem() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    final price = double.parse(_priceController.text.replaceAll(',', '.'));
+    final quantity = double.parse(
+      _quantityController.text.replaceAll(',', '.'),
+    );
+    final rawUnitVal = _unitValueController.text.trim().replaceAll(',', '.');
+    final unitValue = rawUnitVal.isEmpty ? null : double.tryParse(rawUnitVal);
+
+    String? finalImagePath;
+    if (_imageFile != null && await _imageFile!.exists()) {
+      final appDir = await getApplicationDocumentsDirectory();
+      final isAlreadyInAppDir = p.isWithin(appDir.path, _imageFile!.path);
+      if (isAlreadyInAppDir) {
+        finalImagePath = _imageFile!.path;
+      } else {
+        final ext = p.extension(_imageFile!.path);
+        final fileName = '${const Uuid().v4()}$ext';
+        final savedImage = await _imageFile!.copy(
+          p.join(appDir.path, fileName),
+        );
+        finalImagePath = savedImage.path;
+      }
+    }
+
+    final normalizedBarcode = _barcodeController.text.trim();
+    final newItem = PurchaseItemModel(
+      id: widget.item?.id ?? const Uuid().v4(),
+      name: _nameController.text.trim(),
+      unitPrice: price,
+      quantity: quantity,
+      barcode: normalizedBarcode.isEmpty ? null : normalizedBarcode,
+      imagePath: finalImagePath,
+      isGlutenFree: _isGlutenFree,
+      unitValue: unitValue,
+      unitOfMeasure: unitValue != null ? _selectedUnit : null,
+    );
+
+    if (_saveAsFavorite) {
+      await ref.read(favoriteActionsProvider).addFavoriteFromItem(newItem);
+    }
+
+    final notifier = ref.read(cartProvider.notifier);
+    if (_isEditing) {
+      notifier.updateItem(newItem);
+    } else {
+      notifier.addItem(newItem);
+    }
+
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final isPro = ref.watch(isProUserProvider);
+
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+        left: 16,
+        right: 16,
+        top: 16,
+      ),
+      child: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  if (_isEditing)
+                    const SizedBox(width: 48)
+                  else
+                    const Spacer(),
+                  Expanded(
+                    child: Text(
+                      _isEditing ? l10n.editProduct : l10n.addItem,
+                      style: theme.textTheme.headlineMedium,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  if (_isEditing)
+                    IconButton(
+                      tooltip: l10n.delete,
+                      icon: Icon(
+                        Icons.delete_outline,
+                        color: theme.colorScheme.error,
+                      ),
+                      onPressed: () {
+                        ref
+                            .read(cartProvider.notifier)
+                            .removeItem(widget.item!.id);
+                        Navigator.of(context).pop();
+                      },
+                    )
+                  else
+                    const Spacer(),
+                ],
+              ),
+              if (widget.offProduct?.containsGluten == true) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.error.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: theme.colorScheme.error),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.warning_amber_rounded,
+                        color: theme.colorScheme.error,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          l10n.glutenWarningDetected,
+                          style: TextStyle(color: theme.colorScheme.error),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      width: 56,
+                      height: 56,
+                      color: theme.colorScheme.surfaceContainerHighest,
+                      child: _imageFile != null
+                          ? Image.file(
+                              _imageFile!,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) =>
+                                  const Icon(Icons.image_not_supported),
+                            )
+                          : const Icon(Icons.image_outlined),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      TextButton.icon(
+                        icon: const Icon(Icons.camera_alt_outlined, size: 18),
+                        label: Text(l10n.camera),
+                        onPressed: () => _pickImage(ImageSource.camera),
+                      ),
+                      TextButton.icon(
+                        icon: const Icon(
+                          Icons.photo_library_outlined,
+                          size: 18,
+                        ),
+                        label: Text(l10n.gallery),
+                        onPressed: () => _pickImage(ImageSource.gallery),
+                      ),
+                      if (_imageFile != null)
+                        IconButton(
+                          tooltip: l10n.removePhoto,
+                          icon: Icon(
+                            Icons.close,
+                            color: theme.colorScheme.error,
+                          ),
+                          onPressed: () => setState(() => _imageFile = null),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _nameController,
+                decoration: InputDecoration(labelText: l10n.productName),
+                autovalidateMode: AutovalidateMode.onUserInteraction,
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return l10n.productNameCannotBeEmpty;
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _priceController,
+                      decoration: InputDecoration(
+                        labelText: l10n.price,
+                        suffixText: '€',
+                      ),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
                       autovalidateMode: AutovalidateMode.onUserInteraction,
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return l10n.productNameCannotBeEmpty;
+                          return l10n.requiredField;
+                        }
+                        final parsed = double.tryParse(
+                          value.trim().replaceAll(',', '.'),
+                        );
+                        if (parsed == null || parsed < 0) {
+                          return l10n.invalidValue;
                         }
                         return null;
                       },
                     ),
-
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextFormField(
-                            controller: priceController,
-                            decoration: InputDecoration(
-                              labelText: l10n.price,
-                              suffixText: '€',
-                            ),
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            autovalidateMode:
-                                AutovalidateMode.onUserInteraction,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return l10n.requiredField;
-                              }
-                              // Gestisce sia il punto che la virgola
-                              final normalizedValue = value.replaceAll(
-                                ',',
-                                '.',
-                              );
-                              if (double.tryParse(normalizedValue) == null) {
-                                return l10n.invalidValue;
-                              }
-                              return null;
-                            },
-                          ),
-                        ),
-
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: TextFormField(
-                            controller: quantityController,
-                            decoration: InputDecoration(
-                              labelText: l10n.quantity,
-                            ),
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            autovalidateMode:
-                                AutovalidateMode.onUserInteraction,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return l10n.requiredField;
-                              }
-                              final normalizedValue = value.replaceAll(
-                                ',',
-                                '.',
-                              );
-                              if (double.tryParse(normalizedValue) == null) {
-                                return l10n.invalidValue;
-                              }
-                              if (double.parse(normalizedValue) <= 0) {
-                                return l10n.mustBeGreaterThanZero;
-                              }
-                              return null;
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 16),
-                    // Campo Barcode (nella sua Row separata)
-                    TextFormField(
-                      controller: barcodeController,
-                      readOnly: isFromScan,
-                      decoration: InputDecoration(
-                        labelText: l10n.barcodeOptional,
-                        prefixIcon: const Icon(Icons.qr_code_2),
-                        filled: isFromScan,
-                        fillColor: isFromScan
-                            ? theme.disabledColor.withOpacity(0.1)
-                            : null,
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _quantityController,
+                      decoration: InputDecoration(labelText: l10n.quantity),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
                       ),
-                    ),
-
-                    const SizedBox(height: 16), // Spazio prima del checkbox
-
-                    ExpansionTile(
-                      title: Text(l10n.optionalDetails),
-                      tilePadding: EdgeInsets.zero,
-                      initiallyExpanded: item?.unitValue != null,
-                      children: [
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextFormField(
-                                controller: unitValueController,
-                                decoration: InputDecoration(
-                                  labelText: l10n.weightVolumePieces,
-                                ),
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: DropdownButtonFormField<String>(
-                                value: selectedUnit,
-                                hint: Text(l10n.unit),
-                                items: UnitOfMeasure.values
-                                    .map(
-                                      (unit) => DropdownMenuItem(
-                                        value: unit.name,
-                                        child: Text(
-                                          unit.name,
-                                        ), // Potresti localizzare anche questi
-                                      ),
-                                    )
-                                    .toList(),
-                                onChanged: (value) {
-                                  setStateDialog(() {
-                                    selectedUnit = value;
-                                  });
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-
-                    CheckboxListTile(
-                      title: Text(l10n.glutenFreeProduct),
-                      value: isGlutenFree,
-                      onChanged: (bool? value) {
-                        setStateDialog(() {
-                          // Usa setStateDialog per aggiornare la UI del modal
-                          isGlutenFree = value ?? false;
-                        });
-                      },
-                      secondary: Icon(
-                        Icons.verified,
-                        color: isGlutenFree ? Colors.green : Colors.grey,
-                      ),
-                      controlAffinity: ListTileControlAffinity.leading,
-                    ),
-
-                    // --- NUOVO CHECKBOX (da aggiungere PRIMA del pulsante Salva) ---
-                    // Lo mostriamo solo se l'item non è già un preferito (logica futura)
-                    // e se è un nuovo prodotto
-                    if (item == null)
-                      CheckboxListTile(
-                        title: Text(l10n.addToFavorites),
-                        value: saveAsFavorite,
-                        onChanged: (val) =>
-                            setStateDialog(() => saveAsFavorite = val ?? false),
-                        controlAffinity: ListTileControlAffinity.leading,
-                      ),
-
-                    const SizedBox(height: 8),
-
-                    FilledButton(
-                      child: Text(isEditing ? l10n.update : l10n.addItem),
-                      onPressed: () async {
-                        // La funzione diventa async
-                        // 1. Controlla la validità del form
-                        if (!(formKey.currentState?.validate() ?? false)) {
-                          return;
+                      autovalidateMode: AutovalidateMode.onUserInteraction,
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return l10n.requiredField;
                         }
-
-                        // 2. Converte i valori in modo sicuro (gestendo virgola/punto)
-                        final unitValueText = unitValueController.text
-                            .replaceAll(',', '.');
-                        final priceText = priceController.text.replaceAll(
-                          ',',
-                          '.',
+                        final parsed = double.tryParse(
+                          value.trim().replaceAll(',', '.'),
                         );
-                        final quantityText = quantityController.text.replaceAll(
-                          ',',
-                          '.',
-                        );
-
-                        debugPrint('--- [DEBUG 1: CATTURA UI] ---');
-                        debugPrint(
-                          'Valore del peso/volume (stringa): "${unitValueController.text}"',
-                        );
-                        debugPrint(
-                          'Unità di misura selezionata: $selectedUnit',
-                        );
-                        debugPrint('----------------------------------');
-
-                        final price = double.parse(priceText);
-                        final quantity = double.parse(quantityText);
-
-                        // 3. Gestisce il salvataggio dell'immagine (se presente)
-                        String? finalImagePath;
-                        if (_imageFile != null) {
-                          final appDir =
-                              await getApplicationDocumentsDirectory();
-                          final fileName = p.basename(_imageFile!.path);
-                          final savedImage = await _imageFile!.copy(
-                            p.join(appDir.path, fileName),
-                          );
-                          finalImagePath = savedImage.path;
+                        if (parsed == null) {
+                          return l10n.invalidValue;
                         }
-
-                        // 4. Crea o aggiorna l'oggetto
-                        final newItem = PurchaseItemModel(
-                          id: item?.id ?? const Uuid().v4(),
-                          name: nameController.text.trim(),
-                          unitPrice: price,
-                          quantity: quantity,
-                          barcode: barcode ?? item?.barcode,
-                          imagePath: finalImagePath,
-                          isGlutenFree: isGlutenFree,
-                          unitValue: unitValueText.isEmpty
-                              ? null
-                              : double.tryParse(unitValueText),
-                          unitOfMeasure: selectedUnit,
-                        );
-
-                        debugPrint('--- [DEBUG 2: CREAZIONE MODELLO] ---');
-                        debugPrint(
-                          'Oggetto newItem.unitValue: ${newItem.unitValue}',
-                        );
-                        debugPrint(
-                          'Oggetto newItem.unitOfMeasure: ${newItem.unitOfMeasure}',
-                        );
-                        debugPrint(
-                          'Calcolo prezzo/unità: ${newItem.pricePerStandardUnitDisplayString}',
-                        );
-                        debugPrint('----------------------------------');
-
-                        if (saveAsFavorite) {
-                          await ref
-                              .read(favoriteActionsProvider)
-                              .addFavoriteFromItem(newItem);
+                        if (parsed <= 0) {
+                          return l10n.mustBeGreaterThanZero;
                         }
-
-                        // 5. Aggiorna lo stato del carrello
-                        final notifier = ref.read(cartProvider.notifier);
-                        if (isEditing) {
-                          notifier.updateItem(newItem);
-                        } else {
-                          notifier.addItem(newItem);
-                        }
-
-                        // 6. Chiudi il dialog
-                        if (ctx.mounted) Navigator.of(ctx).pop();
+                        return null;
                       },
                     ),
-                    const SizedBox(height: 16),
-                  ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _barcodeController,
+                readOnly: _isFromScan,
+                decoration: InputDecoration(
+                  labelText: l10n.barcodeOptional,
+                  prefixIcon: const Icon(Icons.qr_code_2),
+                  filled: _isFromScan,
+                  fillColor: _isFromScan
+                      ? theme.disabledColor.withValues(alpha: 0.1)
+                      : null,
                 ),
               ),
-            ),
-          );
-        },
-      );
-    },
-  );
+              const SizedBox(height: 8),
+              ExpansionTile(
+                title: Text(l10n.optionalDetails),
+                tilePadding: EdgeInsets.zero,
+                initiallyExpanded: widget.item?.unitValue != null,
+                children: [
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: _unitValueController,
+                          decoration: InputDecoration(
+                            labelText: l10n.weightVolumePieces,
+                          ),
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          validator: (val) {
+                            final raw = val?.trim() ?? '';
+                            if (raw.isEmpty) return null;
+                            final parsed = double.tryParse(
+                              raw.replaceAll(',', '.'),
+                            );
+                            if (parsed == null || parsed <= 0) {
+                              return l10n.mustBeGreaterThanZero;
+                            }
+                            return null;
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          initialValue: _selectedUnit,
+                          hint: Text(l10n.unit),
+                          items: UnitOfMeasure.values
+                              .map(
+                                (unit) => DropdownMenuItem(
+                                  value: unit.name,
+                                  child: Text(unit.name),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (value) {
+                            setState(() {
+                              _selectedUnit = value;
+                            });
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                ],
+              ),
+              CheckboxListTile(
+                title: Text(l10n.glutenFreeProduct),
+                value: _isGlutenFree,
+                onChanged: (bool? value) {
+                  setState(() {
+                    _isGlutenFree = value ?? false;
+                  });
+                },
+                secondary: Icon(
+                  Icons.verified,
+                  color: _isGlutenFree ? Colors.green : Colors.grey,
+                ),
+                controlAffinity: ListTileControlAffinity.leading,
+              ),
+              if (!_isEditing && isPro)
+                CheckboxListTile(
+                  title: Text(l10n.addToFavorites),
+                  value: _saveAsFavorite,
+                  onChanged: (val) =>
+                      setState(() => _saveAsFavorite = val ?? false),
+                  controlAffinity: ListTileControlAffinity.leading,
+                ),
+              if (widget.offProduct != null && isPro) ...[
+                TextButton.icon(
+                  icon: const Icon(Icons.info_outline),
+                  label: Text(l10n.productDetails),
+                  onPressed: () =>
+                      showProductDetailsBottomSheet(context, widget.offProduct!),
+                ),
+              ],
+              const SizedBox(height: 8),
+              FilledButton(
+                onPressed: _saveItem,
+                child: Text(_isEditing ? l10n.update : l10n.addItem),
+              ),
+              const SizedBox(height: 16),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _TotalRow extends StatelessWidget {
@@ -1061,7 +1088,6 @@ Future<void> _showPriceHistoryBottomSheet(
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall,
               ),
-
             const SizedBox(height: 24),
             FilledButton.icon(
               onPressed: () => Navigator.of(ctx).pop(),
@@ -1082,7 +1108,6 @@ class _BudgetResidueView extends ConsumerWidget {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
 
-    // Non mostrare nulla se nessun budget è impostato
     if (residue.residueGlutenFree == null && residue.residueTotal == null) {
       return const SizedBox.shrink();
     }
@@ -1090,32 +1115,29 @@ class _BudgetResidueView extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(12.0),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primary.withOpacity(0.05),
+        color: theme.colorScheme.primary.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+          color: theme.colorScheme.primary.withValues(alpha: 0.2),
         ),
       ),
       child: Column(
         children: [
           Text(
-            l10n.remainingBudget,
+            l10n.budgetResidue,
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.bold,
               color: theme.colorScheme.primary,
             ),
           ),
           const Divider(height: 12),
-
           if (residue.residueTotal != null)
-            _ResidueRow(label: 'Totale', amount: residue.residueTotal!),
-
+            _ResidueRow(label: l10n.total, amount: residue.residueTotal!),
           if (residue.residueGlutenFree != null && residue.residueTotal != null)
             const SizedBox(height: 4),
-
           if (residue.residueGlutenFree != null)
             _ResidueRow(
-              label: 'Senza Glutine',
+              label: l10n.glutenFree,
               amount: residue.residueGlutenFree!,
             ),
         ],
@@ -1131,13 +1153,15 @@ class _ResidueRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Il colore diventa rosso se il budget è stato sforato
-    final color = amount < 0 ? Colors.red.shade700 : Colors.grey.shade800;
+    final theme = Theme.of(context);
+    final color = amount < 0
+        ? theme.colorScheme.error
+        : theme.colorScheme.onSurface;
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: TextStyle(color: color)), // TODO: Localize
+        Text(label, style: TextStyle(color: color)),
         Text(
           '${amount.toStringAsFixed(2)} €',
           style: TextStyle(fontWeight: FontWeight.bold, color: color),
@@ -1158,7 +1182,7 @@ class _TotalSummarySection extends ConsumerWidget {
 
     final double totalSg = cartState.items
         .where((i) => i.isGlutenFree)
-        .fold(0.0, (sum, i) => sum + i.subtotal);
+        .fold(0.0, (total, i) => total + i.subtotal);
 
     final double totalOther = cartState.total - totalSg;
 
@@ -1169,7 +1193,7 @@ class _TotalSummarySection extends ConsumerWidget {
         border: Border(top: BorderSide(color: Theme.of(context).dividerColor)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withValues(alpha: 0.1),
             spreadRadius: 0,
             blurRadius: 8,
             offset: const Offset(0, -4),
@@ -1179,24 +1203,19 @@ class _TotalSummarySection extends ConsumerWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Mostriamo il residuo del budget solo se l'utente è Pro
           if (isPro)
             Padding(
               padding: const EdgeInsets.only(bottom: 12.0),
-              child: _BudgetResidueView(), // Questo widget già usa Consumer
+              child: _BudgetResidueView(),
             ),
-
           if (totalSg > 0) ...[
             _TotalRow(l10n.totalGlutenFree, totalSg),
             const SizedBox(height: 8),
           ],
-
-          // Abbiamo riaggiunto il totale 'Altro' per un riepilogo completo
           if (totalOther > 0) ...[
             _TotalRow(l10n.totalOther, totalOther),
             const SizedBox(height: 8),
           ],
-
           const Divider(),
           _TotalRow(l10n.total, cartState.total, isTotal: true),
         ],
@@ -1208,14 +1227,13 @@ class _TotalSummarySection extends ConsumerWidget {
 void _showFavoritesPicker(
   BuildContext context,
   WidgetRef ref,
+  AppLocalizations l10n,
   List<FavoriteProductModel> favorites,
 ) {
-  final l10n = AppLocalizations.of(context)!;
-
   if (favorites.isEmpty) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(l10n.noFavoritesAvailable))); // TODO
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l10n.noFavoritesYet)),
+    );
     return;
   }
 
@@ -1228,13 +1246,19 @@ void _showFavoritesPicker(
           final product = favorites[index];
           return ListTile(
             title: Text(product.name),
-            leading: Icon(product.isGlutenFree ? Icons.verified : Icons.label),
+            leading: Icon(
+              product.isGlutenFree ? Icons.verified : Icons.label,
+              color: product.isGlutenFree ? Colors.green : Colors.grey,
+            ),
+            trailing: product.defaultPrice != null
+                ? Text('${product.defaultPrice!.toStringAsFixed(2)} €')
+                : null,
             onTap: () {
               final newItem = PurchaseItemModel(
                 id: const Uuid().v4(),
                 name: product.name,
                 unitPrice: product.defaultPrice ?? 0.0,
-                quantity: 1, // Di default 1, poi l'utente lo modifica
+                quantity: 1,
                 barcode: product.barcode,
                 isGlutenFree: product.isGlutenFree,
               );

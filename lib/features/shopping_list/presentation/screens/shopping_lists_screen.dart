@@ -8,24 +8,40 @@ import 'package:glufri/features/shopping_list/presentation/providers/shopping_li
 import 'package:glufri/features/shopping_list/presentation/providers/shopping_list_providers.dart';
 import 'package:glufri/features/shopping_list/presentation/screens/shopping_list_detail_screen.dart';
 
-class ShoppingListsScreen extends ConsumerWidget {
+class ShoppingListsScreen extends ConsumerStatefulWidget {
   const ShoppingListsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // 2. Osserviamo i provider necessari:
-    // - `filteredShoppingListsProvider` per ottenere la lista già filtrata.
-    // - `shoppingListSearchQueryProvider` per gestire la UI della barra di ricerca (es. la "X").
+  ConsumerState<ShoppingListsScreen> createState() =>
+      _ShoppingListsScreenState();
+}
+
+class _ShoppingListsScreenState extends ConsumerState<ShoppingListsScreen> {
+  late final TextEditingController _searchController;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController = TextEditingController(
+      text: ref.read(shoppingListSearchNotifierProvider),
+    );
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final lists = ref.watch(filteredShoppingListsProvider);
     final l10n = AppLocalizations.of(context)!;
     final query = ref.watch(shoppingListSearchNotifierProvider);
-
-    // Usiamo `allListsAsync` solo per controllare lo stato di caricamento/errore iniziale.
     final allListsAsync = ref.watch(shoppingListsProvider);
 
     return Scaffold(
       appBar: AppBar(
-        // Il drawer se lo hai aggiunto
         leading: IconButton(
           icon: const Icon(Icons.menu),
           tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
@@ -33,30 +49,31 @@ class ShoppingListsScreen extends ConsumerWidget {
         ),
         title: Text(l10n.shoppingListsScreenTitle),
       ),
-      // 3. La struttura del body diventa una Colonna per ospitare la barra di ricerca in alto
-      //    e la lista che occupa lo spazio rimanente.
       body: Column(
         children: [
-          // --- BARRA DI RICERCA ---
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
             child: TextField(
-              // Usiamo un controller "usa e getta" per posizionare il cursore alla fine del testo.
-              controller: TextEditingController(text: query),
-              onChanged: (value) => ref
-                  .read(shoppingListSearchNotifierProvider.notifier)
-                  .setSearchQuery(value),
-
+              controller: _searchController,
+              onChanged: (value) {
+                setState(() {});
+                ref
+                    .read(shoppingListSearchNotifierProvider.notifier)
+                    .setSearchQuery(value);
+              },
               decoration: InputDecoration(
-                hintText: "Cerca per lista o prodotto...", // TODO: Localize
+                hintText: l10n.searchPlaceholder,
                 prefixIcon: const Icon(Icons.search),
-                // Logica per mostrare la "X" di cancellazione
-                suffixIcon: query.isNotEmpty
+                suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
                         icon: const Icon(Icons.clear),
-                        onPressed: () => ref
-                            .read(shoppingListSearchNotifierProvider.notifier)
-                            .setSearchQuery(''),
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() {});
+                          ref
+                              .read(shoppingListSearchNotifierProvider.notifier)
+                              .setSearchQuery('', immediate: true);
+                        },
                       )
                     : null,
                 border: OutlineInputBorder(
@@ -65,15 +82,11 @@ class ShoppingListsScreen extends ConsumerWidget {
               ),
             ),
           ),
-
-          // --- LISTA DELLE LISTE ---
-          // `Expanded` assicura che il contenuto della lista occupi tutto lo spazio verticale rimanente.
           Expanded(
             child: allListsAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (err, st) => Center(child: Text(l10n.shoppingListError)),
               data: (allLists) {
-                // Una volta che i dati sono caricati, usiamo la lista GIA' FILTRATA (`lists`).
                 if (allLists.isEmpty) {
                   return Center(
                     child: Text(
@@ -84,9 +97,7 @@ class ShoppingListsScreen extends ConsumerWidget {
                 }
 
                 if (lists.isEmpty && query.isNotEmpty) {
-                  return const Center(
-                    child: Text("Nessuna lista trovata per la tua ricerca."),
-                  ); // TODO: Localize
+                  return Center(child: Text(l10n.noResultsFound));
                 }
 
                 return ListView.builder(
@@ -115,20 +126,27 @@ class ShoppingListsScreen extends ConsumerWidget {
                         leading: CircleAvatar(
                           backgroundColor: Theme.of(
                             context,
-                          ).primaryColor.withOpacity(0.1),
+                          ).primaryColor.withValues(alpha: 0.1),
                           child: Text("${totalItems - checkedItems}"),
                         ),
-                        trailing: IconButton(
-                          icon: Icon(
-                            Icons.delete_outline,
-                            color: Theme.of(context).colorScheme.error,
-                          ),
-                          onPressed: () => _showDeleteConfirmationDialog(
-                            context,
-                            ref,
-                            list,
-                            l10n,
-                          ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.edit_outlined),
+                              tooltip: l10n.renameList,
+                              onPressed: () => _showRenameListDialog(list),
+                            ),
+                            IconButton(
+                              icon: Icon(
+                                Icons.delete_outline,
+                                color: Theme.of(context).colorScheme.error,
+                              ),
+                              tooltip: l10n.delete,
+                              onPressed: () =>
+                                  _showDeleteConfirmationDialog(list, l10n),
+                            ),
+                          ],
                         ),
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute(
@@ -149,109 +167,26 @@ class ShoppingListsScreen extends ConsumerWidget {
         heroTag: 'shopping_lists_fab',
         icon: const Icon(Icons.add),
         label: Text(l10n.createNewListTooltip),
-        onPressed: () => _showCreateListDialog(context, ref, l10n),
+        onPressed: _showCreateListDialog,
       ),
     );
   }
 
-  // --- WIDGET HELPER SPOSTATI FUORI DAL BUILD ---
-
-  // Dialogo per la creazione di una nuova lista
-  void _showCreateListDialog(
-    BuildContext context,
-    WidgetRef ref,
-    AppLocalizations l10n,
-  ) {
-    final controller = TextEditingController();
-    final formKey = GlobalKey<FormState>();
-
+  void _showCreateListDialog() {
     showDialog(
       context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          title: Text(l10n.createListDialogTitle),
-          content: Form(
-            key: formKey,
-            child: TextFormField(
-              controller: controller,
-              decoration: InputDecoration(labelText: l10n.listName),
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return l10n.listNameEmptyError;
-                }
-                return null;
-              },
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: Text(l10n.cancel),
-            ),
-            Consumer(
-              builder: (context, ref, child) {
-                // Osserviamo ENTRAMBI i future provider. `isLoading` sarà true se anche solo uno sta caricando.
-                final bool isLoading =
-                    ref.watch(shoppingListBoxProvider).isLoading ||
-                    ref.watch(shoppingListItemBoxProvider).isLoading;
-
-                return FilledButton(
-                  // Disabilitiamo il pulsante mentre i box si aprono
-                  onPressed: isLoading
-                      ? null
-                      : () async {
-                          if (formKey.currentState!.validate()) {
-                            final newListName = controller.text.trim();
-                            try {
-                              // A questo punto siamo SICURI che i provider abbiano un valore.
-                              final actions = ref.read(
-                                shoppingListActionsProvider,
-                              );
-                              await actions.createNewList(newListName);
-
-                              // Chiudi il dialogo solo dopo il successo
-                              if (ctx.mounted) Navigator.of(ctx).pop();
-
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text("Lista '$newListName' creata!"),
-                                ), // TODO: Localize
-                              );
-                            } catch (e, stack) {
-                              debugPrint(
-                                "Errore durante la creazione della lista: $e\n$stack",
-                              );
-                              if (ctx.mounted) Navigator.of(ctx).pop();
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    "Errore: impossibile creare la lista. Riprova.",
-                                  ),
-                                ),
-                              ); // TODO: Localize
-                            }
-                          }
-                        },
-                  child: isLoading
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(l10n.create),
-                );
-              },
-            ),
-          ],
-        );
-      },
+      builder: (_) => const _ListNameDialog(),
     );
   }
 
-  // Dialogo di conferma per l'eliminazione
+  void _showRenameListDialog(ShoppingListModel list) {
+    showDialog(
+      context: context,
+      builder: (_) => _ListNameDialog(existingList: list),
+    );
+  }
+
   void _showDeleteConfirmationDialog(
-    BuildContext context,
-    WidgetRef ref,
     ShoppingListModel list,
     AppLocalizations l10n,
   ) {
@@ -277,6 +212,96 @@ class ShoppingListsScreen extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _ListNameDialog extends ConsumerStatefulWidget {
+  final ShoppingListModel? existingList;
+  const _ListNameDialog({this.existingList});
+
+  @override
+  ConsumerState<_ListNameDialog> createState() => _ListNameDialogState();
+}
+
+class _ListNameDialogState extends ConsumerState<_ListNameDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.existingList?.name ?? '');
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final isRenaming = widget.existingList != null;
+    final isLoading =
+        ref.watch(shoppingListBoxProvider).isLoading ||
+        ref.watch(shoppingListItemBoxProvider).isLoading;
+
+    return AlertDialog(
+      title: Text(isRenaming ? l10n.renameList : l10n.createListDialogTitle),
+      content: Form(
+        key: _formKey,
+        child: TextFormField(
+          controller: _controller,
+          autofocus: true,
+          decoration: InputDecoration(labelText: l10n.listName),
+          validator: (value) {
+            if (value == null || value.trim().isEmpty) {
+              return l10n.listNameEmptyError;
+            }
+            return null;
+          },
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: isLoading
+              ? null
+              : () async {
+                  if (!_formKey.currentState!.validate()) return;
+                  final name = _controller.text.trim();
+                  try {
+                    final actions = ref.read(shoppingListActionsProvider);
+                    if (isRenaming) {
+                      await actions.renameList(widget.existingList!, name);
+                    } else {
+                      await actions.createNewList(name);
+                    }
+                    if (context.mounted) Navigator.of(context).pop();
+                  } catch (e, stack) {
+                    debugPrint("Errore lista: $e\n$stack");
+                    if (context.mounted) {
+                      Navigator.of(context).pop();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(l10n.shoppingListError)),
+                      );
+                    }
+                  }
+                },
+          child: isLoading
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(isRenaming ? l10n.save : l10n.create),
+        ),
+      ],
     );
   }
 }

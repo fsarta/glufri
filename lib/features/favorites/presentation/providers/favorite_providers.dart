@@ -6,6 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:glufri/features/backup/domain/auth_repository.dart';
 import 'package:glufri/features/backup/domain/sync_service.dart';
 import 'package:glufri/features/backup/presentation/providers/user_provider.dart';
 import 'package:glufri/features/favorites/data/models/favorite_product_model.dart';
@@ -14,41 +15,33 @@ import 'package:glufri/features/purchase/data/models/purchase_item_model.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:uuid/uuid.dart';
 
-/// Provider Asincrono per il box Hive dei preferiti.
-/// Si occupa di APRIRE il box corretto (ospite o utente loggato).
-/// I widget e altri provider che dipendono da questo dovranno gestire lo stato di caricamento.
+/// Provider Asincrono per il box Hive dei preferiti (separato per utente).
 final favoriteBoxProvider = FutureProvider<Box<FavoriteProductModel>>((
   ref,
 ) async {
   final user = ref.watch(userProvider);
-  final userId = user?.uid ?? localUserId; // 'local' è l'ID per l'utente ospite
+  final userId = user?.uid ?? localUserId;
   final boxName = 'favorites_$userId';
 
-  // Se il box è già stato aperto in precedenza, Hive lo restituisce immediatamente.
-  // Se non è aperto, questa chiamata `await` lo aprirà e solo dopo continuerà l'esecuzione.
   return await Hive.openBox<FavoriteProductModel>(boxName);
 });
 
-/// Fornisce una LISTA di preferiti in tempo reale, reagendo ai cambiamenti.
+/// Fornisce una LISTA di preferiti in tempo reale, ordinata case-insensitive.
 final favoriteListProvider = StreamProvider<List<FavoriteProductModel>>((ref) {
-  // `watch` qui osserva `favoriteBoxProvider`. Quando il Future si completa,
-  // questo `StreamProvider` si rieseguirà con l'AsyncValue contenente il box.
   final boxAsyncValue = ref.watch(favoriteBoxProvider);
 
-  // `when` è il modo pulito per gestire i diversi stati di un AsyncValue.
   return boxAsyncValue.when(
-    loading: () =>
-        Stream.value([]), // Mentre il box si apre, emetti una lista vuota.
-    error: (err, stack) =>
-        Stream.error(err, stack), // In caso di errore, propaga l'errore.
+    loading: () => Stream.value([]),
+    error: (err, stack) => Stream.error(err, stack),
     data: (box) {
-      // Quando il box è pronto (`data` contiene il Box<...>), creiamo lo stream vero e proprio.
       final controller = StreamController<List<FavoriteProductModel>>();
 
       void emitCurrentFavorites() {
         if (controller.isClosed) return;
         final favorites = box.values.toList();
-        favorites.sort((a, b) => a.name.compareTo(b.name));
+        favorites.sort(
+          (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+        );
         controller.add(favorites);
       }
 
@@ -66,42 +59,50 @@ final favoriteListProvider = StreamProvider<List<FavoriteProductModel>>((ref) {
   );
 });
 
-/// Un provider Sincrono che fornisce la classe `FavoriteActions`.
-/// Questo provider può essere letto solo quando si è SICURI che i box siano pronti,
-/// ad esempio in un `onPressed` di un pulsante in una UI che è già stata costruita
-/// usando i dati di `favoriteListProvider` (e quindi i box sono aperti).
+/// Provider Sincrono che fornisce `FavoriteActions`.
 final favoriteActionsProvider = Provider((ref) {
-  // `requireValue` è un modo comodo per ottenere il valore da un AsyncValue.
-  // Lancerà un'eccezione se il Future è ancora in caricamento o in errore,
-  // ma come detto sopra, lo useremo in contesti dove il caricamento è già terminato.
   final box = ref.watch(favoriteBoxProvider).requireValue;
-  // Prendi le istanze di Firestore e Auth
   final firestore = ref.watch(firestoreProvider);
-  final auth = ref.watch(authProvider);
+  final auth = ref.watch(firebaseAuthProvider);
   return FavoriteActions(box, firestore, auth);
 });
 
-/// Classe che incapsula le operazioni di scrittura (Aggiungi, Rimuovi) sui preferiti.
+/// Classe che incapsula le operazioni sui preferiti (Hive + sync Firestore).
 class FavoriteActions {
   final Box<FavoriteProductModel> _box;
-  // 3. Aggiungi le dipendenze
   final FirebaseFirestore _firestore;
   final FirebaseAuth _auth;
   FavoriteActions(this._box, this._firestore, this._auth);
 
-  // Helper per accedere alla collezione remota
   CollectionReference? _remoteCollection() {
     final user = _auth.currentUser;
     if (user == null) return null;
     return _firestore.collection('users').doc(user.uid).collection('favorites');
   }
 
-  // 4. Modifica i metodi di scrittura
+  /// Verifica se esiste già un preferito con lo stesso nome o barcode.
+  bool existsDuplicate({
+    required String name,
+    String? barcode,
+    String? excludeId,
+  }) {
+    final normalizedName = name.trim().toLowerCase();
+    final normalizedBarcode = barcode?.trim();
+    return _box.values.any((fav) {
+      if (excludeId != null && fav.id == excludeId) return false;
+      if (fav.name.trim().toLowerCase() == normalizedName) return true;
+      if (normalizedBarcode != null &&
+          normalizedBarcode.isNotEmpty &&
+          fav.barcode?.trim() == normalizedBarcode) {
+        return true;
+      }
+      return false;
+    });
+  }
+
   Future<void> addFavorite(FavoriteProductModel product) async {
-    // 4.1 Scrivi prima in locale (come prima)
     await _box.put(product.id, product);
 
-    // 4.2 Poi, prova a scrivere sul cloud
     try {
       final remote = _remoteCollection();
       if (remote != null) {
@@ -118,10 +119,8 @@ class FavoriteActions {
   }
 
   Future<void> removeFavorite(String productId) async {
-    // 4.1 Rimuovi prima da locale
     await _box.delete(productId);
 
-    // 4.2 Poi, prova a rimuovere dal cloud
     try {
       final remote = _remoteCollection();
       if (remote != null) {

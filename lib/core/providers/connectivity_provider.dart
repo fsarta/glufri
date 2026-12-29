@@ -32,7 +32,7 @@ final hasConnectionProvider = Provider<bool>((ref) {
       return true;
     },
     // In caso di errore durante il recupero dello stato, assumiamo ottimisticamente di essere online
-    error: (_, __) => true,
+    error: (_, _) => true,
     // Mentre carica all'inizio, assumiamo ottimisticamente di essere online
     loading: () => true,
   );

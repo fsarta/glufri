@@ -12,6 +12,26 @@ class UpsellScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final monetizationState = ref.watch(monetizationProvider);
+
+    ref.listen<MonetizationState>(monetizationProvider, (previous, next) {
+      if (next.errorMessage != null &&
+          next.errorMessage != previous?.errorMessage &&
+          context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(next.errorMessage!),
+            backgroundColor: theme.colorScheme.error,
+          ),
+        );
+      }
+    });
+
+    ref.listen<bool>(isProUserProvider, (previous, isPro) {
+      if (isPro && previous != true && context.mounted) {
+        Navigator.of(context).maybePop();
+      }
+    });
 
     return Scaffold(
       // Usiamo una SliverAppBar per un effetto più elegante allo scroll
@@ -134,19 +154,31 @@ class UpsellScreen extends ConsumerWidget {
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
-                child: Text(
-                  l10n.upsellAction,
-                  style: const TextStyle(fontSize: 18),
-                ),
-                onPressed: () {
-                  ref.read(monetizationProvider.notifier).purchasePro();
-                },
+                onPressed: monetizationState.isPurchasing
+                    ? null
+                    : () {
+                        ref.read(monetizationProvider.notifier).purchasePro();
+                      },
+                child: monetizationState.isPurchasing
+                    ? const SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(
+                        l10n.upsellAction,
+                        style: const TextStyle(fontSize: 18),
+                      ),
               ),
               TextButton(
+                onPressed: monetizationState.isPurchasing
+                    ? null
+                    : () {
+                        ref
+                            .read(monetizationProvider.notifier)
+                            .restorePurchases();
+                      },
                 child: Text(l10n.upsellRestore),
-                onPressed: () {
-                  // Aggiungere logica di restore purchases
-                },
               ),
             ],
           ),
@@ -208,7 +240,7 @@ Widget _buildComparisonTable(AppLocalizations l10n, ThemeData theme) {
     children: [
       TableRow(
         decoration: BoxDecoration(
-          color: theme.primaryColor.withOpacity(0.1),
+          color: theme.primaryColor.withValues(alpha: 0.1),
           borderRadius: const BorderRadius.only(
             topLeft: Radius.circular(8),
             topRight: Radius.circular(8),
@@ -227,11 +259,7 @@ Widget _buildComparisonTable(AppLocalizations l10n, ThemeData theme) {
       _tableRow(l10n.proFeatureTitleDetails, "❌", "✔️"),
       _tableRow(l10n.proFeatureTitleHistory, "❌", "✔️"),
       _tableRow(l10n.proFeatureTitleExport, "❌", "✔️"),
-      _tableRow(
-        l10n.proFeatureTitleNoAds, // TODO: Localize
-        "Con annunci",
-        "✔️",
-      ), // testo diverso per free
+      _tableRow(l10n.proFeatureTitleNoAds, "Ads", "✔️"),
     ],
   );
 }
@@ -239,9 +267,8 @@ Widget _buildComparisonTable(AppLocalizations l10n, ThemeData theme) {
 TableRow _tableRow(
   String feature,
   String freeValue,
-  String proValue, {
-  bool isLast = false,
-}) {
+  String proValue,
+) {
   return TableRow(
     children: [
       Padding(padding: const EdgeInsets.all(12.0), child: Text(feature)),

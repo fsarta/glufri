@@ -3,7 +3,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:glufri/core/l10n/app_localizations.dart';
+import 'package:glufri/core/providers/connectivity_provider.dart';
 import 'package:glufri/features/backup/domain/auth_repository.dart';
+import 'package:glufri/features/backup/presentation/providers/user_provider.dart';
 
 class SignUpScreen extends ConsumerStatefulWidget {
   const SignUpScreen({super.key});
@@ -31,11 +33,21 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
 
   Future<void> _signUp() async {
     final l10n = AppLocalizations.of(context)!;
-    // Nasconde l'errore precedente all'inizio di un nuovo tentativo
+    if (!ref.read(hasConnectionProvider)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.offlineAuthRequired),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
     setState(() => _errorMessage = null);
 
     if (_formKey.currentState?.validate() ?? false) {
       setState(() => _isLoading = true);
+      ref.read(interactiveLoginPendingProvider.notifier).state = true;
       try {
         await ref
             .read(authRepositoryProvider)
@@ -43,13 +55,13 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
               _emailController.text.trim(),
               _passwordController.text,
             );
-        // Se la registrazione ha successo, torna indietro alla schermata precedente (login o home)
-        // if (mounted) Navigator.of(context).pop();
       } catch (e) {
-        // Gestisci e mostra un errore leggibile per l'utente
-        setState(() {
-          _errorMessage = l10n.signupError;
-        });
+        ref.read(interactiveLoginPendingProvider.notifier).state = false;
+        if (mounted) {
+          setState(() {
+            _errorMessage = l10n.signupError;
+          });
+        }
       } finally {
         if (mounted) setState(() => _isLoading = false);
       }

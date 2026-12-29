@@ -1085,7 +1085,7 @@ abstract class AppLocalizations {
   /// No description provided for @privacyPolicyBody.
   ///
   /// In it, this message translates to:
-  /// **'La tua privacy è importante...\n[INSERIRE QUI IL TESTO COMPLETO DELLA PRIVACY POLICY]\n\nDati Raccolti: L\'app salva i dati degli acquisti esclusivamente sul tuo dispositivo. Se scegli di utilizzare la funzione di backup cloud (funzionalità Pro), i tuoi dati verranno criptati e salvati sui server sicuri di Google Firebase.\n\nCondivisione Dati: Nessun dato personale o di acquisto viene condiviso con terze parti.\n...'**
+  /// **'La tua privacy è importante per noi.\n\n1. Archiviazione locale: Gli acquisti, i budget, i preferiti e le liste della spesa vengono salvati localmente sul tuo dispositivo tramite Hive.\n\n2. Backup cloud opzionale (Firebase): Se scegli di accedere con un account (email o Google) e utilizzare il backup cloud, i tuoi dati vengono trasmessi e archiviati in sicurezza su Google Firebase (Authentication e Cloud Firestore) associati esclusivamente al tuo ID utente.\n\n3. Pubblicità (Google AdMob): Per gli utenti del piano gratuito, l\'app mostra banner pubblicitari forniti da Google AdMob, che può trattare identificatori del dispositivo e dati di utilizzo in conformità alla propria informativa sulla privacy.\n\n4. Ricerca prodotti (Open Food Facts): Quando scansioni un codice a barre, l\'app invia solo il codice a barre all\'API pubblica di Open Food Facts per recuperare le informazioni del prodotto.\n\n5. Cancellazione dei dati: Puoi eliminare definitivamente il tuo account e tutti i dati associati nel cloud direttamente dalla schermata Impostazioni.\n\nPer domande o richieste relative alla privacy, contatta: privacy@glufri.app'**
   String get privacyPolicyBody;
 
   /// No description provided for @privacyPolicyTitle.
@@ -1513,6 +1513,492 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'PRO'**
   String get proHeader;
+
+  /// No description provided for @settingsLanguageItalian.
+  ///
+  /// In it, this message translates to:
+  /// **'Italiano'**
+  String get settingsLanguageItalian;
+
+  /// No description provided for @settingsLanguageEnglish.
+  ///
+  /// In it, this message translates to:
+  /// **'English'**
+  String get settingsLanguageEnglish;
+
+  /// No description provided for @navLists.
+  ///
+  /// In it, this message translates to:
+  /// **'Liste'**
+  String get navLists;
+
+  /// No description provided for @navBudget.
+  ///
+  /// In it, this message translates to:
+  /// **'Budget'**
+  String get navBudget;
+
+  /// No description provided for @navFavorites.
+  ///
+  /// In it, this message translates to:
+  /// **'Preferiti'**
+  String get navFavorites;
+
+  /// No description provided for @deleteAccount.
+  ///
+  /// In it, this message translates to:
+  /// **'Elimina Account'**
+  String get deleteAccount;
+
+  /// No description provided for @deleteAccountConfirmationTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Elimina Account'**
+  String get deleteAccountConfirmationTitle;
+
+  /// No description provided for @deleteAccountConfirmationBody.
+  ///
+  /// In it, this message translates to:
+  /// **'Questa azione eliminerà definitivamente il tuo account e tutti i dati salvati nel cloud. Continuare?'**
+  String get deleteAccountConfirmationBody;
+
+  /// No description provided for @deleteAccountSuccess.
+  ///
+  /// In it, this message translates to:
+  /// **'Account eliminato con successo.'**
+  String get deleteAccountSuccess;
+
+  /// No description provided for @deleteAccountReauthRequired.
+  ///
+  /// In it, this message translates to:
+  /// **'Per sicurezza, effettua nuovamente il login prima di eliminare l\'account.'**
+  String get deleteAccountReauthRequired;
+
+  /// No description provided for @deleteAccountError.
+  ///
+  /// In it, this message translates to:
+  /// **'Errore durante l\'eliminazione dell\'account.'**
+  String get deleteAccountError;
+
+  /// No description provided for @budgetScreenTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Budget di {month}'**
+  String budgetScreenTitle(Object month);
+
+  /// No description provided for @spendingTrend.
+  ///
+  /// In it, this message translates to:
+  /// **'Andamento Spesa'**
+  String get spendingTrend;
+
+  /// No description provided for @budgetGlutenFree.
+  ///
+  /// In it, this message translates to:
+  /// **'Budget Senza Glutine'**
+  String get budgetGlutenFree;
+
+  /// No description provided for @budgetTotal.
+  ///
+  /// In it, this message translates to:
+  /// **'Budget Totale'**
+  String get budgetTotal;
+
+  /// No description provided for @budgetResidue.
+  ///
+  /// In it, this message translates to:
+  /// **'Residuo Budget'**
+  String get budgetResidue;
+
+  /// No description provided for @budgetInvalidAmount.
+  ///
+  /// In it, this message translates to:
+  /// **'Inserisci un importo valido (>= 0).'**
+  String get budgetInvalidAmount;
+
+  /// No description provided for @addFavorite.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi Preferito'**
+  String get addFavorite;
+
+  /// No description provided for @editFavorite.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica Preferito'**
+  String get editFavorite;
+
+  /// No description provided for @favoriteRemoved.
+  ///
+  /// In it, this message translates to:
+  /// **'\'{name}\' rimosso dai preferiti.'**
+  String favoriteRemoved(Object name);
+
+  /// No description provided for @favoriteDefaultPriceOptional.
+  ///
+  /// In it, this message translates to:
+  /// **'Prezzo di Default (Opzionale)'**
+  String get favoriteDefaultPriceOptional;
+
+  /// No description provided for @noFavoritesYet.
+  ///
+  /// In it, this message translates to:
+  /// **'Non hai prodotti preferiti.'**
+  String get noFavoritesYet;
+
+  /// No description provided for @favoriteAddedToList.
+  ///
+  /// In it, this message translates to:
+  /// **'\'{name}\' aggiunto alla lista.'**
+  String favoriteAddedToList(Object name);
+
+  /// No description provided for @duplicateFavoriteWarning.
+  ///
+  /// In it, this message translates to:
+  /// **'Questo prodotto è già nei preferiti.'**
+  String get duplicateFavoriteWarning;
+
+  /// No description provided for @shoppingListsTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Liste della Spesa'**
+  String get shoppingListsTitle;
+
+  /// No description provided for @noShoppingLists.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna lista della spesa.\nPremi \'+\' per crearne una.'**
+  String get noShoppingLists;
+
+  /// No description provided for @completedCount.
+  ///
+  /// In it, this message translates to:
+  /// **'{checked} / {total} completati'**
+  String completedCount(Object checked, Object total);
+
+  /// No description provided for @deleteListConfirmation.
+  ///
+  /// In it, this message translates to:
+  /// **'Sei sicuro di voler eliminare la lista \'{name}\'?'**
+  String deleteListConfirmation(Object name);
+
+  /// No description provided for @newList.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuova Lista'**
+  String get newList;
+
+  /// No description provided for @createNewList.
+  ///
+  /// In it, this message translates to:
+  /// **'Crea Nuova Lista'**
+  String get createNewList;
+
+  /// No description provided for @renameList.
+  ///
+  /// In it, this message translates to:
+  /// **'Rinomina Lista'**
+  String get renameList;
+
+  /// No description provided for @listNameEmpty.
+  ///
+  /// In it, this message translates to:
+  /// **'Il nome non può essere vuoto.'**
+  String get listNameEmpty;
+
+  /// No description provided for @addOrUncheckItemToStart.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi o de-seleziona almeno un prodotto per iniziare.'**
+  String get addOrUncheckItemToStart;
+
+  /// No description provided for @addManually.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi manualmente'**
+  String get addManually;
+
+  /// No description provided for @editItem.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica Prodotto'**
+  String get editItem;
+
+  /// No description provided for @shoppingListsLoadError.
+  ///
+  /// In it, this message translates to:
+  /// **'Errore nel caricamento delle liste.'**
+  String get shoppingListsLoadError;
+
+  /// No description provided for @purchaseDate.
+  ///
+  /// In it, this message translates to:
+  /// **'Data acquisto'**
+  String get purchaseDate;
+
+  /// No description provided for @unsavedCartTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Uscire senza salvare?'**
+  String get unsavedCartTitle;
+
+  /// No description provided for @unsavedCartMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Hai prodotti nel carrello. Se esci ora, andranno persi.'**
+  String get unsavedCartMessage;
+
+  /// No description provided for @discard.
+  ///
+  /// In it, this message translates to:
+  /// **'Esci'**
+  String get discard;
+
+  /// No description provided for @exportReport.
+  ///
+  /// In it, this message translates to:
+  /// **'Esporta Report'**
+  String get exportReport;
+
+  /// No description provided for @exportMonthlyReport.
+  ///
+  /// In it, this message translates to:
+  /// **'Esporta Report Mensile'**
+  String get exportMonthlyReport;
+
+  /// No description provided for @exportAnnualReport.
+  ///
+  /// In it, this message translates to:
+  /// **'Esporta Report Annuale'**
+  String get exportAnnualReport;
+
+  /// No description provided for @exportFullReport.
+  ///
+  /// In it, this message translates to:
+  /// **'Report Completo'**
+  String get exportFullReport;
+
+  /// No description provided for @fullReportTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Report Spese Completo'**
+  String get fullReportTitle;
+
+  /// No description provided for @reportTitleWithPeriod.
+  ///
+  /// In it, this message translates to:
+  /// **'Report Spese - {period}'**
+  String reportTitleWithPeriod(Object period);
+
+  /// No description provided for @pdfExportError.
+  ///
+  /// In it, this message translates to:
+  /// **'Errore durante la creazione del PDF.'**
+  String get pdfExportError;
+
+  /// No description provided for @noPurchasesToExport.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun acquisto da esportare per il periodo selezionato.'**
+  String get noPurchasesToExport;
+
+  /// No description provided for @filterByDate.
+  ///
+  /// In it, this message translates to:
+  /// **'Filtra per data'**
+  String get filterByDate;
+
+  /// No description provided for @clearDateFilter.
+  ///
+  /// In it, this message translates to:
+  /// **'Rimuovi filtro data'**
+  String get clearDateFilter;
+
+  /// No description provided for @onlyGlutenFreeFilter.
+  ///
+  /// In it, this message translates to:
+  /// **'Solo Senza Glutine'**
+  String get onlyGlutenFreeFilter;
+
+  /// No description provided for @proPriceHistoryTeaser.
+  ///
+  /// In it, this message translates to:
+  /// **'Passa a Pro per vedere la cronologia prezzi!'**
+  String get proPriceHistoryTeaser;
+
+  /// No description provided for @discover.
+  ///
+  /// In it, this message translates to:
+  /// **'SCOPRI'**
+  String get discover;
+
+  /// No description provided for @glutenWarningDetected.
+  ///
+  /// In it, this message translates to:
+  /// **'Attenzione: questo prodotto potrebbe contenere glutine secondo Open Food Facts.'**
+  String get glutenWarningDetected;
+
+  /// No description provided for @addPhoto.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi foto'**
+  String get addPhoto;
+
+  /// No description provided for @camera.
+  ///
+  /// In it, this message translates to:
+  /// **'Fotocamera'**
+  String get camera;
+
+  /// No description provided for @gallery.
+  ///
+  /// In it, this message translates to:
+  /// **'Galleria'**
+  String get gallery;
+
+  /// No description provided for @removePhoto.
+  ///
+  /// In it, this message translates to:
+  /// **'Rimuovi foto'**
+  String get removePhoto;
+
+  /// No description provided for @scannerPermissionDenied.
+  ///
+  /// In it, this message translates to:
+  /// **'Permesso fotocamera negato o non disponibile.'**
+  String get scannerPermissionDenied;
+
+  /// No description provided for @toggleFlash.
+  ///
+  /// In it, this message translates to:
+  /// **'Torcia'**
+  String get toggleFlash;
+
+  /// No description provided for @switchCamera.
+  ///
+  /// In it, this message translates to:
+  /// **'Cambia fotocamera'**
+  String get switchCamera;
+
+  /// No description provided for @storeMatches.
+  ///
+  /// In it, this message translates to:
+  /// **'Negozi trovati'**
+  String get storeMatches;
+
+  /// No description provided for @purchaseNotFound.
+  ///
+  /// In it, this message translates to:
+  /// **'Acquisto non trovato o eliminato.'**
+  String get purchaseNotFound;
+
+  /// No description provided for @restoreNoPurchasesFound.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun acquisto precedente trovato da ripristinare.'**
+  String get restoreNoPurchasesFound;
+
+  /// No description provided for @purchaseFailed.
+  ///
+  /// In it, this message translates to:
+  /// **'Acquisto non riuscito. Riprova.'**
+  String get purchaseFailed;
+
+  /// No description provided for @purchaseSuccess.
+  ///
+  /// In it, this message translates to:
+  /// **'Abbonamento Glufri Pro attivato!'**
+  String get purchaseSuccess;
+
+  /// No description provided for @pdfPageOf.
+  ///
+  /// In it, this message translates to:
+  /// **'Pagina {page} di {total}'**
+  String pdfPageOf(Object page, Object total);
+
+  /// No description provided for @pdfSummaryTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Riepilogo Generale'**
+  String get pdfSummaryTitle;
+
+  /// No description provided for @pdfTotalSpent.
+  ///
+  /// In it, this message translates to:
+  /// **'Spesa Totale:'**
+  String get pdfTotalSpent;
+
+  /// No description provided for @pdfGlutenFreeSpent.
+  ///
+  /// In it, this message translates to:
+  /// **'Spesa Senza Glutine:'**
+  String get pdfGlutenFreeSpent;
+
+  /// No description provided for @pdfOtherSpent.
+  ///
+  /// In it, this message translates to:
+  /// **'Spesa Altro:'**
+  String get pdfOtherSpent;
+
+  /// No description provided for @pdfPurchaseTotal.
+  ///
+  /// In it, this message translates to:
+  /// **'Totale Acquisto: {amount}'**
+  String pdfPurchaseTotal(Object amount);
+
+  /// No description provided for @pdfColProduct.
+  ///
+  /// In it, this message translates to:
+  /// **'Prodotto'**
+  String get pdfColProduct;
+
+  /// No description provided for @pdfColQty.
+  ///
+  /// In it, this message translates to:
+  /// **'Q.tà'**
+  String get pdfColQty;
+
+  /// No description provided for @pdfColUnitPrice.
+  ///
+  /// In it, this message translates to:
+  /// **'P. Unitario'**
+  String get pdfColUnitPrice;
+
+  /// No description provided for @pdfColSubtotal.
+  ///
+  /// In it, this message translates to:
+  /// **'Subtotale'**
+  String get pdfColSubtotal;
+
+  /// No description provided for @offlineAuthRequired.
+  ///
+  /// In it, this message translates to:
+  /// **'Questa operazione richiede una connessione Internet.'**
+  String get offlineAuthRequired;
+
+  /// No description provided for @offlineFeatureUnavailable.
+  ///
+  /// In it, this message translates to:
+  /// **'Funzionalità non disponibile offline.'**
+  String get offlineFeatureUnavailable;
+
+  /// No description provided for @productDetails.
+  ///
+  /// In it, this message translates to:
+  /// **'Dettagli prodotto'**
+  String get productDetails;
+
+  /// No description provided for @helpAndSupport.
+  ///
+  /// In it, this message translates to:
+  /// **'Aiuto e Supporto'**
+  String get helpAndSupport;
+
+  /// No description provided for @noResultsFound.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun risultato trovato.'**
+  String get noResultsFound;
 }
 
 class _AppLocalizationsDelegate

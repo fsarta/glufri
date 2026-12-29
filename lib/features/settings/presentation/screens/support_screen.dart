@@ -17,7 +17,7 @@ class SupportScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text("Aiuto & Supporto"), // TODO: Localize
+        title: Text(l10n.helpAndSupport),
       ),
       body: Column(
         children: [
