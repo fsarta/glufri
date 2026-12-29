@@ -108,5 +108,56 @@ void main() {
       expect(purchase.totalGlutenFree, 0);
       expect(purchase.totalRegular, 0);
     });
+
+    test('smartTitle does not mutate original items order', () {
+      final first = PurchaseItemModel(
+        id: '1',
+        name: 'Acqua',
+        quantity: 1,
+        unitPrice: 1.0,
+      );
+      final second = PurchaseItemModel(
+        id: '2',
+        name: 'Pasta SG',
+        quantity: 2,
+        unitPrice: 4.0,
+      );
+      final purchase = PurchaseModel(
+        id: 'p-immut',
+        date: DateTime(2026, 2, 10),
+        store: 'Coop',
+        total: 9.0,
+        items: [first, second],
+      );
+
+      final title = purchase.smartTitle;
+      expect(title, 'Coop: Pasta SG, Acqua');
+      expect(purchase.items[0].id, '1');
+      expect(purchase.items[1].id, '2');
+    });
+
+    test('fromJson handles integer numeric values and missing defaults', () {
+      final json = {
+        'id': 'j1',
+        'date': '2026-03-01T10:00:00.000Z',
+        'store': 'Lidl',
+        'total': 10,
+        'items': [
+          {
+            'id': 'i1',
+            'name': 'Pane SG',
+            'unitPrice': 5,
+            'quantity': 2,
+          },
+        ],
+      };
+
+      final parsed = PurchaseModel.fromJson(json);
+      expect(parsed.total, 10.0);
+      expect(parsed.currency, 'EUR');
+      expect(parsed.items.first.unitPrice, 5.0);
+      expect(parsed.items.first.quantity, 2.0);
+      expect(parsed.items.first.isGlutenFree, isFalse);
+    });
   });
 }

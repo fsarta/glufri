@@ -26,52 +26,42 @@ class PurchaseModel extends HiveObject {
   String currency;
 
   String get smartTitle {
-    // Regola 1: Non ci sono note utente (per ora, ma potremmo aggiungerle in futuro).
-    // Partiamo dalla Regola 2.
-
-    // Fallback: se la lista di item è vuota, restituisce un titolo generico
     if (items.isEmpty) {
       final formattedDate = DateFormat('dd/MM/yyyy HH:mm').format(date);
       return store ?? 'Acquisto del $formattedDate';
     }
 
-    // Trova il prodotto più costoso per subtotal
-    items.sort((a, b) => b.subtotal.compareTo(a.subtotal));
-    final topProduct = items.first;
+    // Copia la lista prima di ordinare per non mutare lo stato interno.
+    final sortedItems = List<PurchaseItemModel>.from(items)
+      ..sort((a, b) => b.subtotal.compareTo(a.subtotal));
+    final topProduct = sortedItems.first;
 
-    // Fallback se il negozio è null ma ci sono items
     final String baseTitle =
         store ?? 'Spesa del ${DateFormat('dd MMM').format(date)}';
 
-    // Regola 2.1: 1 solo prodotto
-    if (items.length == 1) {
+    if (sortedItems.length == 1) {
       return '$baseTitle: ${topProduct.name}';
     }
 
-    // Regola 2.2: 2-3 prodotti
-    if (items.length <= 3) {
-      // Concatena i primi nomi dei prodotti
-      final productNames = items.map((item) => item.name).join(', ');
+    if (sortedItems.length <= 3) {
+      final productNames = sortedItems.map((item) => item.name).join(', ');
       return '$baseTitle: $productNames';
     }
 
-    // Regola 2.3: Più di 3 prodotti
-    final remainingCount = items.length - 1;
+    final remainingCount = sortedItems.length - 1;
     return '$baseTitle: ${topProduct.name} e altri $remainingCount prodotti';
   }
 
-  // Calcola il totale di soli prodotti contrassegnati come Senza Glutine.
   double get totalGlutenFree {
     return items
         .where((item) => item.isGlutenFree)
-        .fold(0.0, (sum, item) => sum + item.subtotal);
+        .fold(0.0, (total, item) => total + item.subtotal);
   }
 
-  // Calcola il totale dei prodotti non contrassegnati come Senza Glutine.
   double get totalRegular {
     return items
         .where((item) => !item.isGlutenFree)
-        .fold(0.0, (sum, item) => sum + item.subtotal);
+        .fold(0.0, (total, item) => total + item.subtotal);
   }
 
   PurchaseModel({
@@ -86,27 +76,32 @@ class PurchaseModel extends HiveObject {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
-      'date': Timestamp.fromDate(
-        date,
-      ), // <-- Converte DateTime in Timestamp di Firestore
+      'date': Timestamp.fromDate(date),
       'store': store,
       'total': total,
-      'items': items.map((item) => item.toJson()).toList(), // Converte la lista
+      'items': items.map((item) => item.toJson()).toList(),
       'currency': currency,
     };
   }
 
   factory PurchaseModel.fromJson(Map<String, dynamic> json) {
+    final rawDate = json['date'];
+    final DateTime parsedDate = rawDate is Timestamp
+        ? rawDate.toDate()
+        : DateTime.parse(rawDate.toString());
+
     return PurchaseModel(
-      id: json['id'],
-      date: (json['date'] as Timestamp)
-          .toDate(), // <-- Converte Timestamp in DateTime
-      store: json['store'],
-      total: json['total'],
-      items: (json['items'] as List)
-          .map((itemJson) => PurchaseItemModel.fromJson(itemJson))
-          .toList(), // Converte la lista
-      currency: json['currency'],
+      id: json['id'] as String,
+      date: parsedDate,
+      store: json['store'] as String?,
+      total: (json['total'] as num?)?.toDouble() ?? 0.0,
+      items: (json['items'] as List? ?? const [])
+          .map(
+            (itemJson) =>
+                PurchaseItemModel.fromJson(itemJson as Map<String, dynamic>),
+          )
+          .toList(),
+      currency: (json['currency'] as String?) ?? 'EUR',
     );
   }
 }

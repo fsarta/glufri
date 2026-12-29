@@ -52,4 +52,19 @@ void main() {
       },
     );
   });
+
+  group('AuthRepository - signInWithGoogle', () {
+    test('returns null when GoogleSignInException code is canceled', () async {
+      when(() => mockGoogleSignIn.authenticate()).thenThrow(
+        const GoogleSignInException(code: GoogleSignInExceptionCode.canceled),
+      );
+      when(
+        () => mockGoogleSignIn.attemptLightweightAuthentication(),
+      ).thenAnswer((_) async => null);
+
+      final result = await authRepository.signInWithGoogle();
+
+      expect(result, isNull);
+    });
+  });
 }

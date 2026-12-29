@@ -37,10 +37,12 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       await ref
           .read(authRepositoryProvider)
           .sendPasswordResetEmail(_emailController.text.trim());
-      setState(() {
-        _successMessage = AppLocalizations.of(context)!.resetEmailSuccess;
-        _emailController.clear(); // Pulisce il campo dopo l'invio
-      });
+      if (mounted) {
+        setState(() {
+          _successMessage = AppLocalizations.of(context)!.resetEmailSuccess;
+          _emailController.clear();
+        });
+      }
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -89,7 +91,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  l10n.forgotPasswordSubtitle,
+                  l10n.forgotPasswordSubtitle, // Usa la nuova chiave!
                   textAlign: TextAlign.center,
                   style: theme.textTheme.titleMedium,
                 ),

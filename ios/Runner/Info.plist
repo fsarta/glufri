@@ -51,5 +51,19 @@
 		<true/>
 		<key>UIStatusBarHidden</key>
 		<false/>
+		<!-- TODO: Sostituire con l'AdMob iOS App ID di produzione prima del rilascio -->
+		<key>GADApplicationIdentifier</key>
+		<string>ca-app-pub-3940256099942544~1458002511</string>
+		<key>CFBundleURLTypes</key>
+		<array>
+			<dict>
+				<key>CFBundleTypeRole</key>
+				<string>Editor</string>
+				<key>CFBundleURLSchemes</key>
+				<array>
+					<string>com.googleusercontent.apps.640788715599-scm6sjftt5arifjfk3gmjsoc0u3vnoo6</string>
+				</array>
+			</dict>
+		</array>
 	</dict>
 </plist>

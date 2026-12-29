@@ -1,25 +1,62 @@
 // lib/features/purchase/domain/services/pdf_export_service.dart
 
-import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:glufri/features/purchase/data/models/purchase_model.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
+
+/// Etichette localizzate per la generazione del PDF.
+class PdfExportLabels {
+  final String summaryTitle;
+  final String totalSpent;
+  final String glutenFreeSpent;
+  final String otherSpent;
+  final String genericPurchase;
+  final String colProduct;
+  final String colQty;
+  final String colUnitPrice;
+  final String colSubtotal;
+  final String Function(int page, int total) pageOf;
+  final String Function(String amount) purchaseTotal;
+
+  const PdfExportLabels({
+    this.summaryTitle = 'Riepilogo Generale',
+    this.totalSpent = 'Spesa Totale:',
+    this.glutenFreeSpent = 'Spesa Senza Glutine:',
+    this.otherSpent = 'Spesa Altro:',
+    this.genericPurchase = 'Acquisto generico',
+    this.colProduct = 'Prodotto',
+    this.colQty = 'Q.tà',
+    this.colUnitPrice = 'P. Unitario',
+    this.colSubtotal = 'Subtotale',
+    this.pageOf = _defaultPageOf,
+    this.purchaseTotal = _defaultPurchaseTotal,
+  });
+
+  static String _defaultPageOf(int page, int total) =>
+      'Pagina $page di $total';
+
+  static String _defaultPurchaseTotal(String amount) =>
+      'Totale Acquisto: $amount';
+}
 
 class PdfExportService {
   Future<Uint8List> generatePurchaseReport({
     required String title,
     required List<PurchaseModel> purchases,
+    PdfExportLabels labels = const PdfExportLabels(),
   }) async {
     final pdf = pw.Document();
 
-    // Carica un font che supporti i caratteri speciali come '€'
-    final font = await PdfGoogleFonts.robotoRegular();
-    final boldFont = await PdfGoogleFonts.robotoBold();
+    // Carica i font locali dagli asset per funzionare 100% offline.
+    final regularData = await rootBundle.load(
+      'assets/fonts/Roboto-Regular.ttf',
+    );
+    final boldData = await rootBundle.load('assets/fonts/Roboto-Bold.ttf');
+    final font = pw.Font.ttf(regularData);
+    final boldFont = pw.Font.ttf(boldData);
 
-    // Calcola i totali aggregati
     final double totalOverall = purchases.fold(0, (sum, p) => sum + p.total);
     final double totalGlutenFree = purchases.fold(
       0,
@@ -34,7 +71,7 @@ class PdfExportService {
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         header: (context) => _buildHeader(title, boldFont),
-        footer: (context) => _buildFooter(context), // <-- Passa il context qui
+        footer: (context) => _buildFooter(context, font, labels),
         build: (context) => [
           _buildSummary(
             totalOverall: totalOverall,
@@ -42,11 +79,14 @@ class PdfExportService {
             totalOther: totalOther,
             boldFont: boldFont,
             font: font,
+            labels: labels,
           ),
           pw.Divider(height: 30),
-          // Aggiungi un capitolo per ogni acquisto
-          ...purchases.map(
-            (purchase) => _buildPurchaseDetails(purchase, boldFont, font),
+          // Espande ogni acquisto in widget piatti così le tabelle lunghe
+          // possono scorrere su più pagine senza TooManyPagesException.
+          ...purchases.expand(
+            (purchase) =>
+                _buildPurchaseDetails(purchase, boldFont, font, labels),
           ),
         ],
       ),
@@ -54,8 +94,6 @@ class PdfExportService {
 
     return pdf.save();
   }
-
-  // --- Widget Helper per la costruzione del PDF ---
 
   pw.Widget _buildHeader(String title, pw.Font boldFont) {
     return pw.Container(
@@ -65,17 +103,16 @@ class PdfExportService {
     );
   }
 
-  pw.Widget _buildFooter(pw.Context context) {
-    // <-- 1. Accetta il pw.Context
+  pw.Widget _buildFooter(
+    pw.Context context,
+    pw.Font font,
+    PdfExportLabels labels,
+  ) {
     return pw.Container(
       alignment: pw.Alignment.centerRight,
       child: pw.Text(
-        // 2. Accedi a 'pageNumber' tramite il context
-        'Pagina ${context.pageNumber} di ${context.pagesCount}',
-        style: pw.TextStyle(
-          font: pw.Font.helvetica(),
-          fontStyle: pw.FontStyle.italic,
-        ), // Ho usato un font di fallback
+        labels.pageOf(context.pageNumber, context.pagesCount),
+        style: pw.TextStyle(font: font, fontSize: 10),
       ),
     );
   }
@@ -86,17 +123,18 @@ class PdfExportService {
     required double totalOther,
     required pw.Font boldFont,
     required pw.Font font,
+    required PdfExportLabels labels,
   }) {
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
         pw.Text(
-          'Riepilogo Generale',
+          labels.summaryTitle,
           style: pw.TextStyle(font: boldFont, fontSize: 16),
         ),
         pw.SizedBox(height: 10),
         _summaryRow(
-          'Spesa Totale:',
+          labels.totalSpent,
           '${totalOverall.toStringAsFixed(2)} €',
           boldFont,
           font,
@@ -104,14 +142,14 @@ class PdfExportService {
         ),
         pw.SizedBox(height: 5),
         _summaryRow(
-          'Spesa Senza Glutine:',
+          labels.glutenFreeSpent,
           '${totalGlutenFree.toStringAsFixed(2)} €',
           boldFont,
           font,
         ),
         pw.SizedBox(height: 5),
         _summaryRow(
-          'Spesa Altro:',
+          labels.otherSpent,
           '${totalOther.toStringAsFixed(2)} €',
           boldFont,
           font,
@@ -137,43 +175,47 @@ class PdfExportService {
     );
   }
 
-  pw.Widget _buildPurchaseDetails(
+  List<pw.Widget> _buildPurchaseDetails(
     PurchaseModel purchase,
     pw.Font boldFont,
     pw.Font font,
+    PdfExportLabels labels,
   ) {
-    return pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.start,
-      children: [
-        pw.Text(
-          '${DateFormat.yMMMd().format(purchase.date)} - ${purchase.store ?? 'Acquisto generico'}',
-          style: pw.TextStyle(font: boldFont, fontSize: 14),
+    return [
+      pw.Text(
+        '${DateFormat.yMMMd().format(purchase.date)} - ${purchase.store ?? labels.genericPurchase}',
+        style: pw.TextStyle(font: boldFont, fontSize: 14),
+      ),
+      pw.SizedBox(height: 8),
+      pw.TableHelper.fromTextArray(
+        headers: [
+          labels.colProduct,
+          labels.colQty,
+          labels.colUnitPrice,
+          labels.colSubtotal,
+        ],
+        cellStyle: pw.TextStyle(font: font, fontSize: 10),
+        headerStyle: pw.TextStyle(font: boldFont, fontSize: 10),
+        data: purchase.items
+            .map(
+              (item) => [
+                '${item.name} ${item.isGlutenFree ? "(SG)" : ""}',
+                item.quantity.toString(),
+                '${item.unitPrice.toStringAsFixed(2)} €',
+                '${item.subtotal.toStringAsFixed(2)} €',
+              ],
+            )
+            .toList(),
+      ),
+      pw.SizedBox(height: 4),
+      pw.Align(
+        alignment: pw.Alignment.centerRight,
+        child: pw.Text(
+          labels.purchaseTotal('${purchase.total.toStringAsFixed(2)} €'),
+          style: pw.TextStyle(font: boldFont, fontSize: 12),
         ),
-        pw.SizedBox(height: 8),
-        pw.Table.fromTextArray(
-          headers: ['Prodotto', 'Q.tà', 'P. Unitario', 'Subtotale'],
-          cellStyle: pw.TextStyle(font: font, fontSize: 10),
-          headerStyle: pw.TextStyle(font: boldFont, fontSize: 10),
-          data: purchase.items
-              .map(
-                (item) => [
-                  '${item.name} ${item.isGlutenFree ? "(SG)" : ""}',
-                  item.quantity.toString(),
-                  '${item.unitPrice.toStringAsFixed(2)} €',
-                  '${item.subtotal.toStringAsFixed(2)} €',
-                ],
-              )
-              .toList(),
-        ),
-        pw.Align(
-          alignment: pw.Alignment.centerRight,
-          child: pw.Text(
-            'Totale Acquisto: ${purchase.total.toStringAsFixed(2)} €',
-            style: pw.TextStyle(font: boldFont, fontSize: 12),
-          ),
-        ),
-        pw.SizedBox(height: 20),
-      ],
-    );
+      ),
+      pw.SizedBox(height: 20),
+    ];
   }
 }

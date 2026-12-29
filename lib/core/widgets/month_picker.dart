@@ -8,8 +8,8 @@ Future<int?> showMonthPicker({
   required int initialYear,
 }) async {
   final now = DateTime.now();
+  final l10n = AppLocalizations.of(context)!;
   final List<String> months = [];
-  // Usa l'app localizations per i nomi dei mesi
   final locale = Localizations.localeOf(context).toString();
 
   for (int i = 1; i <= 12; i++) {
@@ -21,9 +21,8 @@ Future<int?> showMonthPicker({
   return await showDialog<int>(
     context: context,
     builder: (BuildContext context) {
-      final l10n = AppLocalizations.of(context)!;
       return SimpleDialog(
-        title: Text(l10n.selectMonthOfYear(initialYear.toString())),
+        title: Text(l10n.selectMonthOfYear(initialYear)),
         children: months.map((monthName) {
           final monthNumber = months.indexOf(monthName) + 1;
           return SimpleDialogOption(

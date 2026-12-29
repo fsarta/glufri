@@ -5,7 +5,7 @@ import 'package:shimmer/shimmer.dart';
 
 /// Un widget che mostra una lista di scheletri con un effetto shimmer.
 class ShimmerList extends StatelessWidget {
-  /// Il widget 'scheletro' da mostrare ripetutamente.
+  /// Il widget "scheletro" da mostrare ripetutamente.
   final Widget skeletonCard;
 
   /// Quanti scheletri mostrare.
@@ -15,9 +15,10 @@ class ShimmerList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Shimmer.fromColors(
-      baseColor: Colors.grey.shade300,
-      highlightColor: Colors.grey.shade100,
+      baseColor: isDark ? Colors.grey.shade700 : Colors.grey.shade300,
+      highlightColor: isDark ? Colors.grey.shade600 : Colors.grey.shade100,
       child: ListView.builder(
         itemCount: length,
         itemBuilder: (context, index) => skeletonCard,

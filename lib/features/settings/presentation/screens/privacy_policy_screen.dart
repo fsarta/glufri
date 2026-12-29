@@ -10,7 +10,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: const Text('Informativa Privacy')),
+      appBar: AppBar(title: Text(l10n.privacyPolicyTitle)),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Text(l10n.privacyPolicyBody),

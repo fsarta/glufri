@@ -19,7 +19,6 @@ class AuthRepository {
   /// Login con Google — restituisce [User] se successo, `null` se l'utente annulla.
   Future<User?> signInWithGoogle() async {
     try {
-      // WEB: usa il popup Firebase (se usi web)
       if (kIsWeb) {
         final GoogleAuthProvider webProvider = GoogleAuthProvider();
         final UserCredential userCredential = await _firebaseAuth
@@ -27,47 +26,33 @@ class AuthRepository {
         return userCredential.user;
       }
 
-      // MOBILE (Android / iOS)
       debugPrint('[GoogleSignIn] start authenticate()');
       GoogleSignInAccount? googleUser;
 
       try {
-        // Chiamata principale: interactive authenticate()
         googleUser = await _googleSignIn.authenticate();
         debugPrint('[GoogleSignIn] authenticate() completed: $googleUser');
       } on GoogleSignInException catch (gse) {
         debugPrint('[GoogleSignIn] GoogleSignInException: ${gse.code}');
-        // Gestiamo il caso di cancellazione (utente o sistema ha annullato)
-        if (gse.code == 'canceled') {
+        if (gse.code == GoogleSignInExceptionCode.canceled) {
           debugPrint(
             '[GoogleSignIn] authenticate() was cancelled by user/system.',
           );
-          // Proviamo un fallback leggero (non sempre apre UI completa).
           try {
-            debugPrint(
-              '[GoogleSignIn] attempting attemptLightweightAuthentication() fallback...',
-            );
             final fallbackAccount = await _googleSignIn
                 .attemptLightweightAuthentication();
-            debugPrint(
-              '[GoogleSignIn] attemptLightweightAuthentication() returned: $fallbackAccount',
-            );
             googleUser = fallbackAccount;
-            // se fallbackAccount è null, verrà gestito più sotto come annullamento
           } on Exception catch (fallbackErr, fallbackSt) {
             debugPrint(
               '[GoogleSignIn] fallback attemptLightweightAuthentication error: $fallbackErr\n$fallbackSt',
             );
-            // Non rilanciamo: consideriamo il login annullato
             return null;
           }
         } else {
-          // altri codici di errore: rilanciamo per gestione superiore
           rethrow;
         }
       }
 
-      // Se ancora null, consideriamo l'utente ha annullato / nessun account selezionato
       if (googleUser == null) {
         debugPrint(
           '[GoogleSignIn] No account returned (user cancelled or no account).',
@@ -75,15 +60,7 @@ class AuthRepository {
         return null;
       }
 
-      debugPrint(
-        '[GoogleSignIn] got account: ${googleUser.email} (${googleUser.id})',
-      );
-
-      final GoogleSignInAuthentication googleAuth =
-          await googleUser.authentication;
-      debugPrint(
-        '[GoogleSignIn] got authentication, idToken: ${googleAuth.idToken != null}',
-      );
+      final GoogleSignInAuthentication googleAuth = googleUser.authentication;
 
       if (googleAuth.idToken == null) {
         debugPrint('[GoogleSignIn] idToken is null -> abort sign in');
@@ -92,15 +69,11 @@ class AuthRepository {
 
       final AuthCredential credential = GoogleAuthProvider.credential(
         idToken: googleAuth.idToken,
-        // accessToken non sempre disponibile nelle API v7
       );
 
       final UserCredential userCredential = await _firebaseAuth
           .signInWithCredential(credential);
 
-      debugPrint(
-        '[GoogleSignIn] firebase signInWithCredential success: ${userCredential.user?.uid}',
-      );
       return userCredential.user;
     } on FirebaseAuthException catch (e) {
       debugPrint(
@@ -159,7 +132,6 @@ class AuthRepository {
       try {
         await _googleSignIn.signOut();
       } catch (e) {
-        // Non blocchiamo l'operazione principale se fallisce il signOut di GoogleSignIn
         debugPrint("Warning: signOut() su GoogleSignIn ha fallito: $e");
       }
       await _firebaseAuth.signOut();
@@ -168,16 +140,23 @@ class AuthRepository {
       rethrow;
     }
   }
-}
 
-// -------------------- Riverpod Providers (se li vuoi qui) --------------------
+  /// Elimina l'account Firebase corrente ed effettua il logout.
+  Future<void> deleteAccount() async {
+    final user = _firebaseAuth.currentUser;
+    if (user == null) {
+      throw Exception('No authenticated user to delete.');
+    }
+    await user.delete();
+    await signOut();
+  }
+}
 
 final firebaseAuthProvider = Provider<FirebaseAuth>(
   (ref) => FirebaseAuth.instance,
 );
 
 final googleSignInProvider = Provider<GoogleSignIn>((ref) {
-  // L'istanza dovrebbe essere inizializzata in main() con clientId/serverClientId.
   return GoogleSignIn.instance;
 });
 

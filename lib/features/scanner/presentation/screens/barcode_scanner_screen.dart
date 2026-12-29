@@ -18,40 +18,80 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scanWindow = Rect.fromCenter(
-      center: MediaQuery.of(context).size.center(Offset.zero),
-      width: 250,
-      height: 150,
-    );
-
     final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.scanBarcodeTitle)),
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          MobileScanner(
-            controller: _controller,
-            scanWindow: scanWindow,
-            onDetect: (capture) {
-              if (_isProcessing) return;
-
-              final List<Barcode> barcodes = capture.barcodes;
-              if (barcodes.isNotEmpty) {
-                final String? code = barcodes.first.rawValue;
-                if (code != null) {
-                  setState(() {
-                    _isProcessing = true;
-                  });
-                  Navigator.pop(context, code);
-                }
-              }
-            },
+      appBar: AppBar(
+        title: Text(l10n.scanBarcodeTitle),
+        actions: [
+          IconButton(
+            tooltip: l10n.toggleFlash,
+            icon: const Icon(Icons.flash_on),
+            onPressed: () => _controller.toggleTorch(),
           ),
-          // Overlay per guidare l'utente
-          CustomPaint(painter: ScannerOverlayPainter(scanWindow)),
+          IconButton(
+            tooltip: l10n.switchCamera,
+            icon: const Icon(Icons.cameraswitch),
+            onPressed: () => _controller.switchCamera(),
+          ),
         ],
+      ),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final scanWindow = Rect.fromCenter(
+            center: Offset(
+              constraints.maxWidth / 2,
+              constraints.maxHeight / 2,
+            ),
+            width: (constraints.maxWidth * 0.72).clamp(180.0, 280.0),
+            height: 160,
+          );
+
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              MobileScanner(
+                controller: _controller,
+                scanWindow: scanWindow,
+                errorBuilder: (context, error) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24.0),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.no_photography_outlined, size: 56),
+                          const SizedBox(height: 16),
+                          Text(
+                            l10n.scannerPermissionDenied,
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+                onDetect: (capture) {
+                  if (_isProcessing) return;
+
+                  final List<Barcode> barcodes = capture.barcodes;
+                  if (barcodes.isNotEmpty) {
+                    final String? code = barcodes.first.rawValue;
+                    if (code != null && code.isNotEmpty) {
+                      setState(() {
+                        _isProcessing = true;
+                      });
+                      Navigator.pop(context, code);
+                    }
+                  }
+                },
+              ),
+              IgnorePointer(
+                child: CustomPaint(painter: ScannerOverlayPainter(scanWindow)),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -63,7 +103,6 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
   }
 }
 
-// Painter per disegnare l'overlay
 class ScannerOverlayPainter extends CustomPainter {
   final Rect scanWindow;
 
@@ -71,13 +110,16 @@ class ScannerOverlayPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final backgroundPath = Path()..addRect(Rect.largest);
-    final cutoutPath = Path()..addRect(scanWindow);
+    final backgroundPath = Path()
+      ..addRect(Rect.fromLTWH(0, 0, size.width, size.height));
+    final cutoutPath = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(scanWindow, const Radius.circular(12)),
+      );
 
     final backgroundPaint = Paint()
-      ..color = Colors.black.withOpacity(0.5)
-      ..style = PaintingStyle.fill
-      ..blendMode = BlendMode.dstOut;
+      ..color = Colors.black.withValues(alpha: 0.55)
+      ..style = PaintingStyle.fill;
 
     final backgroundWithCutout = Path.combine(
       PathOperation.difference,
@@ -90,9 +132,13 @@ class ScannerOverlayPainter extends CustomPainter {
       ..color = Colors.white
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3;
-    canvas.drawRect(scanWindow, borderPaint);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(scanWindow, const Radius.circular(12)),
+      borderPaint,
+    );
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant ScannerOverlayPainter oldDelegate) =>
+      oldDelegate.scanWindow != scanWindow;
 }

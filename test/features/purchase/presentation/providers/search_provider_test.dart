@@ -2,20 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glufri/features/purchase/data/models/purchase_item_model.dart';
 import 'package:glufri/features/purchase/data/models/purchase_model.dart';
-import 'package:glufri/features/purchase/domain/repositories/purchase_repository.dart';
 import 'package:glufri/features/purchase/presentation/providers/purchase_filter_provider.dart';
 import 'package:glufri/features/purchase/presentation/providers/purchase_providers.dart';
-import 'package:mockito/mockito.dart';
-
-// Mock del PurchaseRepository per fornire dati finti
-class MockPurchaseRepository extends Mock implements PurchaseRepository {}
 
 void main() {
-  group('searchedProductsSummaryProvider', () {
-    // Dati di test
+  group('Search providers', () {
     final purchase1 = PurchaseModel(
       id: 'p1',
       date: DateTime.now(),
+      store: 'Esselunga',
       total: 10,
       items: [
         PurchaseItemModel(
@@ -23,13 +18,14 @@ void main() {
           name: 'Biscotti al cioccolato',
           unitPrice: 2.5,
           quantity: 2,
-          barcode: "111",
-        ), // 5.0
+          barcode: '111',
+        ),
       ],
     );
     final purchase2 = PurchaseModel(
       id: 'p2',
       date: DateTime.now(),
+      store: 'Coop',
       total: 12,
       items: [
         PurchaseItemModel(
@@ -37,36 +33,35 @@ void main() {
           name: 'Pasta SG',
           unitPrice: 3.0,
           quantity: 1,
+          isGlutenFree: true,
         ),
         PurchaseItemModel(
           id: 'i3',
           name: 'Biscotti semplici',
           unitPrice: 2.0,
           quantity: 1,
-          barcode: "222",
-        ), // 2.0
+          barcode: '222',
+        ),
       ],
     );
     final purchase3 = PurchaseModel(
       id: 'p3',
       date: DateTime.now(),
+      store: 'Esselunga Centro',
       total: 7,
       items: [
         PurchaseItemModel(
           id: 'i4',
-          name: 'Biscotti al cioccolato',
+          name: 'biscotti al cioccolato',
           unitPrice: 2.5,
           quantity: 1,
-        ), // 2.5
+        ),
       ],
     );
 
     final allPurchases = [purchase1, purchase2, purchase3];
 
-    // --- TEST 1 AGGIORNATO ---
-    test('should return correct summary for a product name search', () async {
-      // <-- AGGIUNGI async
-      // 1. ARRANGE
+    test('groups matching product names case-insensitively', () async {
       final container = ProviderContainer(
         overrides: [
           purchaseListProvider.overrideWith(
@@ -79,20 +74,14 @@ void main() {
           }),
         ],
       );
+      addTearDown(container.dispose);
 
-      // --- NUOVA PARTE CHIAVE ---
-      // 1.5. Attendiamo che la dipendenza sia pronta.
-      // Leggiamo il `.future` del provider che fornisce i dati.
-      // Questo assicura che quando leggeremo l'altro provider, questo avrà i dati disponibili.
       await container.read(purchaseListProvider.future);
-
-      // 2. ACT: Ora che le dipendenze sono caricate, leggiamo il nostro provider.
       final result = container.read(searchedProductsSummaryProvider);
 
-      // 3. ASSERT (invariato)
       expect(result.length, 2);
       final chocoSummary = result.firstWhere(
-        (s) => s.productName == 'Biscotti al cioccolato',
+        (s) => s.productName.toLowerCase() == 'biscotti al cioccolato',
       );
       expect(chocoSummary.purchaseCount, 2);
       expect(chocoSummary.totalSpent, 7.5);
@@ -105,10 +94,7 @@ void main() {
       expect(simpleSummary.totalSpent, 2.0);
     });
 
-    // --- TEST 2 AGGIORNATO ---
-    test('should return correct summary for a barcode search', () async {
-      // <-- AGGIUNGI async
-      // 1. ARRANGE
+    test('returns correct summary for a barcode search', () async {
       final container = ProviderContainer(
         overrides: [
           purchaseListProvider.overrideWith(
@@ -121,20 +107,36 @@ void main() {
           }),
         ],
       );
+      addTearDown(container.dispose);
 
-      // 1.5. ATTENDIAMO
       await container.read(purchaseListProvider.future);
-
-      // 2. ACT
       final result = container.read(searchedProductsSummaryProvider);
 
-      // 3. ASSERT (invariato)
       expect(result.length, 1);
       expect(result.first.productName, 'Biscotti al cioccolato');
-      expect(
-        result.first.purchaseCount,
-        1,
-      ); // Corretto, era 2 prima per errore di copia
+      expect(result.first.purchaseCount, 1);
+    });
+
+    test('finds purchases matching store name', () async {
+      final container = ProviderContainer(
+        overrides: [
+          purchaseListProvider.overrideWith(
+            (ref) => Future.value(allPurchases),
+          ),
+          purchaseFilterProvider.overrideWith((ref) {
+            final notifier = PurchaseFilterNotifier();
+            notifier.setSearchQuery('esselunga');
+            return notifier;
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await container.read(purchaseListProvider.future);
+      final storeResults = container.read(searchedStorePurchasesProvider);
+
+      expect(storeResults.length, 2);
+      expect(storeResults.map((p) => p.id), containsAll(['p1', 'p3']));
     });
   });
 }

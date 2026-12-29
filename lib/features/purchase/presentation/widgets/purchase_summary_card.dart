@@ -13,10 +13,12 @@ class PurchaseSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final mutedColor = theme.textTheme.bodySmall?.color;
 
     return Container(
       padding: const EdgeInsets.all(20),
-      color: Theme.of(context).colorScheme.surface,
+      color: theme.colorScheme.surface,
       width: 400, // Larghezza fissa per un buon aspect ratio
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -48,16 +50,11 @@ class PurchaseSummaryCard extends StatelessWidget {
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           Text(
-            DateFormat.yMMMMEEEEd().format(
-              purchase.date,
-            ), // ATTENZIONE era 'it_IT'
-            style: TextStyle(color: Colors.grey.shade600),
+            DateFormat.yMMMMEEEEd(l10n.localeName).format(purchase.date),
+            style: TextStyle(color: mutedColor),
           ),
           const SizedBox(height: 16),
-          Text(
-            l10n.mainProducts,
-            style: TextStyle(color: Colors.grey.shade700),
-          ),
+          Text(l10n.mainProducts, style: TextStyle(color: mutedColor)),
           ...purchase.items
               .take(3)
               .map(
@@ -75,7 +72,7 @@ class PurchaseSummaryCard extends StatelessWidget {
               l10n.trackedWith,
               style: TextStyle(
                 fontStyle: FontStyle.italic,
-                color: Colors.grey.shade500,
+                color: mutedColor,
               ),
             ),
           ),

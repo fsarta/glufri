@@ -14,14 +14,14 @@ class Skeleton extends StatelessWidget {
       height: height,
       width: width,
       decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.08),
+        color: Colors.black.withValues(alpha: 0.08),
         borderRadius: BorderRadius.all(Radius.circular(radius)),
       ),
     );
   }
 }
 
-/// La versione 'scheletro' della `PurchaseCard` usata nella cronologia.
+/// La versione "scheletro" della `PurchaseCard` usata nella cronologia.
 class PurchaseCardSkeleton extends StatelessWidget {
   const PurchaseCardSkeleton({super.key});
 
@@ -68,7 +68,7 @@ class PurchaseCardSkeleton extends StatelessWidget {
   }
 }
 
-/// La versione 'scheletro' di un ListTile semplice
+/// La versione "scheletro" di un ListTile semplice
 class ListTileSkeleton extends StatelessWidget {
   const ListTileSkeleton({super.key});
 

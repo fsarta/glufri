@@ -4,19 +4,18 @@ import 'package:glufri/features/purchase/data/models/purchase_item_model.dart';
 import 'package:glufri/features/purchase/data/models/purchase_model.dart';
 import 'package:glufri/features/purchase/presentation/providers/purchase_providers.dart';
 
-const _uuid = Uuid();
-
-// Lo stato del carrello
 class CartState {
   final String? originalPurchaseId;
   final List<PurchaseItemModel> items;
   final String? storeName;
+  final DateTime? date;
   final double total;
 
   CartState({
     this.originalPurchaseId,
     this.items = const [],
     this.storeName,
+    this.date,
     this.total = 0.0,
   });
 
@@ -24,6 +23,7 @@ class CartState {
     String? originalPurchaseId,
     List<PurchaseItemModel>? items,
     String? storeName,
+    DateTime? date,
   }) {
     final newItems = items ?? this.items;
     final newTotal = newItems.fold(0.0, (sum, item) => sum + item.subtotal);
@@ -32,12 +32,12 @@ class CartState {
       originalPurchaseId: originalPurchaseId ?? this.originalPurchaseId,
       items: newItems,
       storeName: storeName ?? this.storeName,
+      date: date ?? this.date,
       total: newTotal,
     );
   }
 }
 
-// Il Notifier che gestisce la logica del carrello
 class CartNotifier extends StateNotifier<CartState> {
   final Ref _ref;
   CartNotifier(this._ref) : super(CartState());
@@ -64,13 +64,16 @@ class CartNotifier extends StateNotifier<CartState> {
     state = state.copyWith(storeName: name);
   }
 
+  void setDate(DateTime newDate) {
+    state = state.copyWith(date: newDate);
+  }
+
   void loadPurchase(PurchaseModel purchase, {bool isDuplicate = false}) {
     state = CartState(
-      // Se è una duplicazione, l'ID originale è null, così verrà salvato come nuovo.
-      // Se è una modifica, conserviamo l'ID originale per sovrascrivere.
       originalPurchaseId: isDuplicate ? null : purchase.id,
-      items: List<PurchaseItemModel>.from(purchase.items), // Copia la lista!
+      items: List<PurchaseItemModel>.from(purchase.items),
       storeName: purchase.store,
+      date: isDuplicate ? DateTime.now() : purchase.date,
       total: purchase.total,
     );
   }
@@ -78,16 +81,15 @@ class CartNotifier extends StateNotifier<CartState> {
   Future<void> savePurchase() async {
     if (state.items.isEmpty) return;
 
-    // Controlla se siamo in modalità modifica
     final isEditing = state.originalPurchaseId != null;
 
     final purchase = PurchaseModel(
       id: isEditing ? state.originalPurchaseId! : const Uuid().v4(),
-      date: DateTime.now(),
+      date: state.date ?? DateTime.now(),
       store: state.storeName,
       total: state.total,
       items: state.items,
-      currency: 'EUR', // o da impostazioni
+      currency: 'EUR',
     );
 
     final repository = _ref.read(purchaseRepositoryProvider);
@@ -98,10 +100,9 @@ class CartNotifier extends StateNotifier<CartState> {
       await repository.addPurchase(purchase);
     }
 
-    // Resetta il carrello dopo il salvataggio
     reset();
 
-    // Invalida il provider della lista per forzare l'aggiornamento
+    _ref.invalidate(allPurchasesProvider);
     _ref.invalidate(purchaseListProvider);
   }
 
@@ -110,7 +111,6 @@ class CartNotifier extends StateNotifier<CartState> {
   }
 }
 
-// Il Provider effettivo che la UI userà
 final cartProvider = StateNotifierProvider<CartNotifier, CartState>((ref) {
   return CartNotifier(ref);
 });

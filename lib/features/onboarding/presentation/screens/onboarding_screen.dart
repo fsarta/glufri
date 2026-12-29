@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:glufri/core/l10n/app_localizations.dart';
 import 'package:glufri/features/onboarding/presentation/providers/onboarding_provider.dart';
-import 'package:glufri/features/purchase/presentation/screens/purchase_history_screen.dart';
 import 'package:introduction_screen/introduction_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -42,7 +41,7 @@ class OnboardingScreen extends ConsumerWidget {
           image: const Center(child: Icon(Icons.receipt_long, size: 100)),
         ),
       ],
-      onDone: () => _onIntroEnd(context, ref), // Quando si preme 'Done'
+      onDone: () => _onIntroEnd(context, ref), // Quando si preme "Done"
       onSkip: () => _onIntroEnd(context, ref), // Permette di saltare
       showSkipButton: true,
       skip: Text(l10n.skip),

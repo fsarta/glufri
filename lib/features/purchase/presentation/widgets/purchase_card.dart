@@ -62,13 +62,13 @@ class PurchaseCard extends StatelessWidget {
                     Icon(
                       Icons.calendar_today_outlined,
                       size: 14,
-                      color: Colors.grey.shade600,
+                      color: theme.textTheme.bodySmall?.color,
                     ),
                     const SizedBox(width: 4),
                     Text(
                       DateFormat('dd/MM/yyyy HH:mm').format(purchase.date),
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: Colors.grey.shade600,
+                        color: theme.textTheme.bodySmall?.color,
                       ),
                     ),
                   ],
@@ -79,13 +79,13 @@ class PurchaseCard extends StatelessWidget {
                     Icon(
                       Icons.shopping_bag_outlined,
                       size: 14,
-                      color: Colors.grey.shade600,
+                      color: theme.textTheme.bodySmall?.color,
                     ),
                     const SizedBox(width: 4),
                     Text(
                       l10n.productsCount(purchase.items.length),
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: Colors.grey.shade600,
+                        color: theme.textTheme.bodySmall?.color,
                       ),
                     ),
                   ],
@@ -107,7 +107,7 @@ class PurchaseCard extends StatelessWidget {
                     label: l10n.other,
                     total: purchase.totalRegular,
                     icon: Icons.label_outline,
-                    color: Colors.grey.shade700,
+                    color: theme.textTheme.bodySmall?.color ?? Colors.grey,
                   ),
                 ],
               ),
@@ -140,7 +140,10 @@ class _SummaryChip extends StatelessWidget {
         const SizedBox(width: 4),
         Text(
           '$label: ',
-          style: TextStyle(color: Colors.grey.shade700, fontSize: 14),
+          style: TextStyle(
+            color: Theme.of(context).textTheme.bodySmall?.color,
+            fontSize: 14,
+          ),
         ),
         Text(
           '${total.toStringAsFixed(2)} €',

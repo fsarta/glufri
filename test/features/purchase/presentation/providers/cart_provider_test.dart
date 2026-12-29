@@ -1,5 +1,3 @@
-// test/features/purchase/presentation/providers/cart_provider_test.dart
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glufri/features/purchase/data/models/purchase_item_model.dart';
@@ -7,41 +5,14 @@ import 'package:glufri/features/purchase/data/models/purchase_model.dart';
 import 'package:glufri/features/purchase/domain/repositories/purchase_repository.dart';
 import 'package:glufri/features/purchase/presentation/providers/cart_provider.dart';
 import 'package:glufri/features/purchase/presentation/providers/purchase_providers.dart';
-import 'package:mockito/annotations.dart';
-import 'package:mockito/mockito.dart';
+import 'package:mocktail/mocktail.dart';
 
-// Questa annotazione dice a Mockito di creare un file con una classe 'MockPurchaseRepository'
-// che implementa 'PurchaseRepository'. 'Nice' mock significa che i metodi non stubbati
-// restituiranno valori di default (null, 0, ecc.) invece di lanciare un errore.
-@GenerateNiceMocks([MockSpec<PurchaseRepository>()])
-import 'cart_provider_test.mocks.dart'; // Questo file non esiste ancora, lo genereremo
+class MockPurchaseRepository extends Mock implements PurchaseRepository {}
 
 void main() {
-  // Dichiariamo le nostre variabili di test qui per poterle riutilizzare
   late MockPurchaseRepository mockPurchaseRepository;
   late ProviderContainer container;
 
-  // `setUp` viene eseguito prima di OGNI singolo test.
-  // È perfetto per resettare lo stato e le dipendenze.
-  setUp(() {
-    mockPurchaseRepository = MockPurchaseRepository();
-    // `ProviderContainer` è un oggetto di Riverpod per testare i provider in isolamento.
-    // Usiamo `overrideWithValue` per dire a Riverpod: "Quando qualcuno chiede
-    // `purchaseRepositoryProvider`, non creare quello vero, ma usa la nostra istanza di mock".
-    container = ProviderContainer(
-      overrides: [
-        purchaseRepositoryProvider.overrideWithValue(mockPurchaseRepository),
-      ],
-    );
-  });
-
-  // `tearDown` viene eseguito dopo OGNI singolo test.
-  // Serve per pulire, ad es. chiudere connessioni o cancellare dati.
-  tearDown(() {
-    container.dispose();
-  });
-
-  // Un oggetto di prova che useremo nei test
   final tItem = PurchaseItemModel(
     id: '1',
     name: 'Test Item',
@@ -49,100 +20,133 @@ void main() {
     quantity: 2,
   );
 
+  setUpAll(() {
+    registerFallbackValue(
+      PurchaseModel(id: 'fallback', date: DateTime(2025), total: 0, items: []),
+    );
+  });
+
+  setUp(() {
+    mockPurchaseRepository = MockPurchaseRepository();
+    when(
+      () => mockPurchaseRepository.addPurchase(any()),
+    ).thenAnswer((_) async {});
+    when(
+      () => mockPurchaseRepository.updatePurchase(any()),
+    ).thenAnswer((_) async {});
+
+    container = ProviderContainer(
+      overrides: [
+        purchaseRepositoryProvider.overrideWithValue(mockPurchaseRepository),
+      ],
+    );
+  });
+
+  tearDown(() {
+    container.dispose();
+  });
+
   test('initial state is correct (empty cart)', () {
-    // Leggiamo lo stato iniziale del provider
     final cartState = container.read(cartProvider);
 
-    // Verifichiamo che sia vuoto come ci aspettiamo
     expect(cartState.items, isEmpty);
     expect(cartState.storeName, isNull);
+    expect(cartState.date, isNull);
     expect(cartState.total, 0.0);
     expect(cartState.originalPurchaseId, isNull);
   });
 
   test('addItem correctly adds an item and updates total', () {
-    // Leggiamo il notifier, non solo lo stato
     final notifier = container.read(cartProvider.notifier);
-
-    // ACT: chiamiamo il metodo da testare
     notifier.addItem(tItem);
 
-    // ASSERT: verifichiamo che lo stato sia cambiato
     final newState = container.read(cartProvider);
     expect(newState.items.length, 1);
     expect(newState.items.first.name, 'Test Item');
-    expect(newState.total, 20.0); // 10 * 2
+    expect(newState.total, 20.0);
   });
 
   test('removeItem correctly removes an item and updates total', () {
-    // ARRANGE: prima aggiungiamo un item
     final notifier = container.read(cartProvider.notifier);
     notifier.addItem(tItem);
-
-    // ACT: ora lo rimuoviamo
     notifier.removeItem('1');
 
-    // ASSERT: verifichiamo che lo stato sia tornato vuoto
     final newState = container.read(cartProvider);
     expect(newState.items, isEmpty);
     expect(newState.total, 0.0);
   });
 
+  test('setDate updates cart date', () {
+    final notifier = container.read(cartProvider.notifier);
+    final customDate = DateTime(2025, 5, 10, 14, 30);
+    notifier.setDate(customDate);
+
+    expect(container.read(cartProvider).date, customDate);
+  });
+
   test('savePurchase calls repository.addPurchase when not editing', () async {
-    // ARRANGE: aggiungiamo un item per rendere il carrello salvabile
     final notifier = container.read(cartProvider.notifier);
     notifier.addItem(tItem);
 
-    // ACT: chiamiamo savePurchase
-    // Poiché savePurchase usa ref.read, dobbiamo passargli il nostro container
     await notifier.savePurchase();
 
-    // ASSERT: QUI LA MAGIA DEL MOCKING!
-    // `verify` controlla che un metodo sul nostro mock sia stato chiamato.
-    // `any` è un "argument matcher": ci va bene qualsiasi oggetto `PurchaseModel`,
-    // basta che il metodo sia stato chiamato.
-    verify(
-      mockPurchaseRepository.addPurchase(any),
-    ).called(1); // chiamato 1 volta
-    verifyNever(mockPurchaseRepository.updatePurchase(any)); // mai chiamato
+    verify(() => mockPurchaseRepository.addPurchase(any())).called(1);
+    verifyNever(() => mockPurchaseRepository.updatePurchase(any()));
   });
 
-  test('savePurchase calls repository.updatePurchase when editing', () async {
-    // ARRANGE: carichiamo un acquisto esistente in modalità modifica
+  test('savePurchase preserves original date when editing', () async {
     final notifier = container.read(cartProvider.notifier);
+    final originalDate = DateTime(2024, 11, 20, 9, 15);
     final existingPurchase = PurchaseModel(
       id: 'existing-id',
-      date: DateTime.now(),
+      date: originalDate,
       total: 20,
       items: [tItem],
     );
 
-    notifier.loadPurchase(
-      existingPurchase,
-      isDuplicate: false,
-    ); // isDuplicate: false = modalità modifica
-
-    // ACT: salviamo
+    notifier.loadPurchase(existingPurchase, isDuplicate: false);
     await notifier.savePurchase();
 
-    // ASSERT
-    verify(mockPurchaseRepository.updatePurchase(any)).called(1);
-    verifyNever(mockPurchaseRepository.addPurchase(any));
+    final captured = verify(
+      () => mockPurchaseRepository.updatePurchase(captureAny()),
+    ).captured.single as PurchaseModel;
+    expect(captured.date, originalDate);
+    expect(captured.id, 'existing-id');
+    verifyNever(() => mockPurchaseRepository.addPurchase(any()));
+  });
+
+  test('loadPurchase with isDuplicate resets id and uses a new date', () {
+    final notifier = container.read(cartProvider.notifier);
+    final oldDate = DateTime(2023, 1, 1);
+    final existingPurchase = PurchaseModel(
+      id: 'old-id',
+      date: oldDate,
+      store: 'Esselunga',
+      total: 20,
+      items: [tItem],
+    );
+
+    notifier.loadPurchase(existingPurchase, isDuplicate: true);
+
+    final state = container.read(cartProvider);
+    expect(state.originalPurchaseId, isNull);
+    expect(state.storeName, 'Esselunga');
+    expect(state.date, isNotNull);
+    expect(state.date!.isAfter(oldDate), isTrue);
   });
 
   test('reset correctly clears the state', () {
-    // ARRANGE: sporchiamo lo stato
     final notifier = container.read(cartProvider.notifier);
     notifier.addItem(tItem);
     notifier.setStoreName('Test Store');
+    notifier.setDate(DateTime(2025, 1, 1));
 
-    // ACT: resettiamo
     notifier.reset();
 
-    // ASSERT: lo stato deve tornare a quello iniziale
     final newState = container.read(cartProvider);
     expect(newState.items, isEmpty);
     expect(newState.storeName, isNull);
+    expect(newState.date, isNull);
     expect(newState.total, 0.0);
   });
 }
