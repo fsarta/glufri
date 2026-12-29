@@ -449,5 +449,16 @@
   "offlineFeatureUnavailable": "Función no disponible sin conexión.",
   "productDetails": "Detalles del producto",
   "helpAndSupport": "Ayuda y Soporte",
-  "noResultsFound": "No se encontraron resultados."
+  "noResultsFound": "No se encontraron resultados.",
+  "budgetRemainingAmount": "Quedan {amount} €",
+  "budgetExceededAmount": "Excedido por {amount} €",
+  "budgetApproachingWarning": "Atención: estás cerca de tu límite de presupuesto mensual.",
+  "budgetExceededWarning": "¡Atención: has superado tu presupuesto mensual!",
+  "budgetNotSetHint": "Configura un límite mensual abajo para controlar tus gastos en tiempo real.",
+  "budgetCopyPreviousMonth": "Copiar del mes pasado",
+  "budgetCleared": "Presupuesto restablecido.",
+  "budgetClearAction": "Borrar",
+  "budgetCurrentMonthAction": "Hoy",
+  "budgetPurchasesCount": "{count} compras este mes",
+  "budgetExceededOnSave": "¡Compra guardada! Atención: presupuesto mensual superado por {amount} €."
 }

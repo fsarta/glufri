@@ -178,12 +178,34 @@ class _PurchaseSessionScreenState extends ConsumerState<PurchaseSessionScreen> {
                 label: Text(l10n.savePurchase),
                 onPressed: cartState.items.isNotEmpty
                     ? () async {
+                        final isPro = ref.read(isProUserProvider);
+                        final preSaveResidue = isPro
+                            ? ref.read(budgetResidueProvider)
+                            : null;
                         await ref.read(cartProvider.notifier).savePurchase();
                         if (!context.mounted) return;
 
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(l10n.purchaseSavedSuccess)),
-                        );
+                        final exceededAmount =
+                            preSaveResidue?.maxExceededAmount ?? 0.0;
+                        if (exceededAmount > 0) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                l10n.budgetExceededOnSave(
+                                  exceededAmount.toStringAsFixed(2),
+                                ),
+                              ),
+                              backgroundColor: Theme.of(
+                                context,
+                              ).colorScheme.error,
+                              duration: const Duration(seconds: 4),
+                            ),
+                          );
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(l10n.purchaseSavedSuccess)),
+                          );
+                        }
 
                         void navigateBack() {
                           if (context.mounted) {
@@ -191,7 +213,7 @@ class _PurchaseSessionScreenState extends ConsumerState<PurchaseSessionScreen> {
                           }
                         }
 
-                        if (!ref.read(isProUserProvider)) {
+                        if (!isPro) {
                           ref
                               .read(interstitialAdManagerProvider)
                               .showAdIfAvailable(onAdDismissed: navigateBack);
@@ -1108,37 +1130,62 @@ class _BudgetResidueView extends ConsumerWidget {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
 
-    if (residue.residueGlutenFree == null && residue.residueTotal == null) {
+    if (!residue.hasAnyBudget) {
       return const SizedBox.shrink();
     }
+
+    final status = residue.overallStatus;
+    final accentColor = switch (status) {
+      BudgetStatus.exceeded => theme.colorScheme.error,
+      BudgetStatus.warning => Colors.orange.shade800,
+      _ => theme.colorScheme.primary,
+    };
+    final iconData = switch (status) {
+      BudgetStatus.exceeded => Icons.error_outline,
+      BudgetStatus.warning => Icons.warning_amber_rounded,
+      _ => Icons.account_balance_wallet_outlined,
+    };
 
     return Container(
       padding: const EdgeInsets.all(12.0),
       decoration: BoxDecoration(
-        color: theme.colorScheme.primary.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: theme.colorScheme.primary.withValues(alpha: 0.2),
-        ),
+        color: accentColor.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: accentColor.withValues(alpha: 0.35)),
       ),
       child: Column(
         children: [
-          Text(
-            l10n.budgetResidue,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: theme.colorScheme.primary,
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(iconData, size: 18, color: accentColor),
+              const SizedBox(width: 6),
+              Text(
+                l10n.budgetResidue,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: accentColor,
+                ),
+              ),
+            ],
           ),
           const Divider(height: 12),
-          if (residue.residueTotal != null)
-            _ResidueRow(label: l10n.total, amount: residue.residueTotal!),
-          if (residue.residueGlutenFree != null && residue.residueTotal != null)
-            const SizedBox(height: 4),
-          if (residue.residueGlutenFree != null)
-            _ResidueRow(
+          if (residue.limitTotal != null && residue.residueTotal != null)
+            _ResidueProgressRow(
+              label: l10n.total,
+              projected: residue.projectedTotal,
+              limit: residue.limitTotal!,
+              residue: residue.residueTotal!,
+            ),
+          if (residue.limitGlutenFree != null && residue.limitTotal != null)
+            const SizedBox(height: 8),
+          if (residue.limitGlutenFree != null &&
+              residue.residueGlutenFree != null)
+            _ResidueProgressRow(
               label: l10n.glutenFree,
-              amount: residue.residueGlutenFree!,
+              projected: residue.projectedGlutenFree,
+              limit: residue.limitGlutenFree!,
+              residue: residue.residueGlutenFree!,
             ),
         ],
       ),
@@ -1146,25 +1193,52 @@ class _BudgetResidueView extends ConsumerWidget {
   }
 }
 
-class _ResidueRow extends StatelessWidget {
+class _ResidueProgressRow extends StatelessWidget {
   final String label;
-  final double amount;
-  const _ResidueRow({required this.label, required this.amount});
+  final double projected;
+  final double limit;
+  final double residue;
+
+  const _ResidueProgressRow({
+    required this.label,
+    required this.projected,
+    required this.limit,
+    required this.residue,
+  });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = amount < 0
-        ? theme.colorScheme.error
-        : theme.colorScheme.onSurface;
+    final l10n = AppLocalizations.of(context)!;
+    final status = computeBudgetStatus(projected, limit);
+    final color = switch (status) {
+      BudgetStatus.exceeded => theme.colorScheme.error,
+      BudgetStatus.warning => Colors.orange.shade800,
+      _ => Colors.green.shade700,
+    };
+    final text = residue < 0
+        ? l10n.budgetExceededAmount((-residue).toStringAsFixed(2))
+        : l10n.budgetRemainingAmount(residue.toStringAsFixed(2));
 
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Column(
       children: [
-        Text(label, style: TextStyle(color: color)),
-        Text(
-          '${amount.toStringAsFixed(2)} €',
-          style: TextStyle(fontWeight: FontWeight.bold, color: color),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(label, style: TextStyle(color: theme.colorScheme.onSurface)),
+            Text(
+              text,
+              style: TextStyle(fontWeight: FontWeight.bold, color: color),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        LinearProgressIndicator(
+          value: (projected / limit).clamp(0.0, 1.0),
+          minHeight: 6,
+          borderRadius: BorderRadius.circular(4),
+          backgroundColor: color.withValues(alpha: 0.18),
+          valueColor: AlwaysStoppedAnimation<Color>(color),
         ),
       ],
     );

@@ -42,6 +42,15 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
     ref.read(selectedBudgetMonthProvider.notifier).state = next;
   }
 
+  void _goToCurrentMonth() {
+    final now = DateTime.now();
+    _loadedKey = null;
+    ref.read(selectedBudgetMonthProvider.notifier).state = DateTime(
+      now.year,
+      now.month,
+    );
+  }
+
   double? _parseBudgetInput(String raw) {
     final trimmed = raw.trim();
     if (trimmed.isEmpty) return null;
@@ -50,17 +59,29 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
     return parsed;
   }
 
+  String _capitalize(String value) {
+    if (value.isEmpty) return value;
+    return '${value[0].toUpperCase()}${value.substring(1)}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
     final selectedMonth = ref.watch(selectedBudgetMonthProvider);
+    final now = DateTime.now();
+    final isCurrentMonth =
+        selectedMonth.year == now.year && selectedMonth.month == now.month;
     final monthKey = '${selectedMonth.year}-${selectedMonth.month}';
-    final monthName = DateFormat.yMMMM(
-      Localizations.localeOf(context).languageCode,
-    ).format(selectedMonth);
+    final monthName = _capitalize(
+      DateFormat.yMMMM(
+        Localizations.localeOf(context).languageCode,
+      ).format(selectedMonth),
+    );
+    final prevMonth = DateTime(selectedMonth.year, selectedMonth.month - 1);
 
     final budgetAsync = ref.watch(budgetForMonthProvider(selectedMonth));
+    final prevBudget = ref.watch(budgetForMonthProvider(prevMonth)).valueOrNull;
     final spending = ref.watch(
       spendingForMonthProvider(
         MonthlySpendingKey(
@@ -82,7 +103,7 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
           IconButton(
             icon: const Icon(Icons.save),
             onPressed: budgetAsync.isLoading ? null : _saveBudget,
-            tooltip: l10n.save,
+            tooltip: l10n.saveBudget,
           ),
         ],
       ),
@@ -96,73 +117,215 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
             }
           });
           final spentOther = spending.spentTotal - spending.spentGlutenFree;
+          final gfLimit =
+              (budget?.glutenFreeBudget != null && budget!.glutenFreeBudget! > 0)
+              ? budget.glutenFreeBudget
+              : null;
+          final totalLimit =
+              (budget?.totalBudget != null && budget!.totalBudget! > 0)
+              ? budget.totalBudget
+              : null;
+          final hasAnyBudget = gfLimit != null || totalLimit != null;
+          final prevHasBudget =
+              (prevBudget?.glutenFreeBudget != null &&
+                  prevBudget!.glutenFreeBudget! > 0) ||
+              (prevBudget?.totalBudget != null && prevBudget!.totalBudget! > 0);
+
+          final gfStatus = computeBudgetStatus(
+            spending.spentGlutenFree,
+            gfLimit,
+          );
+          final totalStatus = computeBudgetStatus(
+            spending.spentTotal,
+            totalLimit,
+          );
+          final isExceeded =
+              gfStatus == BudgetStatus.exceeded ||
+              totalStatus == BudgetStatus.exceeded;
+          final isWarning =
+              !isExceeded &&
+              (gfStatus == BudgetStatus.warning ||
+                  totalStatus == BudgetStatus.warning);
+
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // Selettore mese
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.chevron_left),
-                      onPressed: () => _changeMonth(-1),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 8,
                     ),
-                    Text(
-                      monthName,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
+                    child: Row(
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.chevron_left),
+                          onPressed: () => _changeMonth(-1),
+                        ),
+                        Expanded(
+                          child: Column(
+                            children: [
+                              Text(
+                                monthName,
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                l10n.budgetPurchasesCount(
+                                  spending.purchaseCount,
+                                ),
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (!isCurrentMonth)
+                          TextButton(
+                            onPressed: _goToCurrentMonth,
+                            child: Text(l10n.budgetCurrentMonthAction),
+                          ),
+                        IconButton(
+                          icon: const Icon(Icons.chevron_right),
+                          onPressed: () => _changeMonth(1),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // Alert di stato (soglia 80% / superamento)
+                if (isExceeded || isWarning) ...[
+                  _BudgetAlertBanner(
+                    isExceeded: isExceeded,
+                    message: isExceeded
+                        ? l10n.budgetExceededWarning
+                        : l10n.budgetApproachingWarning,
+                  ),
+                  const SizedBox(height: 12),
+                ],
+
+                // Suggerimento quando non è impostato alcun budget
+                if (!hasAnyBudget) ...[
+                  Card(
+                    color: theme.colorScheme.secondaryContainer.withValues(
+                      alpha: 0.5,
+                    ),
+                    elevation: 0,
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.info_outline,
+                                color: theme.colorScheme.onSecondaryContainer,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  l10n.budgetNotSetHint,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color:
+                                        theme.colorScheme.onSecondaryContainer,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (prevHasBudget) ...[
+                            const SizedBox(height: 10),
+                            OutlinedButton.icon(
+                              icon: const Icon(Icons.copy, size: 18),
+                              label: Text(l10n.budgetCopyPreviousMonth),
+                              onPressed: () =>
+                                  _copyAndSaveBudget(prevBudget),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.chevron_right),
-                      onPressed: () => _changeMonth(1),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
+                  ),
+                  const SizedBox(height: 12),
+                ],
 
-                // Sezione Spesa vs Budget
-                Text(l10n.budgetTrend, style: theme.textTheme.headlineSmall),
-                const SizedBox(height: 16),
-                _BudgetProgressIndicator(
+                // Metriche di spesa vs budget
+                Text(l10n.budgetTrend, style: theme.textTheme.titleLarge),
+                const SizedBox(height: 10),
+                _BudgetMetricCard(
+                  icon: Icons.verified,
                   label: l10n.glutenFree,
                   spent: spending.spentGlutenFree,
-                  budget: budget?.glutenFreeBudget,
-                  color: Colors.green,
+                  budget: gfLimit,
+                  baseColor: Colors.green.shade700,
                 ),
-                const SizedBox(height: 12),
-                _BudgetProgressIndicator(
-                  label: l10n.other,
-                  spent: spentOther,
-                  budget: null,
-                  color: Colors.orange,
-                ),
-                const SizedBox(height: 12),
-                _BudgetProgressIndicator(
+                const SizedBox(height: 10),
+                _BudgetMetricCard(
+                  icon: Icons.account_balance_wallet_outlined,
                   label: l10n.total,
                   spent: spending.spentTotal,
-                  budget: budget?.totalBudget,
-                  color: theme.colorScheme.primary,
+                  budget: totalLimit,
+                  baseColor: theme.colorScheme.primary,
+                  footerText:
+                      '${l10n.other}: ${spentOther.toStringAsFixed(2)} €',
                 ),
 
-                const Divider(height: 48),
+                const SizedBox(height: 20),
 
-                // Sezione per impostare i budget
-                Text(
-                  l10n.setBudget,
-                  style: theme.textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 16),
-                _BudgetTextField(
-                  controller: _gfController,
-                  label: l10n.budgetGlutenFree,
-                ),
-                const SizedBox(height: 12),
-                _BudgetTextField(
-                  controller: _totalController,
-                  label: l10n.budgetTotal,
+                // Form di impostazione budget con pulsante Salva visibile
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          l10n.setBudget,
+                          style: theme.textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 16),
+                        _BudgetTextField(
+                          controller: _gfController,
+                          label: l10n.budgetGlutenFree,
+                        ),
+                        const SizedBox(height: 12),
+                        _BudgetTextField(
+                          controller: _totalController,
+                          label: l10n.budgetTotal,
+                        ),
+                        const SizedBox(height: 16),
+                        FilledButton.icon(
+                          icon: const Icon(Icons.save),
+                          label: Text(l10n.saveBudget),
+                          onPressed: _saveBudget,
+                        ),
+                        if (hasAnyBudget) ...[
+                          const SizedBox(height: 8),
+                          TextButton.icon(
+                            icon: Icon(
+                              Icons.delete_outline,
+                              color: theme.colorScheme.error,
+                            ),
+                            label: Text(
+                              l10n.budgetClearAction,
+                              style: TextStyle(color: theme.colorScheme.error),
+                            ),
+                            onPressed: _clearBudget,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -170,6 +333,12 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
         },
       ),
     );
+  }
+
+  Future<void> _copyAndSaveBudget(BudgetModel source) async {
+    _gfController.text = source.glutenFreeBudget?.toString() ?? '';
+    _totalController.text = source.totalBudget?.toString() ?? '';
+    await _saveBudget();
   }
 
   Future<void> _saveBudget() async {
@@ -234,6 +403,80 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
     ).showSnackBar(SnackBar(content: Text(l10n.budgetSaved)));
     FocusScope.of(context).unfocus();
   }
+
+  Future<void> _clearBudget() async {
+    final l10n = AppLocalizations.of(context)!;
+    final box = await ref.read(budgetBoxProvider.future);
+    final selectedMonth = ref.read(selectedBudgetMonthProvider);
+    final id = '${selectedMonth.year}-${selectedMonth.month}';
+
+    await box.delete(id);
+    try {
+      final user = ref.read(firebaseAuthProvider).currentUser;
+      if (user != null) {
+        await ref
+            .read(firestoreProvider)
+            .collection('users')
+            .doc(user.uid)
+            .collection('budgets')
+            .doc(id)
+            .delete();
+      }
+    } catch (e) {
+      debugPrint("[Sync Budget] Errore sync (delete budget): $e");
+    }
+
+    _gfController.clear();
+    _totalController.clear();
+    _loadedKey = id;
+    ref.invalidate(budgetForMonthProvider(selectedMonth));
+    ref.invalidate(currentMonthBudgetProvider);
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l10n.budgetCleared)));
+    FocusScope.of(context).unfocus();
+  }
+}
+
+class _BudgetAlertBanner extends StatelessWidget {
+  final bool isExceeded;
+  final String message;
+
+  const _BudgetAlertBanner({required this.isExceeded, required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = isExceeded ? theme.colorScheme.error : Colors.orange.shade800;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            isExceeded ? Icons.error_outline : Icons.warning_amber_rounded,
+            color: color,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _BudgetTextField extends StatelessWidget {
@@ -255,50 +498,119 @@ class _BudgetTextField extends StatelessWidget {
   }
 }
 
-class _BudgetProgressIndicator extends StatelessWidget {
+class _BudgetMetricCard extends StatelessWidget {
+  final IconData icon;
   final String label;
   final double spent;
   final double? budget;
-  final Color color;
+  final Color baseColor;
+  final String? footerText;
 
-  const _BudgetProgressIndicator({
+  const _BudgetMetricCard({
+    required this.icon,
     required this.label,
     required this.spent,
     required this.budget,
-    required this.color,
+    required this.baseColor,
+    this.footerText,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final status = computeBudgetStatus(spent, budget);
     final hasBudget = budget != null && budget! > 0;
-    final progress = hasBudget ? (spent / budget!) : 0.0;
+    final rawRatio = hasBudget ? (spent / budget!) : 0.0;
+    final percent = hasBudget ? (rawRatio * 100).round() : 0;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    final color = switch (status) {
+      BudgetStatus.exceeded => theme.colorScheme.error,
+      BudgetStatus.warning => Colors.orange.shade800,
+      _ => baseColor,
+    };
+
+    final diff = hasBudget ? budget! - spent : 0.0;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(label, style: theme.textTheme.titleMedium),
-            Text(
-              '${spent.toStringAsFixed(2)} € ${hasBudget ? "/ ${budget!.toStringAsFixed(2)} €" : ""}',
-              style: theme.textTheme.titleMedium,
+            Row(
+              children: [
+                Icon(icon, color: color, size: 22),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                if (hasBudget)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      '$percent%',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: color,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+              ],
             ),
+            const SizedBox(height: 8),
+            Text(
+              hasBudget
+                  ? '${spent.toStringAsFixed(2)} € / ${budget!.toStringAsFixed(2)} €'
+                  : '${spent.toStringAsFixed(2)} €',
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            if (hasBudget) ...[
+              const SizedBox(height: 8),
+              LinearProgressIndicator(
+                value: rawRatio.clamp(0.0, 1.0),
+                minHeight: 10,
+                borderRadius: BorderRadius.circular(6),
+                backgroundColor: color.withValues(alpha: 0.18),
+                valueColor: AlwaysStoppedAnimation<Color>(color),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                diff < 0
+                    ? l10n.budgetExceededAmount((-diff).toStringAsFixed(2))
+                    : l10n.budgetRemainingAmount(diff.toStringAsFixed(2)),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+            if (footerText != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                footerText!,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ],
         ),
-        const SizedBox(height: 8),
-        if (hasBudget)
-          LinearProgressIndicator(
-            value: progress.clamp(0.0, 1.0),
-            minHeight: 12,
-            borderRadius: BorderRadius.circular(6),
-            backgroundColor: color.withValues(alpha: 0.2),
-            valueColor: AlwaysStoppedAnimation<Color>(
-              progress > 1.0 ? Colors.red : color,
-            ),
-          ),
-      ],
+      ),
     );
   }
 }

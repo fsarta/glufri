@@ -1999,6 +1999,72 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Nessun risultato trovato.'**
   String get noResultsFound;
+
+  /// No description provided for @budgetRemainingAmount.
+  ///
+  /// In it, this message translates to:
+  /// **'Rimangono {amount} €'**
+  String budgetRemainingAmount(String amount);
+
+  /// No description provided for @budgetExceededAmount.
+  ///
+  /// In it, this message translates to:
+  /// **'Sforato di {amount} €'**
+  String budgetExceededAmount(String amount);
+
+  /// No description provided for @budgetApproachingWarning.
+  ///
+  /// In it, this message translates to:
+  /// **'Attenzione: hai quasi raggiunto il limite del budget mensile.'**
+  String get budgetApproachingWarning;
+
+  /// No description provided for @budgetExceededWarning.
+  ///
+  /// In it, this message translates to:
+  /// **'Attenzione: hai superato il budget mensile!'**
+  String get budgetExceededWarning;
+
+  /// No description provided for @budgetNotSetHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Imposta un limite mensile qui sotto per monitorare le tue spese in tempo reale.'**
+  String get budgetNotSetHint;
+
+  /// No description provided for @budgetCopyPreviousMonth.
+  ///
+  /// In it, this message translates to:
+  /// **'Copia dal mese scorso'**
+  String get budgetCopyPreviousMonth;
+
+  /// No description provided for @budgetCleared.
+  ///
+  /// In it, this message translates to:
+  /// **'Budget azzerato.'**
+  String get budgetCleared;
+
+  /// No description provided for @budgetClearAction.
+  ///
+  /// In it, this message translates to:
+  /// **'Azzera'**
+  String get budgetClearAction;
+
+  /// No description provided for @budgetCurrentMonthAction.
+  ///
+  /// In it, this message translates to:
+  /// **'Oggi'**
+  String get budgetCurrentMonthAction;
+
+  /// No description provided for @budgetPurchasesCount.
+  ///
+  /// In it, this message translates to:
+  /// **'{count} acquisti nel mese'**
+  String budgetPurchasesCount(int count);
+
+  /// No description provided for @budgetExceededOnSave.
+  ///
+  /// In it, this message translates to:
+  /// **'Acquisto salvato! Attenzione: budget mensile superato di {amount} €.'**
+  String budgetExceededOnSave(String amount);
 }
 
 class _AppLocalizationsDelegate

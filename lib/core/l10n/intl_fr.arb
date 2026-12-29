@@ -449,5 +449,16 @@
   "offlineFeatureUnavailable": "Fonctionnalité indisponible hors ligne.",
   "productDetails": "Détails du produit",
   "helpAndSupport": "Aide et Support",
-  "noResultsFound": "Aucun résultat trouvé."
+  "noResultsFound": "Aucun résultat trouvé.",
+  "budgetRemainingAmount": "Reste {amount} €",
+  "budgetExceededAmount": "Dépassé de {amount} €",
+  "budgetApproachingWarning": "Attention : vous approchez de votre limite de budget mensuel.",
+  "budgetExceededWarning": "Attention : vous avez dépassé votre budget mensuel !",
+  "budgetNotSetHint": "Définissez une limite mensuelle ci-dessous pour suivre vos dépenses en temps réel.",
+  "budgetCopyPreviousMonth": "Copier du mois dernier",
+  "budgetCleared": "Budget réinitialisé.",
+  "budgetClearAction": "Effacer",
+  "budgetCurrentMonthAction": "Aujourd'hui",
+  "budgetPurchasesCount": "{count} achats ce mois-ci",
+  "budgetExceededOnSave": "Achat enregistré ! Attention : budget mensuel dépassé de {amount} €."
 }

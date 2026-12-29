@@ -5,6 +5,7 @@ import 'package:glufri/core/l10n/app_localizations.dart';
 import 'package:glufri/core/providers/connectivity_provider.dart';
 import 'package:glufri/features/backup/domain/user_model.dart';
 import 'package:glufri/features/backup/presentation/providers/user_provider.dart';
+import 'package:glufri/features/budget/presentation/providers/budget_providers.dart';
 import 'package:glufri/features/monetization/presentation/providers/monetization_provider.dart';
 import 'package:glufri/features/monetization/presentation/widgets/ad_banner_widget.dart';
 import 'package:glufri/features/purchase/data/models/purchase_model.dart';
@@ -48,6 +49,9 @@ void main() {
               (ref) => Future.value(mockPurchases),
             ),
             isProUserProvider.overrideWithValue(true),
+            currentMonthBudgetProvider.overrideWith(
+              (ref) => Future.value(null),
+            ),
             userProvider.overrideWith((ref) => MockUserNotifier()),
             hasConnectionProvider.overrideWithValue(true),
           ],

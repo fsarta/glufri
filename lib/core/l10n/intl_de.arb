@@ -449,5 +449,16 @@
   "offlineFeatureUnavailable": "Funktion offline nicht verfügbar.",
   "productDetails": "Produktdetails",
   "helpAndSupport": "Hilfe & Support",
-  "noResultsFound": "Keine Ergebnisse gefunden."
+  "noResultsFound": "Keine Ergebnisse gefunden.",
+  "budgetRemainingAmount": "{amount} € verbleibend",
+  "budgetExceededAmount": "Budget um {amount} € überschritten",
+  "budgetApproachingWarning": "Achtung: Du näherst dich deinem monatlichen Budgetlimit.",
+  "budgetExceededWarning": "Achtung: Du hast dein monatliches Budget überschritten!",
+  "budgetNotSetHint": "Lege unten ein Monatslimit fest, um deine Ausgaben live zu verfolgen.",
+  "budgetCopyPreviousMonth": "Vom Vormonat kopieren",
+  "budgetCleared": "Budget zurückgesetzt.",
+  "budgetClearAction": "Zurücksetzen",
+  "budgetCurrentMonthAction": "Heute",
+  "budgetPurchasesCount": "{count} Einkäufe diesen Monat",
+  "budgetExceededOnSave": "Einkauf gespeichert! Achtung: Monatsbudget um {amount} € überschritten."
 }

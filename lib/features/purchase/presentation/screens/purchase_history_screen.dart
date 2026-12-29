@@ -11,6 +11,7 @@ import 'package:glufri/features/backup/domain/sync_service.dart';
 import 'package:glufri/features/backup/presentation/providers/sync_providers.dart';
 import 'package:glufri/features/backup/presentation/providers/user_provider.dart';
 import 'package:glufri/features/backup/presentation/screens/login_screen.dart';
+import 'package:glufri/features/budget/presentation/widgets/monthly_budget_banner.dart';
 import 'package:glufri/features/monetization/presentation/providers/monetization_provider.dart';
 import 'package:glufri/features/monetization/presentation/screens/upsell_screen.dart';
 import 'package:glufri/features/monetization/presentation/widgets/ad_banner_widget.dart';
@@ -200,6 +201,7 @@ class _PurchaseHistoryScreenState extends ConsumerState<PurchaseHistoryScreen> {
               ),
             ),
           ),
+          const MonthlyBudgetBanner(),
           Expanded(
             child: purchasesAsyncValue.when(
               loading: () =>

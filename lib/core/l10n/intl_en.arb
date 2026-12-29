@@ -449,5 +449,16 @@
   "offlineFeatureUnavailable": "Feature unavailable offline.",
   "productDetails": "Product details",
   "helpAndSupport": "Help & Support",
-  "noResultsFound": "No results found."
+  "noResultsFound": "No results found.",
+  "budgetRemainingAmount": "{amount} € remaining",
+  "budgetExceededAmount": "Over budget by {amount} €",
+  "budgetApproachingWarning": "Warning: you are close to your monthly budget limit.",
+  "budgetExceededWarning": "Warning: you have exceeded your monthly budget!",
+  "budgetNotSetHint": "Set a monthly limit below to track your spending in real time.",
+  "budgetCopyPreviousMonth": "Copy from last month",
+  "budgetCleared": "Budget cleared.",
+  "budgetClearAction": "Clear",
+  "budgetCurrentMonthAction": "Today",
+  "budgetPurchasesCount": "{count} purchases this month",
+  "budgetExceededOnSave": "Purchase saved! Warning: monthly budget exceeded by {amount} €."
 }

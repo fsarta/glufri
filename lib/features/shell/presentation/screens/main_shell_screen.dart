@@ -16,6 +16,9 @@ import 'package:glufri/features/settings/presentation/screens/settings_screen.da
 import 'package:glufri/features/shopping_list/presentation/screens/shopping_lists_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Indice del tab attivo nella shell principale (modificabile anche dai widget figli).
+final selectedShellTabProvider = StateProvider<int>((ref) => 0);
+
 class MainShellScreen extends ConsumerStatefulWidget {
   const MainShellScreen({super.key});
 
@@ -24,7 +27,6 @@ class MainShellScreen extends ConsumerStatefulWidget {
 }
 
 class _MainShellScreenState extends ConsumerState<MainShellScreen> {
-  int _selectedIndex = 0;
   static const String _lastTabIndexKey = 'lastTabIndex';
 
   static const List<Widget> _screens = <Widget>[
@@ -47,10 +49,13 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
     final prefs = await SharedPreferences.getInstance();
     final lastIndex = prefs.getInt(_lastTabIndexKey) ?? 0;
     if (mounted) {
-      setState(() {
-        _selectedIndex = lastIndex;
-      });
+      ref.read(selectedShellTabProvider.notifier).state = lastIndex;
     }
+  }
+
+  Future<void> _persistTabIndex(int index) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_lastTabIndexKey, index);
   }
 
   Future<void> _onItemTapped(int index) async {
@@ -63,12 +68,8 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
       return;
     }
 
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(_lastTabIndexKey, index);
-
-    setState(() {
-      _selectedIndex = index;
-    });
+    await _persistTabIndex(index);
+    ref.read(selectedShellTabProvider.notifier).state = index;
   }
 
   @override
@@ -76,10 +77,18 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
     final l10n = AppLocalizations.of(context)!;
     final isSyncing = ref.watch(syncInProgressProvider);
     final isPro = ref.watch(isProUserProvider);
+    final selectedIndex = ref.watch(selectedShellTabProvider);
     final effectiveIndex =
-        (!isPro && _proScreenIndexes.contains(_selectedIndex))
+        (!isPro && _proScreenIndexes.contains(selectedIndex))
         ? 0
-        : _selectedIndex;
+        : selectedIndex;
+
+    ref.listen<int>(selectedShellTabProvider, (previous, next) {
+      if (previous != next &&
+          !( !isPro && _proScreenIndexes.contains(next))) {
+        _persistTabIndex(next);
+      }
+    });
 
     return Scaffold(
       drawer: _AppDrawer(

@@ -449,5 +449,44 @@
   "offlineFeatureUnavailable": "Funzionalità non disponibile offline.",
   "productDetails": "Dettagli prodotto",
   "helpAndSupport": "Aiuto e Supporto",
-  "noResultsFound": "Nessun risultato trovato."
+  "noResultsFound": "Nessun risultato trovato.",
+  "budgetRemainingAmount": "Rimangono {amount} €",
+  "budgetExceededAmount": "Sforato di {amount} €",
+  "budgetApproachingWarning": "Attenzione: hai quasi raggiunto il limite del budget mensile.",
+  "budgetExceededWarning": "Attenzione: hai superato il budget mensile!",
+  "budgetNotSetHint": "Imposta un limite mensile qui sotto per monitorare le tue spese in tempo reale.",
+  "budgetCopyPreviousMonth": "Copia dal mese scorso",
+  "budgetCleared": "Budget azzerato.",
+  "budgetClearAction": "Azzera",
+  "budgetCurrentMonthAction": "Oggi",
+  "budgetPurchasesCount": "{count} acquisti nel mese",
+  "budgetExceededOnSave": "Acquisto salvato! Attenzione: budget mensile superato di {amount} €.",
+  "@budgetRemainingAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@budgetExceededAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@budgetPurchasesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@budgetExceededOnSave": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  }
 }

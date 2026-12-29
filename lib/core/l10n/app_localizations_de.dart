@@ -1071,4 +1071,48 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get noResultsFound => 'Keine Ergebnisse gefunden.';
+
+  @override
+  String budgetRemainingAmount(String amount) {
+    return '$amount € verbleibend';
+  }
+
+  @override
+  String budgetExceededAmount(String amount) {
+    return 'Budget um $amount € überschritten';
+  }
+
+  @override
+  String get budgetApproachingWarning =>
+      'Achtung: Du näherst dich deinem monatlichen Budgetlimit.';
+
+  @override
+  String get budgetExceededWarning =>
+      'Achtung: Du hast dein monatliches Budget überschritten!';
+
+  @override
+  String get budgetNotSetHint =>
+      'Lege unten ein Monatslimit fest, um deine Ausgaben live zu verfolgen.';
+
+  @override
+  String get budgetCopyPreviousMonth => 'Vom Vormonat kopieren';
+
+  @override
+  String get budgetCleared => 'Budget zurückgesetzt.';
+
+  @override
+  String get budgetClearAction => 'Zurücksetzen';
+
+  @override
+  String get budgetCurrentMonthAction => 'Heute';
+
+  @override
+  String budgetPurchasesCount(int count) {
+    return '$count Einkäufe diesen Monat';
+  }
+
+  @override
+  String budgetExceededOnSave(String amount) {
+    return 'Einkauf gespeichert! Achtung: Monatsbudget um $amount € überschritten.';
+  }
 }

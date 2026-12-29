@@ -9,6 +9,17 @@ import 'package:glufri/features/purchase/presentation/providers/cart_provider.da
 import 'package:glufri/features/purchase/presentation/providers/purchase_providers.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
+/// Stato visivo rispetto al limite di budget impostato.
+enum BudgetStatus { none, ok, warning, exceeded }
+
+/// Calcola lo stato del budget (soglia di attenzione all'80%).
+BudgetStatus computeBudgetStatus(double spent, double? limit) {
+  if (limit == null || limit <= 0) return BudgetStatus.none;
+  if (spent > limit) return BudgetStatus.exceeded;
+  if (spent / limit >= 0.8) return BudgetStatus.warning;
+  return BudgetStatus.ok;
+}
+
 /// Mese attualmente selezionato nella schermata Budget (normalizzato al 1° del mese).
 final selectedBudgetMonthProvider = StateProvider<DateTime>((ref) {
   final now = DateTime.now();
@@ -37,21 +48,84 @@ final budgetForMonthProvider = FutureProvider.family<BudgetModel?, DateTime>((
 /// Provider che fornisce il budget per il MESE CORRENTE.
 final currentMonthBudgetProvider = FutureProvider<BudgetModel?>((ref) async {
   final now = DateTime.now();
-  return ref.watch(budgetForMonthProvider(DateTime(now.year, now.month)).future);
+  return ref.watch(
+    budgetForMonthProvider(DateTime(now.year, now.month)).future,
+  );
 });
 
-/// Un piccolo modello per contenere la spesa calcolata del mese.
+/// Modello che contiene la spesa calcolata e il numero di acquisti del mese.
 class MonthlySpending {
   final double spentGlutenFree;
   final double spentTotal;
-  const MonthlySpending(this.spentGlutenFree, this.spentTotal);
+  final int purchaseCount;
+  const MonthlySpending(
+    this.spentGlutenFree,
+    this.spentTotal, {
+    this.purchaseCount = 0,
+  });
 }
 
-/// Contiene i valori calcolati per il budget rimanente.
+/// Contiene i valori calcolati per il budget rimanente (con carrello incluso).
 class BudgetResidue {
   final double? residueGlutenFree;
   final double? residueTotal;
-  const BudgetResidue({this.residueGlutenFree, this.residueTotal});
+  final double? limitGlutenFree;
+  final double? limitTotal;
+  final double projectedGlutenFree;
+  final double projectedTotal;
+
+  const BudgetResidue({
+    this.residueGlutenFree,
+    this.residueTotal,
+    this.limitGlutenFree,
+    this.limitTotal,
+    this.projectedGlutenFree = 0,
+    this.projectedTotal = 0,
+  });
+
+  bool get hasAnyBudget =>
+      (limitGlutenFree != null && limitGlutenFree! > 0) ||
+      (limitTotal != null && limitTotal! > 0);
+
+  BudgetStatus get statusGlutenFree =>
+      computeBudgetStatus(projectedGlutenFree, limitGlutenFree);
+
+  BudgetStatus get statusTotal =>
+      computeBudgetStatus(projectedTotal, limitTotal);
+
+  BudgetStatus get overallStatus {
+    final gf = statusGlutenFree;
+    final tot = statusTotal;
+    if (gf == BudgetStatus.exceeded || tot == BudgetStatus.exceeded) {
+      return BudgetStatus.exceeded;
+    }
+    if (gf == BudgetStatus.warning || tot == BudgetStatus.warning) {
+      return BudgetStatus.warning;
+    }
+    if (gf == BudgetStatus.ok || tot == BudgetStatus.ok) {
+      return BudgetStatus.ok;
+    }
+    return BudgetStatus.none;
+  }
+
+  /// Massimo importo sforato tra budget totale e budget senza glutine (0 se nei limiti).
+  double get maxExceededAmount {
+    double maxExceeded = 0.0;
+    if (limitGlutenFree != null &&
+        limitGlutenFree! > 0 &&
+        residueGlutenFree != null &&
+        residueGlutenFree! < 0) {
+      maxExceeded = -residueGlutenFree!;
+    }
+    if (limitTotal != null &&
+        limitTotal! > 0 &&
+        residueTotal != null &&
+        residueTotal! < 0 &&
+        -residueTotal! > maxExceeded) {
+      maxExceeded = -residueTotal!;
+    }
+    return maxExceeded;
+  }
 }
 
 class MonthlySpendingKey {
@@ -84,17 +158,23 @@ final spendingForMonthProvider = Provider.autoDispose
     .family<MonthlySpending, MonthlySpendingKey>((ref, key) {
       final purchases = ref.watch(allPurchasesProvider).valueOrNull ?? [];
 
-      final monthPurchases = purchases.where(
-        (p) =>
-            p.date.year == key.year &&
-            p.date.month == key.month &&
-            p.id != key.purchaseIdToExclude,
-      );
+      final monthPurchases = purchases
+          .where(
+            (p) =>
+                p.date.year == key.year &&
+                p.date.month == key.month &&
+                p.id != key.purchaseIdToExclude,
+          )
+          .toList();
 
       final spentGf = monthPurchases.map((p) => p.totalGlutenFree).sum;
       final spentTotal = monthPurchases.map((p) => p.total).sum;
 
-      return MonthlySpending(spentGf, spentTotal);
+      return MonthlySpending(
+        spentGf,
+        spentTotal,
+        purchaseCount: monthPurchases.length,
+      );
     });
 
 /// Provider che calcola la spesa totale per il mese corrente.
@@ -112,8 +192,8 @@ final currentMonthSpendingProvider = Provider.autoDispose
       );
     });
 
-/// Provider che calcola il budget rimanente in tempo reale,
-/// tenendo conto del budget impostato, della spesa passata e del carrello attuale.
+/// Provider che calcola il budget rimanente in tempo reale rispetto al mese
+/// della data selezionata nel carrello, includendo il carrello attuale.
 final budgetResidueProvider = Provider.autoDispose<BudgetResidue>((ref) {
   final cartState = ref.watch(cartProvider);
   final cartGfTotal = cartState.items
@@ -121,27 +201,37 @@ final budgetResidueProvider = Provider.autoDispose<BudgetResidue>((ref) {
       .fold(0.0, (sum, i) => sum + i.subtotal);
   final cartTotal = cartState.total;
 
-  final budget = ref.watch(currentMonthBudgetProvider).valueOrNull;
+  final activeDate = cartState.date ?? DateTime.now();
+  final purchaseMonth = DateTime(activeDate.year, activeDate.month);
+  final budget = ref.watch(budgetForMonthProvider(purchaseMonth)).valueOrNull;
 
   final previousSpending = ref.watch(
-    currentMonthSpendingProvider(cartState.originalPurchaseId),
+    spendingForMonthProvider(
+      MonthlySpendingKey(
+        year: purchaseMonth.year,
+        month: purchaseMonth.month,
+        purchaseIdToExclude: cartState.originalPurchaseId,
+      ),
+    ),
   );
 
-  double? residueGf;
-  if (budget?.glutenFreeBudget != null) {
-    residueGf =
-        budget!.glutenFreeBudget! -
-        (previousSpending.spentGlutenFree + cartGfTotal);
-  }
+  final projectedGf = previousSpending.spentGlutenFree + cartGfTotal;
+  final projectedTotal = previousSpending.spentTotal + cartTotal;
 
-  double? residueTotal;
-  if (budget?.totalBudget != null) {
-    residueTotal =
-        budget!.totalBudget! - (previousSpending.spentTotal + cartTotal);
-  }
+  final limitGf =
+      (budget?.glutenFreeBudget != null && budget!.glutenFreeBudget! > 0)
+      ? budget.glutenFreeBudget
+      : null;
+  final limitTotal = (budget?.totalBudget != null && budget!.totalBudget! > 0)
+      ? budget.totalBudget
+      : null;
 
   return BudgetResidue(
-    residueGlutenFree: residueGf,
-    residueTotal: residueTotal,
+    residueGlutenFree: limitGf != null ? limitGf - projectedGf : null,
+    residueTotal: limitTotal != null ? limitTotal - projectedTotal : null,
+    limitGlutenFree: limitGf,
+    limitTotal: limitTotal,
+    projectedGlutenFree: projectedGf,
+    projectedTotal: projectedTotal,
   );
 });
