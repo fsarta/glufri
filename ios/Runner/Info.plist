@@ -32,6 +32,16 @@
 		<string>Questa app ha bisogno di accedere alla fotocamera per scansionare i codici a barre dei prodotti.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
 		<string>Questa app ha bisogno di accedere alla galleria per permetterti di aggiungere immagini di prodotti e scontrini.</string>
+		<key>NSUserTrackingUsageDescription</key>
+		<string>Questo identificatore viene utilizzato per mostrarti annunci pertinenti e migliorare la tua esperienza.</string>
+		<key>LSApplicationQueriesSchemes</key>
+		<array>
+			<string>mailto</string>
+			<string>https</string>
+			<string>http</string>
+		</array>
+		<key>GIDClientID</key>
+		<string>640788715599-scm6sjftt5arifjfk3gmjsoc0u3vnoo6.apps.googleusercontent.com</string>
 		<key>UISupportedInterfaceOrientations</key>
 		<array>
 			<string>UIInterfaceOrientationPortrait</string>

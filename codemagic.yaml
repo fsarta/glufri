@@ -1,0 +1,55 @@
+# Configurazione CI/CD gratuita per compilare Glufri per iOS su Codemagic (macOS M2).
+# Gli artefatti del simulatore (.app / .zip) possono essere caricati direttamente su Revyl
+# per provare l'app in un simulatore iPhone nel cloud senza Mac né Apple Developer Program.
+#
+# Quando in futuro collegherai un account Apple Developer (99 $/anno) su Codemagic,
+# potrai aggiungere il signing automatico (`ios_signing`) e usare `flutter build ipa`
+# per pubblicare direttamente su TestFlight / App Store Connect.
+
+workflows:
+  ios-simulator-debug:
+    name: iOS Simulator Debug (Revyl / Free)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Install Flutter dependencies
+        script: |
+          flutter pub get
+      - name: Generate localizations
+        script: |
+          flutter gen-l10n
+      - name: Build iOS Simulator app (debug, no code signing required)
+        script: |
+          flutter build ios --debug --simulator
+      - name: Package Simulator .app as zip for Revyl
+        script: |
+          cd build/ios/iphonesimulator
+          zip -r Glufri-Simulator.app.zip Runner.app
+    artifacts:
+      - build/ios/iphonesimulator/Glufri-Simulator.app.zip
+      - build/ios/iphonesimulator/Runner.app
+
+  ios-release-no-codesign:
+    name: iOS Release Compile Check (no code signing)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Install Flutter dependencies
+        script: |
+          flutter pub get
+      - name: Generate localizations
+        script: |
+          flutter gen-l10n
+      - name: Build iOS release without signing
+        script: |
+          flutter build ios --release --no-codesign
+    artifacts:
+      - build/ios/iphoneos/Runner.app
