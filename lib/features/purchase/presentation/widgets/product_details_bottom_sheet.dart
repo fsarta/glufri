@@ -26,7 +26,6 @@ Future<void> showProductDetailsBottomSheet(
           child: ListView(
             controller: controller,
             children: [
-              // Intestazione con immagine e nome
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -52,25 +51,21 @@ Future<void> showProductDetailsBottomSheet(
                 ],
               ),
               const Divider(height: 32),
-
-              // Dettagli (Nutri-Score, NOVA, etc.)
               _buildDetailRow(
                 context,
-                "Nutri-Score",
-                _getNutriScoreWidget(context, product.nutriScore),
+                'Nutri-Score',
+                _getNutriScoreWidget(l10n, product.nutriScore),
               ),
               _buildDetailRow(
                 context,
-                "Processazione (NOVA)", // TODO: Localize
-                _getNovaGroupWidget(context, product.novaGroup),
+                l10n.productProcessingNova,
+                _getNovaGroupWidget(l10n, product.novaGroup),
               ),
-
               const SizedBox(height: 16),
-              // Ingredienti espandibili
               if (product.ingredients != null &&
                   product.ingredients!.isNotEmpty)
                 ExpansionTile(
-                  title: const Text("Ingredienti"), // TODO: Localize
+                  title: Text(l10n.productIngredients),
                   children: [
                     Padding(
                       padding: const EdgeInsets.all(8.0),
@@ -78,11 +73,9 @@ Future<void> showProductDetailsBottomSheet(
                     ),
                   ],
                 ),
-
-              // Allergeni (se presenti)
               if (product.allergens != null && product.allergens!.isNotEmpty)
                 ExpansionTile(
-                  title: const Text("Allergeni"), // TODO: Localize
+                  title: Text(l10n.productAllergens),
                   initiallyExpanded: true,
                   children: [
                     Padding(
@@ -102,7 +95,6 @@ Future<void> showProductDetailsBottomSheet(
   );
 }
 
-// Widget helper per le righe dei dettagli
 Widget _buildDetailRow(BuildContext context, String label, Widget valueWidget) {
   return Padding(
     padding: const EdgeInsets.symmetric(vertical: 8.0),
@@ -116,9 +108,8 @@ Widget _buildDetailRow(BuildContext context, String label, Widget valueWidget) {
   );
 }
 
-// Widget helper per il Nutri-Score
-Widget _getNutriScoreWidget(BuildContext context, String? score) {
-  if (score == null || score.isEmpty) return const Text("N/D");
+Widget _getNutriScoreWidget(AppLocalizations l10n, String? score) {
+  if (score == null || score.isEmpty) return Text(l10n.notAvailableShort);
 
   final Map<String, Color> colors = {
     'a': Colors.green.shade800,
@@ -141,19 +132,18 @@ Widget _getNutriScoreWidget(BuildContext context, String? score) {
   );
 }
 
-// Widget helper per il gruppo NOVA
-Widget _getNovaGroupWidget(BuildContext context, int? group) {
-  if (group == null) return const Text("N/D");
+Widget _getNovaGroupWidget(AppLocalizations l10n, int? group) {
+  if (group == null) return Text(l10n.notAvailableShort);
 
   final Map<int, String> descriptions = {
-    1: "Non processato",
-    2: "Poco processato",
-    3: "Processato",
-    4: "Ultra-processato",
+    1: l10n.novaGroup1,
+    2: l10n.novaGroup2,
+    3: l10n.novaGroup3,
+    4: l10n.novaGroup4,
   };
 
   return Text(
-    '$group - ${descriptions[group] ?? ""}',
+    '$group - ${descriptions[group] ?? ''}',
     style: const TextStyle(fontWeight: FontWeight.bold),
   );
 }

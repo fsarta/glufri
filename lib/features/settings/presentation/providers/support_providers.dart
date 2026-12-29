@@ -5,56 +5,57 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:glufri/features/settings/data/local_fallback_faqs.dart';
 import 'package:glufri/features/settings/data/models/faq_model.dart';
 import 'package:glufri/features/settings/presentation/providers/settings_provider.dart';
 
-/// Provider che recupera tutte le FAQ da Firestore una sola volta.
+/// Recupera le FAQ da Firestore nella lingua attiva con fallback locale offline.
 final faqListProvider = FutureProvider<List<FaqModel>>((ref) async {
-  // Leggi il provider della lingua
-  // Ottiene la locale corrente (es. Locale('it')) o null (sistema)
   final currentLocale = ref.watch(localeProvider);
 
   String languageCode;
-
   if (currentLocale != null) {
-    // Se l'utente ha scelto una lingua specifica nell'app, usiamo quella.
     languageCode = currentLocale.languageCode;
   } else {
-    // Se l'utente ha scelto "Sistema" (cioè currentLocale è null),
-    // dobbiamo scoprire qual è la lingua del dispositivo.
-    // Usiamo `WidgetsBinding` per accedere in modo sicuro alla locale di sistema.
-    // Dobbiamo usare un trucco con `ambiguate` per evitare warning con le versioni più recenti di Flutter
-    final platformLocale = ambiguate(
-      WidgetsBinding.instance,
-    )!.platformDispatcher.locale;
-    languageCode = platformLocale.languageCode;
+    languageCode = WidgetsBinding.instance.platformDispatcher.locale.languageCode;
   }
 
-  // Per sicurezza, se per qualche motivo il codice lingua non è supportato, facciamo fallback su 'en'
   const supportedLanguages = ['it', 'en', 'es', 'de', 'fr'];
   if (!supportedLanguages.contains(languageCode)) {
     languageCode = 'en';
   }
 
-  final snapshot = await FirebaseFirestore.instance
-      .collection('faqs')
-      .orderBy('order')
-      .get();
+  try {
+    final snapshot = await FirebaseFirestore.instance
+        .collection('faqs')
+        .orderBy('order')
+        .get()
+        .timeout(const Duration(seconds: 4));
 
-  // Passa il languageCode al costruttore
-  return snapshot.docs
-      .map((doc) => FaqModel.fromFirestore(doc, languageCode))
-      .toList();
+    final remoteFaqs = snapshot.docs
+        .map((doc) => FaqModel.fromFirestore(doc, languageCode))
+        .toList();
+
+    if (remoteFaqs.isNotEmpty) {
+      return remoteFaqs;
+    }
+  } catch (e) {
+    debugPrint('[FAQ] Fallback locale usato (errore/offline Firestore): $e');
+  }
+
+  return getLocalFallbackFaqs(languageCode);
 });
-
-T? ambiguate<T>(T? value) => value;
 
 class FaqSearchNotifier extends StateNotifier<String> {
   Timer? _debounce;
   FaqSearchNotifier() : super('');
 
-  void setSearchQuery(String query) {
+  void setSearchQuery(String query, {bool immediate = false}) {
     if (_debounce?.isActive ?? false) _debounce!.cancel();
+    if (immediate || query.isEmpty) {
+      state = query;
+      return;
+    }
     _debounce = Timer(const Duration(milliseconds: 250), () {
       state = query;
     });
@@ -72,10 +73,8 @@ final faqSearchNotifierProvider =
       return FaqSearchNotifier();
     });
 
-// `filteredFaqProvider` ora deve ascoltare il nuovo notifier
 final filteredFaqProvider = Provider<List<FaqModel>>((ref) {
   final allFaqs = ref.watch(faqListProvider).valueOrNull ?? [];
-  // 3. Ascolta il nuovo provider invece del vecchio
   final query = ref.watch(faqSearchNotifierProvider).toLowerCase().trim();
 
   if (query.isEmpty) {
@@ -91,5 +90,3 @@ final filteredFaqProvider = Provider<List<FaqModel>>((ref) {
     return questionMatch || answerMatch || keywordMatch;
   }).toList();
 });
-
-final faqSearchQueryProvider = StateProvider<String>((ref) => '');

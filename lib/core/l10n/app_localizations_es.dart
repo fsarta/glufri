@@ -561,8 +561,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get light => 'Claro';
 
   @override
-  String get privacyPolicyBody =>
-      'Tu privacidad es importante para nosotros.\n\n1. Almacenamiento local: Las compras, presupuestos, favoritos y listas de la compra se guardan localmente en tu dispositivo con Hive.\n\n2. Copia de seguridad opcional en la nube (Firebase): Si inicias sesión con una cuenta (correo o Google) y usas el respaldo en la nube, tus datos se transmiten y almacenan de forma segura en Google Firebase (Authentication y Cloud Firestore) asociados únicamente a tu ID de usuario.\n\n3. Publicidad (Google AdMob): En el plan gratuito, la aplicación muestra anuncios banner proporcionados por Google AdMob, que puede procesar identificadores del dispositivo y datos de uso según su propia política de privacidad.\n\n4. Búsqueda de productos (Open Food Facts): Al escanear un código de barras, la app envía solo el código a la API pública de Open Food Facts.\n\n5. Eliminación de datos: Puedes eliminar permanentemente tu cuenta y todos tus datos en la nube directamente desde Ajustes.\n\nPara consultas sobre privacidad: privacy@glufri.app';
+  String privacyPolicyBody(String controller, String email) {
+    return 'Política de Privacidad (RGPD – Reg. UE 2016/679)\n\n1. Responsable del tratamiento\nResponsable: $controller\nContacto de privacidad: $email\n\n2. Almacenamiento local en el dispositivo\nLas compras, presupuestos, favoritos y listas de la compra se guardan localmente en tu dispositivo mediante Hive. Sin cuenta en la nube, estos datos permanecen solo en tu dispositivo.\n\n3. Copia de seguridad en la nube opcional (Firebase)\nSi decides iniciar sesión con correo electrónico o Google Sign-In, tus datos se transmiten y almacenan en Google Firebase (Authentication y Cloud Firestore), vinculados exclusivamente a tu ID de usuario.\nBase legal: ejecución del servicio solicitado (Art. 6(1)(b) RGPD).\n\n4. Publicidad y consentimiento RGPD (Google AdMob)\nPara los usuarios del plan gratuito, la aplicación muestra anuncios banner e intersticiales de Google AdMob. En la UE/EEE/Reino Unido, los anuncios personalizados solo se solicitan con consentimiento mediante Google UMP.\nBase legal: consentimiento (Art. 6(1)(a) RGPD) o interés legítimo para anuncios no personalizados.\nPuedes modificar o retirar tu consentimiento en Ajustes → Preferencias de privacidad de anuncios.\n\n5. Compras dentro de la aplicación (Google Play / App Store)\nLas suscripciones Glufri Pro son gestionadas directamente por las tiendas oficiales. La app no recopila ni almacena datos de pago.\n\n6. Búsqueda de productos (Open Food Facts)\nAl escanear un código de barras, solo se envía dicho código a la API pública de Open Food Facts para obtener información del producto.\n\n7. Correos de soporte\nSi contactas con soporte por correo, puedes elegir si adjuntar información técnica de depuración (versión, SO, ID de usuario opcional, estado Pro). Se usa solo para responder a tu solicitud.\n\n8. Conservación y derechos (Art. 15–22 RGPD)\nLos datos en la nube se conservan mientras la cuenta esté activa. Puedes:\n• Acceder y exportar tus datos en CSV/PDF (portabilidad).\n• Rectificar compras, listas, presupuestos y favoritos en la app.\n• Eliminar definitivamente tu cuenta y datos en la nube en Ajustes → Eliminar cuenta.\n• Retirar el consentimiento publicitario en Ajustes → Preferencias de privacidad de anuncios.\n• Presentar una reclamación ante la Autoridad de Protección de Datos competente.\n\nPara consultas de privacidad: $email';
+  }
 
   @override
   String get privacyPolicyTitle => 'Política de Privacidad';
@@ -1110,4 +1111,142 @@ class AppLocalizationsEs extends AppLocalizations {
   String budgetExceededOnSave(String amount) {
     return '¡Compra guardada! Atención: presupuesto mensual superado por $amount €.';
   }
+
+  @override
+  String get faqSearchHint => 'Buscar una pregunta...';
+
+  @override
+  String get faqLoadError => 'Error al cargar las preguntas frecuentes.';
+
+  @override
+  String get faqNoResults => 'No se encontraron respuestas.';
+
+  @override
+  String get faqNotFoundPrompt => '¿No encontraste tu respuesta?';
+
+  @override
+  String get contactSupport => 'Contactar soporte';
+
+  @override
+  String get reportIssueTitle => 'Contactar Soporte';
+
+  @override
+  String get reportIssueCategoryPrompt =>
+      'Elige una categoría para ayudarnos a entender mejor el problema.';
+
+  @override
+  String get reportCategoryTechnical => 'Problema técnico';
+
+  @override
+  String get reportCategoryFeature => 'Pregunta sobre una función';
+
+  @override
+  String get reportCategorySuggestion => 'Sugerencia';
+
+  @override
+  String get reportCategoryOther => 'Otro';
+
+  @override
+  String get reportIssueDescriptionPrompt =>
+      'Describe tu problema o sugerencia en detalle.';
+
+  @override
+  String get reportIssueDescriptionHint =>
+      'Cuantos más detalles aportes, mejor podremos ayudarte...';
+
+  @override
+  String get reportIssueAttachDebug => 'Adjuntar información de depuración';
+
+  @override
+  String get reportIssueAttachDebugSubtitle =>
+      'Ayuda a resolver el problema más rápido.';
+
+  @override
+  String get reportIssueSendButton => 'Enviar informe por correo';
+
+  @override
+  String reportIssueEmailError(String email) {
+    return 'No se pudo abrir la app de correo. Contáctanos en $email';
+  }
+
+  @override
+  String get reportIssueEmailBodyIntro =>
+      'Describe aquí tu problema o sugerencia:';
+
+  @override
+  String reportIssueEmailSubject(String category) {
+    return 'Soporte Glufri: [$category]';
+  }
+
+  @override
+  String get reportIssueDebugNotice =>
+      'No modifiques la información técnica siguiente.';
+
+  @override
+  String get settingsInfoSection => 'Información y Privacidad';
+
+  @override
+  String get settingsPrivacyPreferences =>
+      'Preferencias de privacidad de anuncios';
+
+  @override
+  String get settingsPrivacyPreferencesSubtitle =>
+      'Gestiona el consentimiento RGPD de Google AdMob.';
+
+  @override
+  String get privacyPreferencesUpdated =>
+      'Preferencias de privacidad actualizadas.';
+
+  @override
+  String get privacyPreferencesUnavailable =>
+      'Las preferencias de privacidad de anuncios no son necesarias o no están disponibles ahora.';
+
+  @override
+  String get aboutAppTitle => 'Acerca de Glufri';
+
+  @override
+  String get aboutAppDescription =>
+      'Controla fácilmente tus compras sin gluten, presupuestos mensuales, listas de la compra y productos favoritos.';
+
+  @override
+  String appVersionLabel(String version) {
+    return 'Versión $version';
+  }
+
+  @override
+  String get openSourceLicenses => 'Licencias de código abierto';
+
+  @override
+  String get openFoodFactsAttributionTitle => 'Atribución a Open Food Facts';
+
+  @override
+  String get openFoodFactsAttributionBody =>
+      'Los datos de productos provienen de la base de datos abierta Open Food Facts (licencia ODbL).';
+
+  @override
+  String get openFoodFactsVisit => 'Visitar Open Food Facts';
+
+  @override
+  String get productProcessingNova => 'Procesamiento (NOVA)';
+
+  @override
+  String get productIngredients => 'Ingredientes';
+
+  @override
+  String get productAllergens => 'Alérgenos';
+
+  @override
+  String get notAvailableShort => 'N/D';
+
+  @override
+  String get novaGroup1 => 'No procesado';
+
+  @override
+  String get novaGroup2 => 'Poco procesado';
+
+  @override
+  String get novaGroup3 => 'Procesado';
+
+  @override
+  String get novaGroup4 => 'Ultraprocesado';
 }

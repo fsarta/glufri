@@ -9,6 +9,7 @@ import 'package:glufri/features/monetization/presentation/providers/monetization
 import 'package:glufri/features/settings/presentation/providers/settings_provider.dart';
 import 'package:glufri/features/settings/presentation/screens/settings_screen.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 class MockThemeModeNotifier extends StateNotifier<ThemeMode>
     with Mock
@@ -37,6 +38,13 @@ void main() {
   late MockThemeModeNotifier mockThemeModeNotifier;
   late MockLocaleNotifier mockLocaleNotifier;
 
+  final mockPackageInfo = PackageInfo(
+    appName: 'Glufri',
+    packageName: 'com.example.glufri',
+    version: '1.0.0',
+    buildNumber: '1',
+  );
+
   Future<void> pumpSettingsScreen(WidgetTester tester) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -46,6 +54,9 @@ void main() {
           userProvider.overrideWith((ref) => MockUserNotifier()),
           isProUserProvider.overrideWithValue(false),
           hasConnectionProvider.overrideWithValue(true),
+          appPackageInfoProvider.overrideWith(
+            (ref) => Future.value(mockPackageInfo),
+          ),
         ],
         child: const MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -58,16 +69,22 @@ void main() {
   }
 
   group('SettingsScreen', () {
-    testWidgets('displays initial values from providers correctly', (
+    testWidgets('displays initial values and Info/Privacy entries correctly', (
       tester,
     ) async {
       mockThemeModeNotifier = MockThemeModeNotifier(ThemeMode.dark);
       mockLocaleNotifier = MockLocaleNotifier(const Locale('it'));
 
       await pumpSettingsScreen(tester);
+      await tester.pumpAndSettle();
 
       expect(find.text('Scuro'), findsOneWidget);
       expect(find.text('Italiano'), findsOneWidget);
+      expect(find.text('Informativa Privacy'), findsOneWidget);
+      expect(find.text('Preferenze privacy annunci'), findsOneWidget);
+      expect(find.text('Aiuto e Supporto'), findsOneWidget);
+      expect(find.text('Info su Glufri'), findsOneWidget);
+      expect(find.text('Versione 1.0.0 (1)'), findsOneWidget);
     });
 
     testWidgets('calls setThemeMode on notifier when a new theme is selected', (

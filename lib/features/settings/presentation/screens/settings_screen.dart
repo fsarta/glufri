@@ -2,8 +2,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:glufri/core/config/app_legal_config.dart';
 import 'package:glufri/core/l10n/app_localizations.dart';
 import 'package:glufri/core/providers/connectivity_provider.dart';
+import 'package:glufri/core/services/consent_service.dart';
 import 'package:glufri/core/utils/debug_data_seeder.dart';
 import 'package:glufri/core/utils/debug_overrides.dart';
 import 'package:glufri/features/backup/domain/auth_repository.dart';
@@ -19,6 +21,7 @@ import 'package:glufri/features/settings/presentation/providers/settings_provide
 import 'package:glufri/features/settings/presentation/screens/privacy_policy_screen.dart';
 import 'package:glufri/features/settings/presentation/screens/support_screen.dart';
 import 'package:glufri/features/shopping_list/presentation/providers/shopping_list_providers.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -362,6 +365,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ],
           const Divider(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Text(
+              l10n.settingsInfoSection,
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                color: Theme.of(context).colorScheme.primary,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
           ListTile(
             leading: const Icon(Icons.privacy_tip_outlined),
             title: Text(l10n.settingsPrivacyPolicy),
@@ -372,6 +385,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             },
           ),
           ListTile(
+            leading: const Icon(Icons.tune_outlined),
+            title: Text(l10n.settingsPrivacyPreferences),
+            subtitle: Text(l10n.settingsPrivacyPreferencesSubtitle),
+            onTap: () => _openPrivacyPreferences(context, l10n),
+          ),
+          ListTile(
             leading: const Icon(Icons.support_agent_outlined),
             title: Text(l10n.helpAndSupport),
             onTap: () {
@@ -380,6 +399,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               );
             },
           ),
+          _AboutAppTile(l10n: l10n),
           if (kDebugMode) ...[
             const Divider(thickness: 2, color: Colors.blueGrey),
             Padding(
@@ -460,6 +480,129 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             const Divider(thickness: 2, color: Colors.blueGrey),
           ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openPrivacyPreferences(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) async {
+    final error = await ref
+        .read(consentServiceProvider)
+        .showPrivacyOptionsForm();
+    if (!mounted || !context.mounted) return;
+
+    if (error == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.privacyPreferencesUpdated)));
+    } else if (error == 'not_required' || error == 'unsupported') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.privacyPreferencesUnavailable)),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.genericError(error)),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    }
+  }
+}
+
+class _AboutAppTile extends ConsumerWidget {
+  final AppLocalizations l10n;
+  const _AboutAppTile({required this.l10n});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pkgAsync = ref.watch(appPackageInfoProvider);
+    final versionText = pkgAsync.whenOrNull(
+      data: (info) => '${info.version} (${info.buildNumber})',
+    );
+
+    return ListTile(
+      leading: const Icon(Icons.info_outline),
+      title: Text(l10n.aboutAppTitle),
+      subtitle: versionText != null
+          ? Text(l10n.appVersionLabel(versionText))
+          : null,
+      onTap: () => _showAboutDialog(context, versionText),
+    );
+  }
+
+  void _showAboutDialog(BuildContext context, String? versionText) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Row(
+          children: [
+            Icon(
+              Icons.eco_outlined,
+              color: Theme.of(ctx).colorScheme.primary,
+            ),
+            const SizedBox(width: 8),
+            Expanded(child: Text(l10n.aboutAppTitle)),
+          ],
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (versionText != null) ...[
+                Text(
+                  l10n.appVersionLabel(versionText),
+                  style: Theme.of(ctx).textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+              Text(l10n.aboutAppDescription),
+              const Divider(height: 24),
+              Text(
+                l10n.openFoodFactsAttributionTitle,
+                style: Theme.of(ctx).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                l10n.openFoodFactsAttributionBody,
+                style: Theme.of(ctx).textTheme.bodySmall,
+              ),
+              TextButton.icon(
+                style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                icon: const Icon(Icons.open_in_new, size: 16),
+                label: Text(l10n.openFoodFactsVisit),
+                onPressed: () async {
+                  final uri = Uri.parse(AppLegalConfig.openFoodFactsUrl);
+                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                },
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              showLicensePage(
+                context: context,
+                applicationName: 'Glufri',
+                applicationVersion: versionText,
+              );
+            },
+            child: Text(l10n.openSourceLicenses),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(l10n.close),
+          ),
         ],
       ),
     );

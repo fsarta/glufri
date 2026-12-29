@@ -1085,8 +1085,8 @@ abstract class AppLocalizations {
   /// No description provided for @privacyPolicyBody.
   ///
   /// In it, this message translates to:
-  /// **'La tua privacy è importante per noi.\n\n1. Archiviazione locale: Gli acquisti, i budget, i preferiti e le liste della spesa vengono salvati localmente sul tuo dispositivo tramite Hive.\n\n2. Backup cloud opzionale (Firebase): Se scegli di accedere con un account (email o Google) e utilizzare il backup cloud, i tuoi dati vengono trasmessi e archiviati in sicurezza su Google Firebase (Authentication e Cloud Firestore) associati esclusivamente al tuo ID utente.\n\n3. Pubblicità (Google AdMob): Per gli utenti del piano gratuito, l\'app mostra banner pubblicitari forniti da Google AdMob, che può trattare identificatori del dispositivo e dati di utilizzo in conformità alla propria informativa sulla privacy.\n\n4. Ricerca prodotti (Open Food Facts): Quando scansioni un codice a barre, l\'app invia solo il codice a barre all\'API pubblica di Open Food Facts per recuperare le informazioni del prodotto.\n\n5. Cancellazione dei dati: Puoi eliminare definitivamente il tuo account e tutti i dati associati nel cloud direttamente dalla schermata Impostazioni.\n\nPer domande o richieste relative alla privacy, contatta: privacy@glufri.app'**
-  String get privacyPolicyBody;
+  /// **'Informativa sul trattamento dei dati personali (GDPR – Reg. UE 2016/679)\n\n1. Titolare del trattamento\nTitolare: {controller}\nContatto privacy: {email}\n\n2. Archiviazione locale sul dispositivo\nAcquisti, budget, prodotti preferiti e liste della spesa vengono salvati localmente sul tuo dispositivo tramite Hive. Senza un account cloud, questi dati restano solo sul dispositivo.\n\n3. Backup cloud opzionale (Firebase)\nSe scegli di accedere con email o Google Sign-In, i tuoi dati vengono trasmessi e archiviati su Google Firebase (Authentication e Cloud Firestore), associati esclusivamente al tuo ID utente.\nBase giuridica: esecuzione del servizio richiesto (Art. 6(1)(b) GDPR).\n\n4. Pubblicità e consenso GDPR (Google AdMob)\nPer gli utenti del piano gratuito l\'app mostra annunci banner e interstitial forniti da Google AdMob. Nell\'UE/SEE/UK gli annunci personalizzati vengono richiesti solo previo consenso tramite Google UMP.\nBase giuridica: consenso dell\'utente (Art. 6(1)(a) GDPR) o legittimo interesse per annunci non personalizzati.\nPuoi modificare o revocare le tue scelte in qualsiasi momento da Impostazioni → Preferenze privacy annunci.\n\n5. Acquisti in-app (Google Play / App Store)\nEventuali abbonamenti Glufri Pro sono gestiti direttamente dagli store ufficiali (Google Play / App Store). L\'app non raccoglie né conserva i dati della tua carta di pagamento.\n\n6. Ricerca prodotti (Open Food Facts)\nQuando scansioni un codice a barre, viene inviato solo il codice a barre all\'API pubblica di Open Food Facts per recuperare le informazioni del prodotto.\n\n7. Email di supporto\nSe scegli di contattare il supporto tramite email, puoi decidere se allegare dati tecnici di debug (versione app, sistema operativo, ID utente opzionale, stato Pro). I dati vengono usati solo per gestire la tua richiesta.\n\n8. Conservazione e diritti dell\'interessato (Art. 15–22 GDPR)\nI dati nel cloud vengono conservati finché mantieni attivo l\'account. Puoi:\n• Accedere ai tuoi dati ed esportarli in formato CSV/PDF (portabilità).\n• Rettificare acquisti, liste, budget e preferiti direttamente nell\'app.\n• Eliminare definitivamente l\'account e tutti i dati cloud da Impostazioni → Elimina Account.\n• Revocare il consenso pubblicitario da Impostazioni → Preferenze privacy annunci.\n• Presentare reclamo all\'Autorità Garante competente per la protezione dei dati personali.\n\nPer richieste privacy: {email}'**
+  String privacyPolicyBody(String controller, String email);
 
   /// No description provided for @privacyPolicyTitle.
   ///
@@ -2065,6 +2065,246 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Acquisto salvato! Attenzione: budget mensile superato di {amount} €.'**
   String budgetExceededOnSave(String amount);
+
+  /// No description provided for @faqSearchHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Cerca una domanda...'**
+  String get faqSearchHint;
+
+  /// No description provided for @faqLoadError.
+  ///
+  /// In it, this message translates to:
+  /// **'Errore nel caricare le FAQ.'**
+  String get faqLoadError;
+
+  /// No description provided for @faqNoResults.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna risposta trovata.'**
+  String get faqNoResults;
+
+  /// No description provided for @faqNotFoundPrompt.
+  ///
+  /// In it, this message translates to:
+  /// **'Non hai trovato la risposta?'**
+  String get faqNotFoundPrompt;
+
+  /// No description provided for @contactSupport.
+  ///
+  /// In it, this message translates to:
+  /// **'Contatta il supporto'**
+  String get contactSupport;
+
+  /// No description provided for @reportIssueTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Contatta il Supporto'**
+  String get reportIssueTitle;
+
+  /// No description provided for @reportIssueCategoryPrompt.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli una categoria per aiutarci a capire meglio il problema.'**
+  String get reportIssueCategoryPrompt;
+
+  /// No description provided for @reportCategoryTechnical.
+  ///
+  /// In it, this message translates to:
+  /// **'Problema tecnico'**
+  String get reportCategoryTechnical;
+
+  /// No description provided for @reportCategoryFeature.
+  ///
+  /// In it, this message translates to:
+  /// **'Domanda su una funzionalità'**
+  String get reportCategoryFeature;
+
+  /// No description provided for @reportCategorySuggestion.
+  ///
+  /// In it, this message translates to:
+  /// **'Suggerimento'**
+  String get reportCategorySuggestion;
+
+  /// No description provided for @reportCategoryOther.
+  ///
+  /// In it, this message translates to:
+  /// **'Altro'**
+  String get reportCategoryOther;
+
+  /// No description provided for @reportIssueDescriptionPrompt.
+  ///
+  /// In it, this message translates to:
+  /// **'Descrivi il tuo problema o suggerimento nel dettaglio.'**
+  String get reportIssueDescriptionPrompt;
+
+  /// No description provided for @reportIssueDescriptionHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Più dettagli fornisci, meglio potremo aiutarti...'**
+  String get reportIssueDescriptionHint;
+
+  /// No description provided for @reportIssueAttachDebug.
+  ///
+  /// In it, this message translates to:
+  /// **'Allega informazioni di debug'**
+  String get reportIssueAttachDebug;
+
+  /// No description provided for @reportIssueAttachDebugSubtitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Aiuta a risolvere il problema più velocemente.'**
+  String get reportIssueAttachDebugSubtitle;
+
+  /// No description provided for @reportIssueSendButton.
+  ///
+  /// In it, this message translates to:
+  /// **'Invia segnalazione via email'**
+  String get reportIssueSendButton;
+
+  /// No description provided for @reportIssueEmailError.
+  ///
+  /// In it, this message translates to:
+  /// **'Impossibile aprire l\'app di posta. Contattaci a {email}'**
+  String reportIssueEmailError(String email);
+
+  /// No description provided for @reportIssueEmailBodyIntro.
+  ///
+  /// In it, this message translates to:
+  /// **'Descrivi qui il tuo problema o suggerimento:'**
+  String get reportIssueEmailBodyIntro;
+
+  /// No description provided for @reportIssueEmailSubject.
+  ///
+  /// In it, this message translates to:
+  /// **'Supporto Glufri: [{category}]'**
+  String reportIssueEmailSubject(String category);
+
+  /// No description provided for @reportIssueDebugNotice.
+  ///
+  /// In it, this message translates to:
+  /// **'Non modificare le informazioni tecniche sottostanti.'**
+  String get reportIssueDebugNotice;
+
+  /// No description provided for @settingsInfoSection.
+  ///
+  /// In it, this message translates to:
+  /// **'Informazioni e Privacy'**
+  String get settingsInfoSection;
+
+  /// No description provided for @settingsPrivacyPreferences.
+  ///
+  /// In it, this message translates to:
+  /// **'Preferenze privacy annunci'**
+  String get settingsPrivacyPreferences;
+
+  /// No description provided for @settingsPrivacyPreferencesSubtitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Gestisci il consenso GDPR per Google AdMob.'**
+  String get settingsPrivacyPreferencesSubtitle;
+
+  /// No description provided for @privacyPreferencesUpdated.
+  ///
+  /// In it, this message translates to:
+  /// **'Preferenze privacy aggiornate.'**
+  String get privacyPreferencesUpdated;
+
+  /// No description provided for @privacyPreferencesUnavailable.
+  ///
+  /// In it, this message translates to:
+  /// **'Le preferenze privacy annunci non sono richieste o non sono disponibili al momento.'**
+  String get privacyPreferencesUnavailable;
+
+  /// No description provided for @aboutAppTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Info su Glufri'**
+  String get aboutAppTitle;
+
+  /// No description provided for @aboutAppDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Traccia facilmente i tuoi acquisti senza glutine, budget mensili, liste della spesa e prodotti preferiti.'**
+  String get aboutAppDescription;
+
+  /// No description provided for @appVersionLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Versione {version}'**
+  String appVersionLabel(String version);
+
+  /// No description provided for @openSourceLicenses.
+  ///
+  /// In it, this message translates to:
+  /// **'Licenze open-source'**
+  String get openSourceLicenses;
+
+  /// No description provided for @openFoodFactsAttributionTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Attribuzione Open Food Facts'**
+  String get openFoodFactsAttributionTitle;
+
+  /// No description provided for @openFoodFactsAttributionBody.
+  ///
+  /// In it, this message translates to:
+  /// **'I dati sui prodotti alimentari provengono dal database aperto Open Food Facts (licenza ODbL).'**
+  String get openFoodFactsAttributionBody;
+
+  /// No description provided for @openFoodFactsVisit.
+  ///
+  /// In it, this message translates to:
+  /// **'Visita Open Food Facts'**
+  String get openFoodFactsVisit;
+
+  /// No description provided for @productProcessingNova.
+  ///
+  /// In it, this message translates to:
+  /// **'Processazione (NOVA)'**
+  String get productProcessingNova;
+
+  /// No description provided for @productIngredients.
+  ///
+  /// In it, this message translates to:
+  /// **'Ingredienti'**
+  String get productIngredients;
+
+  /// No description provided for @productAllergens.
+  ///
+  /// In it, this message translates to:
+  /// **'Allergeni'**
+  String get productAllergens;
+
+  /// No description provided for @notAvailableShort.
+  ///
+  /// In it, this message translates to:
+  /// **'N/D'**
+  String get notAvailableShort;
+
+  /// No description provided for @novaGroup1.
+  ///
+  /// In it, this message translates to:
+  /// **'Non processato'**
+  String get novaGroup1;
+
+  /// No description provided for @novaGroup2.
+  ///
+  /// In it, this message translates to:
+  /// **'Poco processato'**
+  String get novaGroup2;
+
+  /// No description provided for @novaGroup3.
+  ///
+  /// In it, this message translates to:
+  /// **'Processato'**
+  String get novaGroup3;
+
+  /// No description provided for @novaGroup4.
+  ///
+  /// In it, this message translates to:
+  /// **'Ultra-processato'**
+  String get novaGroup4;
 }
 
 class _AppLocalizationsDelegate

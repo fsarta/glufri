@@ -6,38 +6,64 @@ import 'package:glufri/core/l10n/app_localizations.dart';
 import 'package:glufri/features/settings/presentation/providers/support_providers.dart';
 import 'package:glufri/features/settings/presentation/screens/report_issue_screen.dart';
 
-class SupportScreen extends ConsumerWidget {
+class SupportScreen extends ConsumerStatefulWidget {
   const SupportScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SupportScreen> createState() => _SupportScreenState();
+}
+
+class _SupportScreenState extends ConsumerState<SupportScreen> {
+  late final TextEditingController _searchController;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController = TextEditingController(
+      text: ref.read(faqSearchNotifierProvider),
+    );
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final faqs = ref.watch(filteredFaqProvider);
     final faqsAsync = ref.watch(faqListProvider);
+    final query = ref.watch(faqSearchNotifierProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.helpAndSupport),
-      ),
+      appBar: AppBar(title: Text(l10n.helpAndSupport)),
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: TextField(
-              onChanged: (value) => ref
-                  .read(faqSearchNotifierProvider.notifier)
-                  .setSearchQuery(value),
+              controller: _searchController,
+              onChanged: (value) {
+                setState(() {});
+                ref
+                    .read(faqSearchNotifierProvider.notifier)
+                    .setSearchQuery(value);
+              },
               decoration: InputDecoration(
-                hintText: "Cerca una domanda...", // TODO: Localize
+                hintText: l10n.faqSearchHint,
                 prefixIcon: const Icon(Icons.search),
-                suffixIcon: ref.watch(faqSearchNotifierProvider).isNotEmpty
+                suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
+                        tooltip: l10n.cancel,
                         icon: const Icon(Icons.clear),
                         onPressed: () {
-                          // Questo resetta il Notifier
+                          _searchController.clear();
+                          setState(() {});
                           ref
                               .read(faqSearchNotifierProvider.notifier)
-                              .setSearchQuery('');
+                              .setSearchQuery('', immediate: true);
                         },
                       )
                     : null,
@@ -50,15 +76,10 @@ class SupportScreen extends ConsumerWidget {
           Expanded(
             child: faqsAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, st) => Center(
-                child: Text("Errore nel caricare le FAQ"),
-              ), // TODO: Localize
+              error: (err, st) => Center(child: Text(l10n.faqLoadError)),
               data: (_) {
-                if (faqs.isEmpty &&
-                    ref.watch(faqSearchQueryProvider).isNotEmpty) {
-                  return const Center(
-                    child: Text("Nessuna risposta trovata."),
-                  ); //TODO: Localize
+                if (faqs.isEmpty && query.trim().isNotEmpty) {
+                  return Center(child: Text(l10n.faqNoResults));
                 }
                 return ListView.builder(
                   itemCount: faqs.length,
@@ -72,9 +93,12 @@ class SupportScreen extends ConsumerWidget {
                             horizontal: 16.0,
                             vertical: 8.0,
                           ),
-                          child: Text(
-                            faq.answer,
-                            style: Theme.of(context).textTheme.bodyMedium,
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              faq.answer,
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
                           ),
                         ),
                       ],
@@ -84,13 +108,12 @@ class SupportScreen extends ConsumerWidget {
               },
             ),
           ),
-          // Pulsante per passare al Livello 2
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(16.0),
               child: Column(
                 children: [
-                  const Text("Non hai trovato la risposta?"), // TODO:Localize
+                  Text(l10n.faqNotFoundPrompt),
                   const SizedBox(height: 8),
                   FilledButton.icon(
                     onPressed: () {
@@ -101,7 +124,7 @@ class SupportScreen extends ConsumerWidget {
                       );
                     },
                     icon: const Icon(Icons.contact_support_outlined),
-                    label: const Text("Contatta il supporto"), // TODO: Localize
+                    label: Text(l10n.contactSupport),
                   ),
                 ],
               ),

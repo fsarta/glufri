@@ -4,11 +4,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:glufri/core/services/consent_service.dart';
 import 'package:glufri/features/budget/data/models/budget_model.dart';
 import 'package:glufri/features/favorites/data/models/favorite_product_model.dart';
 import 'package:glufri/features/shopping_list/data/models/shopping_list_item_model.dart';
 import 'package:glufri/features/shopping_list/data/models/shopping_list_model.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -41,15 +41,10 @@ Future<void> _initializeGoogleSignInIfNeeded() async {
 }
 
 Future<void> _initializeMobileAdsIfSupported() async {
-  if (kIsWeb ||
-      (defaultTargetPlatform != TargetPlatform.android &&
-          defaultTargetPlatform != TargetPlatform.iOS)) {
-    return;
-  }
   try {
-    await MobileAds.instance.initialize();
+    await ConsentService().gatherConsentAndInitializeAds();
   } catch (e) {
-    debugPrint('Warning: MobileAds.initialize failed: $e');
+    debugPrint('Warning: Consent/MobileAds initialization failed: $e');
   }
 }
 
