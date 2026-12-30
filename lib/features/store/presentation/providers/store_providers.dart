@@ -8,6 +8,7 @@ import 'package:glufri/features/backup/domain/auth_repository.dart';
 import 'package:glufri/features/backup/domain/sync_service.dart';
 import 'package:glufri/features/backup/presentation/providers/user_provider.dart';
 import 'package:glufri/features/purchase/data/datasources/purchase_local_datasource.dart';
+import 'package:glufri/features/purchase/data/models/purchase_model.dart';
 import 'package:glufri/features/purchase/presentation/providers/purchase_providers.dart';
 import 'package:glufri/features/store/data/models/store_model.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -95,6 +96,73 @@ final allKnownStoreNamesProvider = Provider<List<StoreAutocompleteOption>>((
   }
 
   return options;
+});
+
+/// Statistiche aggregate degli acquisti per singolo supermercato.
+class StorePurchaseStats {
+  final int purchaseCount;
+  final double totalSpent;
+  final double glutenFreeSpent;
+  final DateTime? lastPurchaseDate;
+
+  const StorePurchaseStats({
+    required this.purchaseCount,
+    required this.totalSpent,
+    required this.glutenFreeSpent,
+    this.lastPurchaseDate,
+  });
+}
+
+/// Calcola una mappa normalizzata (`nome.trim().toLowerCase()`) con le statistiche per negozio.
+Map<String, StorePurchaseStats> computeStoreStatsMap(
+  List<PurchaseModel> purchases,
+) {
+  final counts = <String, int>{};
+  final totals = <String, double>{};
+  final gfTotals = <String, double>{};
+  final lastDates = <String, DateTime>{};
+
+  for (final p in purchases) {
+    final raw = p.store?.trim() ?? '';
+    if (raw.isEmpty) continue;
+    final key = raw.toLowerCase();
+    counts[key] = (counts[key] ?? 0) + 1;
+    totals[key] = (totals[key] ?? 0.0) + p.total;
+    gfTotals[key] = (gfTotals[key] ?? 0.0) + p.totalGlutenFree;
+    final existingDate = lastDates[key];
+    if (existingDate == null || p.date.isAfter(existingDate)) {
+      lastDates[key] = p.date;
+    }
+  }
+
+  return {
+    for (final key in counts.keys)
+      key: StorePurchaseStats(
+        purchaseCount: counts[key]!,
+        totalSpent: totals[key]!,
+        glutenFreeSpent: gfTotals[key]!,
+        lastPurchaseDate: lastDates[key],
+      ),
+  };
+}
+
+final storeStatsMapProvider = Provider<Map<String, StorePurchaseStats>>((ref) {
+  final purchases = ref.watch(allPurchasesProvider).valueOrNull ?? const [];
+  return computeStoreStatsMap(purchases);
+});
+
+/// Restituisce lo [StoreModel] salvato corrispondente al nome negozio (case-insensitive).
+final savedStoreByNameProvider = Provider.family<StoreModel?, String?>((
+  ref,
+  storeName,
+) {
+  final normalized = storeName?.trim().toLowerCase() ?? '';
+  if (normalized.isEmpty) return null;
+  final saved = ref.watch(storeListProvider).valueOrNull ?? const [];
+  for (final store in saved) {
+    if (store.name.trim().toLowerCase() == normalized) return store;
+  }
+  return null;
 });
 
 final storeActionsProvider = Provider<StoreActions>((ref) {

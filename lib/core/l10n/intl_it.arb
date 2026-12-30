@@ -604,5 +604,84 @@
         "type": "int"
       }
     }
+  },
+  "receiptTitle": "Scontrino",
+  "receiptAddPhoto": "Allega foto scontrino",
+  "receiptAttached": "Scontrino allegato",
+  "receiptReplacePhoto": "Sostituisci scontrino",
+  "receiptRemovePhoto": "Rimuovi scontrino",
+  "receiptViewFullScreen": "Visualizza scontrino",
+  "storeFilterHistoryTooltip": "Mostra spese in questo supermercato",
+  "storeStatsSummary": "{count} spese · {total} €",
+  "storeSaveDetailsButton": "Salva scheda supermercato",
+  "storeEditDetailsTooltip": "Modifica scheda supermercato",
+  "celiacVoucherTitle": "Modalità Buono Celiachia (ASL/SSN)",
+  "celiacVoucherSubtitle": "Imposta rapidamente il tetto mensile erogabile per il senza glutine (D.M. 10 agosto 2018).",
+  "celiacVoucherShort": "Buono Celiachia",
+  "celiacVoucherActiveLabel": "Buono Celiachia (Senza Glutine)",
+  "celiacVoucherPresetApplied": "Buono Celiachia impostato a {amount} €",
+  "celiacVoucherAge6m5y": "6m–5a",
+  "celiacVoucherAge6_9": "6–9a",
+  "celiacVoucherAge10_13M": "10–13a M",
+  "celiacVoucherAge10_13F": "10–13a F",
+  "celiacVoucherAge14_17M": "14–17a M",
+  "celiacVoucherAge14_17F": "14–17a F",
+  "celiacVoucherAge18_59M": "18–59a M",
+  "celiacVoucherAge18_59F": "18–59a F",
+  "celiacVoucherAge60M": "60+ M",
+  "celiacVoucherAge60F": "60+ F",
+  "statisticsTitle": "Statistiche",
+  "statisticsRange6Months": "6 mesi",
+  "statisticsRange12Months": "12 mesi",
+  "statisticsTotalPeriod": "Totale periodo",
+  "statisticsAverageTicket": "Media a spesa",
+  "statisticsAverageMonthly": "Media mensile",
+  "statisticsMonthlyTrend": "Andamento mensile",
+  "statisticsMonthlyHint": "Tocca una barra per vedere il dettaglio del mese.",
+  "statisticsBreakdownTitle": "Senza Glutine vs Altro",
+  "statisticsTopStoresTitle": "Classifica supermercati",
+  "statisticsNoData": "Nessun acquisto nel periodo selezionato.",
+  "statisticsPurchasesShort": "{count} spese",
+  "statisticsGfShare": "{percent}% SG",
+  "statisticsAverageShort": "Media {amount} €",
+  "statisticsUnnamedStore": "Supermercato non specificato",
+  "statisticsOpenTooltip": "Apri statistiche",
+  "@storeStatsSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "@celiacVoucherPresetApplied": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@statisticsPurchasesShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@statisticsGfShare": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "@statisticsAverageShort": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   }
 }

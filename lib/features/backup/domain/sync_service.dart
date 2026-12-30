@@ -348,22 +348,40 @@ class SyncService {
 
     for (final boxInfo in [
       () => Hive.boxExists('purchases_$userId').then((e) async {
-        if (e) await (await Hive.openBox<PurchaseModel>('purchases_$userId')).clear();
+        if (e) {
+          final box = await Hive.openBox<PurchaseModel>('purchases_$userId');
+          await box.deleteFromDisk();
+        }
       }),
       () => Hive.boxExists('favorites_$userId').then((e) async {
-        if (e) await (await Hive.openBox<FavoriteProductModel>('favorites_$userId')).clear();
+        if (e) {
+          final box = await Hive.openBox<FavoriteProductModel>('favorites_$userId');
+          await box.deleteFromDisk();
+        }
       }),
       () => Hive.boxExists('shopping_lists_$userId').then((e) async {
-        if (e) await (await Hive.openBox<ShoppingListModel>('shopping_lists_$userId')).clear();
+        if (e) {
+          final box = await Hive.openBox<ShoppingListModel>('shopping_lists_$userId');
+          await box.deleteFromDisk();
+        }
       }),
       () => Hive.boxExists('shopping_list_items_$userId').then((e) async {
-        if (e) await (await Hive.openBox<ShoppingListItemModel>('shopping_list_items_$userId')).clear();
+        if (e) {
+          final box = await Hive.openBox<ShoppingListItemModel>('shopping_list_items_$userId');
+          await box.deleteFromDisk();
+        }
       }),
       () => Hive.boxExists('budgets_$userId').then((e) async {
-        if (e) await (await Hive.openBox<BudgetModel>('budgets_$userId')).clear();
+        if (e) {
+          final box = await Hive.openBox<BudgetModel>('budgets_$userId');
+          await box.deleteFromDisk();
+        }
       }),
       () => Hive.boxExists('stores_$userId').then((e) async {
-        if (e) await (await Hive.openBox<StoreModel>('stores_$userId')).clear();
+        if (e) {
+          final box = await Hive.openBox<StoreModel>('stores_$userId');
+          await box.deleteFromDisk();
+        }
       }),
     ]) {
       await boxInfo();

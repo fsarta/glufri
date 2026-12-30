@@ -14,6 +14,7 @@ import 'package:glufri/features/monetization/presentation/screens/upsell_screen.
 import 'package:glufri/features/purchase/presentation/screens/purchase_history_screen.dart';
 import 'package:glufri/features/settings/presentation/screens/settings_screen.dart';
 import 'package:glufri/features/shopping_list/presentation/screens/shopping_lists_screen.dart';
+import 'package:glufri/features/statistics/presentation/screens/statistics_screen.dart';
 import 'package:glufri/features/store/presentation/screens/stores_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -191,6 +192,16 @@ class _AppDrawer extends ConsumerWidget {
             index: 3,
             isProFeature: true,
             userIsPro: isPro,
+          ),
+          ListTile(
+            leading: const Icon(Icons.bar_chart_rounded),
+            title: Text(l10n.statisticsTitle),
+            onTap: () {
+              Navigator.of(context).pop();
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const StatisticsScreen()),
+              );
+            },
           ),
           ListTile(
             leading: const Icon(Icons.storefront_outlined),

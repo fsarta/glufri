@@ -15,6 +15,8 @@ import 'package:glufri/features/purchase/presentation/providers/purchase_provide
 import 'package:glufri/features/purchase/presentation/screens/purchase_session_screen.dart';
 import 'package:glufri/features/purchase/presentation/widgets/product_details_bottom_sheet.dart';
 import 'package:glufri/features/purchase/presentation/widgets/purchase_summary_card.dart';
+import 'package:glufri/features/store/presentation/providers/store_providers.dart';
+import 'package:glufri/features/store/presentation/widgets/add_edit_store_dialog.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:screenshot/screenshot.dart';
@@ -49,6 +51,9 @@ class _PurchaseDetailScreenState extends ConsumerState<PurchaseDetailScreen> {
     final purchase = ref.watch(singlePurchaseProvider(widget.purchaseId));
     final isPro = ref.watch(isProUserProvider);
     final l10n = AppLocalizations.of(context)!;
+    final savedStore = purchase != null
+        ? ref.watch(savedStoreByNameProvider(purchase.store))
+        : null;
 
     if (allPurchasesAsync.isLoading) {
       return Scaffold(
@@ -139,6 +144,178 @@ class _PurchaseDetailScreenState extends ConsumerState<PurchaseDetailScreen> {
                     color: Theme.of(context).textTheme.bodySmall?.color,
                   ),
                 ),
+                if (savedStore != null) ...[
+                  const SizedBox(height: 12),
+                  Card(
+                    margin: EdgeInsets.zero,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .secondaryContainer
+                        .withValues(alpha: 0.45),
+                    elevation: 0,
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.storefront_outlined,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (savedStore.businessName != null &&
+                                    savedStore.businessName!.trim().isNotEmpty)
+                                  Text(
+                                    savedStore.businessName!.trim(),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleSmall
+                                        ?.copyWith(fontWeight: FontWeight.bold),
+                                  ),
+                                if (savedStore.vatNumber != null &&
+                                    savedStore.vatNumber!.trim().isNotEmpty)
+                                  Text(
+                                    'P.IVA ${savedStore.vatNumber!.trim()}',
+                                    style:
+                                        Theme.of(context).textTheme.bodySmall,
+                                  ),
+                                if (savedStore.fullAddress.isNotEmpty)
+                                  Text(
+                                    savedStore.fullAddress,
+                                    style:
+                                        Theme.of(context).textTheme.bodySmall,
+                                  ),
+                                if (savedStore.phone != null &&
+                                    savedStore.phone!.trim().isNotEmpty)
+                                  Text(
+                                    savedStore.phone!.trim(),
+                                    style:
+                                        Theme.of(context).textTheme.bodySmall,
+                                  ),
+                                if (savedStore.notes != null &&
+                                    savedStore.notes!.trim().isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 4),
+                                    child: Text(
+                                      savedStore.notes!.trim(),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                            fontStyle: FontStyle.italic,
+                                          ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            tooltip: l10n.storeEditDetailsTooltip,
+                            icon: const Icon(Icons.edit_outlined, size: 18),
+                            onPressed: () => showAddEditStoreDialog(
+                              context,
+                              store: savedStore,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ] else if (purchase.store != null &&
+                    purchase.store!.trim().isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      icon: const Icon(Icons.add_business_outlined, size: 18),
+                      label: Text(l10n.storeSaveDetailsButton),
+                      onPressed: () => showAddEditStoreDialog(
+                        context,
+                        initialName: purchase.store!.trim(),
+                      ),
+                    ),
+                  ),
+                ],
+                if (purchase.receiptImagePath != null &&
+                    purchase.receiptImagePath!.isNotEmpty &&
+                    File(purchase.receiptImagePath!).existsSync()) ...[
+                  const SizedBox(height: 12),
+                  Card(
+                    margin: EdgeInsets.zero,
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () => showDialog<void>(
+                        context: context,
+                        builder: (ctx) => Dialog.fullscreen(
+                          backgroundColor: Colors.black,
+                          child: Stack(
+                            children: [
+                              Center(
+                                child: InteractiveViewer(
+                                  child: Image.file(
+                                    File(purchase.receiptImagePath!),
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                top: 16,
+                                right: 16,
+                                child: SafeArea(
+                                  child: IconButton.filled(
+                                    icon: const Icon(Icons.close),
+                                    onPressed: () => Navigator.of(ctx).pop(),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Row(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.file(
+                                File(purchase.receiptImagePath!),
+                                width: 52,
+                                height: 52,
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    l10n.receiptTitle,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleSmall
+                                        ?.copyWith(fontWeight: FontWeight.bold),
+                                  ),
+                                  Text(
+                                    l10n.receiptViewFullScreen,
+                                    style:
+                                        Theme.of(context).textTheme.bodySmall,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Icon(Icons.zoom_in),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 24),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,

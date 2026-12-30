@@ -22,14 +22,15 @@ class PurchaseModelAdapter extends TypeAdapter<PurchaseModel> {
       store: fields[2] as String?,
       total: fields[3] as double,
       items: (fields[4] as List).cast<PurchaseItemModel>(),
-      currency: fields[5] as String,
+      currency: (fields[5] as String?) ?? 'EUR',
+      receiptImagePath: fields[6] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, PurchaseModel obj) {
     writer
-      ..writeByte(6)
+      ..writeByte(7)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -41,7 +42,9 @@ class PurchaseModelAdapter extends TypeAdapter<PurchaseModel> {
       ..writeByte(4)
       ..write(obj.items)
       ..writeByte(5)
-      ..write(obj.currency);
+      ..write(obj.currency)
+      ..writeByte(6)
+      ..write(obj.receiptImagePath);
   }
 
   @override

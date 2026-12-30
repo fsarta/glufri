@@ -2491,6 +2491,252 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Storico'**
   String get storeFromHistoryBadge;
+
+  /// No description provided for @receiptTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Scontrino'**
+  String get receiptTitle;
+
+  /// No description provided for @receiptAddPhoto.
+  ///
+  /// In it, this message translates to:
+  /// **'Allega foto scontrino'**
+  String get receiptAddPhoto;
+
+  /// No description provided for @receiptAttached.
+  ///
+  /// In it, this message translates to:
+  /// **'Scontrino allegato'**
+  String get receiptAttached;
+
+  /// No description provided for @receiptReplacePhoto.
+  ///
+  /// In it, this message translates to:
+  /// **'Sostituisci scontrino'**
+  String get receiptReplacePhoto;
+
+  /// No description provided for @receiptRemovePhoto.
+  ///
+  /// In it, this message translates to:
+  /// **'Rimuovi scontrino'**
+  String get receiptRemovePhoto;
+
+  /// No description provided for @receiptViewFullScreen.
+  ///
+  /// In it, this message translates to:
+  /// **'Visualizza scontrino'**
+  String get receiptViewFullScreen;
+
+  /// No description provided for @storeFilterHistoryTooltip.
+  ///
+  /// In it, this message translates to:
+  /// **'Mostra spese in questo supermercato'**
+  String get storeFilterHistoryTooltip;
+
+  /// No description provided for @storeStatsSummary.
+  ///
+  /// In it, this message translates to:
+  /// **'{count} spese · {total} €'**
+  String storeStatsSummary(int count, String total);
+
+  /// No description provided for @storeSaveDetailsButton.
+  ///
+  /// In it, this message translates to:
+  /// **'Salva scheda supermercato'**
+  String get storeSaveDetailsButton;
+
+  /// No description provided for @storeEditDetailsTooltip.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica scheda supermercato'**
+  String get storeEditDetailsTooltip;
+
+  /// No description provided for @celiacVoucherTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Modalità Buono Celiachia (ASL/SSN)'**
+  String get celiacVoucherTitle;
+
+  /// No description provided for @celiacVoucherSubtitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Imposta rapidamente il tetto mensile erogabile per il senza glutine (D.M. 10 agosto 2018).'**
+  String get celiacVoucherSubtitle;
+
+  /// No description provided for @celiacVoucherShort.
+  ///
+  /// In it, this message translates to:
+  /// **'Buono Celiachia'**
+  String get celiacVoucherShort;
+
+  /// No description provided for @celiacVoucherActiveLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Buono Celiachia (Senza Glutine)'**
+  String get celiacVoucherActiveLabel;
+
+  /// No description provided for @celiacVoucherPresetApplied.
+  ///
+  /// In it, this message translates to:
+  /// **'Buono Celiachia impostato a {amount} €'**
+  String celiacVoucherPresetApplied(String amount);
+
+  /// No description provided for @celiacVoucherAge6m5y.
+  ///
+  /// In it, this message translates to:
+  /// **'6m–5a'**
+  String get celiacVoucherAge6m5y;
+
+  /// No description provided for @celiacVoucherAge6_9.
+  ///
+  /// In it, this message translates to:
+  /// **'6–9a'**
+  String get celiacVoucherAge6_9;
+
+  /// No description provided for @celiacVoucherAge10_13M.
+  ///
+  /// In it, this message translates to:
+  /// **'10–13a M'**
+  String get celiacVoucherAge10_13M;
+
+  /// No description provided for @celiacVoucherAge10_13F.
+  ///
+  /// In it, this message translates to:
+  /// **'10–13a F'**
+  String get celiacVoucherAge10_13F;
+
+  /// No description provided for @celiacVoucherAge14_17M.
+  ///
+  /// In it, this message translates to:
+  /// **'14–17a M'**
+  String get celiacVoucherAge14_17M;
+
+  /// No description provided for @celiacVoucherAge14_17F.
+  ///
+  /// In it, this message translates to:
+  /// **'14–17a F'**
+  String get celiacVoucherAge14_17F;
+
+  /// No description provided for @celiacVoucherAge18_59M.
+  ///
+  /// In it, this message translates to:
+  /// **'18–59a M'**
+  String get celiacVoucherAge18_59M;
+
+  /// No description provided for @celiacVoucherAge18_59F.
+  ///
+  /// In it, this message translates to:
+  /// **'18–59a F'**
+  String get celiacVoucherAge18_59F;
+
+  /// No description provided for @celiacVoucherAge60M.
+  ///
+  /// In it, this message translates to:
+  /// **'60+ M'**
+  String get celiacVoucherAge60M;
+
+  /// No description provided for @celiacVoucherAge60F.
+  ///
+  /// In it, this message translates to:
+  /// **'60+ F'**
+  String get celiacVoucherAge60F;
+
+  /// No description provided for @statisticsTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Statistiche'**
+  String get statisticsTitle;
+
+  /// No description provided for @statisticsRange6Months.
+  ///
+  /// In it, this message translates to:
+  /// **'6 mesi'**
+  String get statisticsRange6Months;
+
+  /// No description provided for @statisticsRange12Months.
+  ///
+  /// In it, this message translates to:
+  /// **'12 mesi'**
+  String get statisticsRange12Months;
+
+  /// No description provided for @statisticsTotalPeriod.
+  ///
+  /// In it, this message translates to:
+  /// **'Totale periodo'**
+  String get statisticsTotalPeriod;
+
+  /// No description provided for @statisticsAverageTicket.
+  ///
+  /// In it, this message translates to:
+  /// **'Media a spesa'**
+  String get statisticsAverageTicket;
+
+  /// No description provided for @statisticsAverageMonthly.
+  ///
+  /// In it, this message translates to:
+  /// **'Media mensile'**
+  String get statisticsAverageMonthly;
+
+  /// No description provided for @statisticsMonthlyTrend.
+  ///
+  /// In it, this message translates to:
+  /// **'Andamento mensile'**
+  String get statisticsMonthlyTrend;
+
+  /// No description provided for @statisticsMonthlyHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Tocca una barra per vedere il dettaglio del mese.'**
+  String get statisticsMonthlyHint;
+
+  /// No description provided for @statisticsBreakdownTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Senza Glutine vs Altro'**
+  String get statisticsBreakdownTitle;
+
+  /// No description provided for @statisticsTopStoresTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Classifica supermercati'**
+  String get statisticsTopStoresTitle;
+
+  /// No description provided for @statisticsNoData.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun acquisto nel periodo selezionato.'**
+  String get statisticsNoData;
+
+  /// No description provided for @statisticsPurchasesShort.
+  ///
+  /// In it, this message translates to:
+  /// **'{count} spese'**
+  String statisticsPurchasesShort(int count);
+
+  /// No description provided for @statisticsGfShare.
+  ///
+  /// In it, this message translates to:
+  /// **'{percent}% SG'**
+  String statisticsGfShare(String percent);
+
+  /// No description provided for @statisticsAverageShort.
+  ///
+  /// In it, this message translates to:
+  /// **'Media {amount} €'**
+  String statisticsAverageShort(String amount);
+
+  /// No description provided for @statisticsUnnamedStore.
+  ///
+  /// In it, this message translates to:
+  /// **'Supermercato non specificato'**
+  String get statisticsUnnamedStore;
+
+  /// No description provided for @statisticsOpenTooltip.
+  ///
+  /// In it, this message translates to:
+  /// **'Apri statistiche'**
+  String get statisticsOpenTooltip;
 }
 
 class _AppLocalizationsDelegate

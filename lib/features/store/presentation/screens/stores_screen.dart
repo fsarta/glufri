@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:glufri/core/l10n/app_localizations.dart';
+import 'package:glufri/features/purchase/presentation/providers/purchase_filter_provider.dart';
+import 'package:glufri/features/shell/presentation/screens/main_shell_screen.dart';
 import 'package:glufri/features/store/data/models/store_model.dart';
 import 'package:glufri/features/store/presentation/providers/store_providers.dart';
 import 'package:glufri/features/store/presentation/widgets/add_edit_store_dialog.dart';
@@ -26,6 +28,7 @@ class _StoresScreenState extends ConsumerState<StoresScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final storesAsync = ref.watch(storeListProvider);
+    final statsMap = ref.watch(storeStatsMapProvider);
     final query = _searchController.text.trim().toLowerCase();
 
     return Scaffold(
@@ -93,6 +96,7 @@ class _StoresScreenState extends ConsumerState<StoresScreen> {
                   itemCount: stores.length,
                   itemBuilder: (context, index) {
                     final store = stores[index];
+                    final stats = statsMap[store.name.trim().toLowerCase()];
                     final details = <String>[
                       if (store.businessName != null &&
                           store.businessName!.isNotEmpty)
@@ -101,6 +105,11 @@ class _StoresScreenState extends ConsumerState<StoresScreen> {
                           store.vatNumber!.isNotEmpty)
                         'P.IVA ${store.vatNumber!}',
                       if (store.fullAddress.isNotEmpty) store.fullAddress,
+                      if (stats != null && stats.purchaseCount > 0)
+                        l10n.storeStatsSummary(
+                          stats.purchaseCount,
+                          stats.totalSpent.toStringAsFixed(2),
+                        ),
                     ];
 
                     return Slidable(
@@ -163,15 +172,40 @@ class _StoresScreenState extends ConsumerState<StoresScreen> {
                               ? Text(details.join('\n'))
                               : null,
                           isThreeLine: details.length >= 2,
-                          trailing:
-                              (store.latitude != null &&
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (stats != null && stats.purchaseCount > 0)
+                                IconButton(
+                                  tooltip: l10n.storeFilterHistoryTooltip,
+                                  icon: const Icon(Icons.history, size: 20),
+                                  onPressed: () {
+                                    ref
+                                        .read(purchaseFilterProvider.notifier)
+                                        .setSearchQuery(
+                                          store.name,
+                                          immediate: true,
+                                        );
+                                    ref
+                                            .read(
+                                              selectedShellTabProvider.notifier,
+                                            )
+                                            .state =
+                                        0;
+                                    Navigator.of(context).pop();
+                                  },
+                                ),
+                              if (store.latitude != null &&
                                   store.longitude != null)
-                              ? Icon(
+                                Icon(
                                   Icons.location_on,
                                   color: Colors.green.shade700,
                                   size: 20,
                                 )
-                              : const Icon(Icons.chevron_right),
+                              else
+                                const Icon(Icons.chevron_right),
+                            ],
+                          ),
                           onTap: () =>
                               showAddEditStoreDialog(context, store: store),
                         ),

@@ -172,6 +172,80 @@ class _PurchaseSessionScreenState extends ConsumerState<PurchaseSessionScreen> {
     }
   }
 
+  Future<void> _pickReceiptImage(ImageSource source) async {
+    final picker = ImagePicker();
+    final picked = await picker.pickImage(
+      source: source,
+      imageQuality: 75,
+      maxWidth: 1600,
+    );
+    if (picked == null || !mounted) return;
+    final appDir = await getApplicationDocumentsDirectory();
+    final receiptsDir = Directory(p.join(appDir.path, 'receipts'));
+    if (!receiptsDir.existsSync()) {
+      await receiptsDir.create(recursive: true);
+    }
+    final ext = p.extension(picked.path).isEmpty
+        ? '.jpg'
+        : p.extension(picked.path);
+    final savedPath = p.join(receiptsDir.path, '${const Uuid().v4()}$ext');
+    await File(picked.path).copy(savedPath);
+    if (!mounted) return;
+    ref.read(cartProvider.notifier).setReceiptImagePath(savedPath);
+  }
+
+  void _showReceiptSourcePicker(BuildContext context, AppLocalizations l10n) {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: Text(l10n.camera),
+              onTap: () {
+                Navigator.of(ctx).pop();
+                _pickReceiptImage(ImageSource.camera);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: Text(l10n.gallery),
+              onTap: () {
+                Navigator.of(ctx).pop();
+                _pickReceiptImage(ImageSource.gallery);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showReceiptFullScreen(BuildContext context, String imagePath) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog.fullscreen(
+        backgroundColor: Colors.black,
+        child: Stack(
+          children: [
+            Center(child: InteractiveViewer(child: Image.file(File(imagePath)))),
+            Positioned(
+              top: 16,
+              right: 16,
+              child: SafeArea(
+                child: IconButton.filled(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.of(ctx).pop(),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<bool> _confirmDiscardCart(
     BuildContext context,
     AppLocalizations l10n,
@@ -579,6 +653,88 @@ class _PurchaseSessionScreenState extends ConsumerState<PurchaseSessionScreen> {
                   ),
                 ),
               ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+              child: Builder(
+                builder: (context) {
+                  final receiptPath = cartState.receiptImagePath;
+                  final hasReceipt =
+                      receiptPath != null &&
+                      receiptPath.isNotEmpty &&
+                      File(receiptPath).existsSync();
+                  if (!hasReceipt) {
+                    return Align(
+                      alignment: Alignment.centerLeft,
+                      child: ActionChip(
+                        avatar: const Icon(
+                          Icons.receipt_long_outlined,
+                          size: 16,
+                        ),
+                        label: Text(l10n.receiptAddPhoto),
+                        onPressed: () =>
+                            _showReceiptSourcePicker(context, l10n),
+                      ),
+                    );
+                  }
+                  return Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context)
+                          .colorScheme
+                          .primaryContainer
+                          .withValues(alpha: 0.45),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        GestureDetector(
+                          onTap: () =>
+                              _showReceiptFullScreen(context, receiptPath),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: Image.file(
+                              File(receiptPath),
+                              width: 36,
+                              height: 36,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () =>
+                                _showReceiptFullScreen(context, receiptPath),
+                            child: Text(
+                              l10n.receiptAttached,
+                              style: textTheme.labelLarge,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          tooltip: l10n.receiptReplacePhoto,
+                          icon: const Icon(Icons.edit_outlined, size: 18),
+                          onPressed: () =>
+                              _showReceiptSourcePicker(context, l10n),
+                        ),
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          tooltip: l10n.receiptRemovePhoto,
+                          icon: const Icon(Icons.delete_outline, size: 18),
+                          onPressed: () => ref
+                              .read(cartProvider.notifier)
+                              .setReceiptImagePath(null),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
             Expanded(
               child: cartState.items.isEmpty
                   ? Center(child: Text(l10n.addProductToStart))

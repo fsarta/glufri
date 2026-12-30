@@ -1349,4 +1349,139 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get storeFromHistoryBadge => 'Historial';
+
+  @override
+  String get receiptTitle => 'Ticket';
+
+  @override
+  String get receiptAddPhoto => 'Adjuntar foto del ticket';
+
+  @override
+  String get receiptAttached => 'Ticket adjuntado';
+
+  @override
+  String get receiptReplacePhoto => 'Reemplazar ticket';
+
+  @override
+  String get receiptRemovePhoto => 'Eliminar ticket';
+
+  @override
+  String get receiptViewFullScreen => 'Ver ticket';
+
+  @override
+  String get storeFilterHistoryTooltip => 'Mostrar compras en esta tienda';
+
+  @override
+  String storeStatsSummary(int count, String total) {
+    return '$count compras · $total €';
+  }
+
+  @override
+  String get storeSaveDetailsButton => 'Guardar ficha de tienda';
+
+  @override
+  String get storeEditDetailsTooltip => 'Editar ficha de tienda';
+
+  @override
+  String get celiacVoucherTitle => 'Modo Bono Celíaco (ASL/SSN)';
+
+  @override
+  String get celiacVoucherSubtitle =>
+      'Establece rápidamente el límite mensual sin gluten (D.M. 10 ago 2018).';
+
+  @override
+  String get celiacVoucherShort => 'Bono Celíaco';
+
+  @override
+  String get celiacVoucherActiveLabel => 'Bono Celíaco (Sin Gluten)';
+
+  @override
+  String celiacVoucherPresetApplied(String amount) {
+    return 'Bono Celíaco ajustado a $amount €';
+  }
+
+  @override
+  String get celiacVoucherAge6m5y => '6m–5a';
+
+  @override
+  String get celiacVoucherAge6_9 => '6–9a';
+
+  @override
+  String get celiacVoucherAge10_13M => '10–13a H';
+
+  @override
+  String get celiacVoucherAge10_13F => '10–13a M';
+
+  @override
+  String get celiacVoucherAge14_17M => '14–17a H';
+
+  @override
+  String get celiacVoucherAge14_17F => '14–17a M';
+
+  @override
+  String get celiacVoucherAge18_59M => '18–59a H';
+
+  @override
+  String get celiacVoucherAge18_59F => '18–59a M';
+
+  @override
+  String get celiacVoucherAge60M => '60+ H';
+
+  @override
+  String get celiacVoucherAge60F => '60+ M';
+
+  @override
+  String get statisticsTitle => 'Estadísticas';
+
+  @override
+  String get statisticsRange6Months => '6 meses';
+
+  @override
+  String get statisticsRange12Months => '12 meses';
+
+  @override
+  String get statisticsTotalPeriod => 'Total periodo';
+
+  @override
+  String get statisticsAverageTicket => 'Media por compra';
+
+  @override
+  String get statisticsAverageMonthly => 'Media mensual';
+
+  @override
+  String get statisticsMonthlyTrend => 'Tendencia mensual';
+
+  @override
+  String get statisticsMonthlyHint =>
+      'Toca una barra para ver el detalle del mes.';
+
+  @override
+  String get statisticsBreakdownTitle => 'Sin Gluten vs Otros';
+
+  @override
+  String get statisticsTopStoresTitle => 'Ranking de supermercados';
+
+  @override
+  String get statisticsNoData => 'Sin compras en el periodo seleccionado.';
+
+  @override
+  String statisticsPurchasesShort(int count) {
+    return '$count compras';
+  }
+
+  @override
+  String statisticsGfShare(String percent) {
+    return '$percent% SG';
+  }
+
+  @override
+  String statisticsAverageShort(String amount) {
+    return 'Media $amount €';
+  }
+
+  @override
+  String get statisticsUnnamedStore => 'Tienda no especificada';
+
+  @override
+  String get statisticsOpenTooltip => 'Abrir estadísticas';
 }

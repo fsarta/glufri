@@ -25,6 +25,8 @@ import 'package:glufri/features/purchase/presentation/screens/purchase_detail_sc
 import 'package:glufri/features/purchase/presentation/screens/purchase_session_screen.dart';
 import 'package:glufri/features/purchase/presentation/widgets/purchase_card.dart';
 import 'package:glufri/features/scanner/presentation/screens/barcode_scanner_screen.dart';
+import 'package:glufri/features/store/data/models/store_model.dart';
+import 'package:glufri/features/store/presentation/providers/store_providers.dart';
 import 'package:intl/intl.dart';
 import 'package:printing/printing.dart';
 
@@ -61,6 +63,15 @@ class _PurchaseHistoryScreenState extends ConsumerState<PurchaseHistoryScreen> {
     final user = ref.watch(userProvider);
     final isDateFilterActive = filters.dateRange != null;
     final l10n = AppLocalizations.of(context)!;
+
+    ref.listen<String>(
+      purchaseFilterProvider.select((s) => s.searchQuery),
+      (previous, next) {
+        if (next != _searchController.text) {
+          _searchController.text = next;
+        }
+      },
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -640,6 +651,7 @@ void _showExportOptions(
                 if (context.mounted) {
                   _exportPurchases(
                     context,
+                    ref,
                     allPurchases,
                     l10n.fullReportTitle,
                     l10n,
@@ -700,7 +712,7 @@ Future<void> _selectAndExportMonth(
   final title = l10n.reportTitleWithPeriod(period);
 
   if (context.mounted) {
-    _exportPurchases(context, monthPurchases, title, l10n);
+    _exportPurchases(context, ref, monthPurchases, title, l10n);
   }
 }
 
@@ -737,12 +749,13 @@ Future<void> _selectAndExportYear(
 
   final title = l10n.reportTitleWithPeriod(selectedYear.toString());
   if (context.mounted) {
-    _exportPurchases(context, yearPurchases, title, l10n);
+    _exportPurchases(context, ref, yearPurchases, title, l10n);
   }
 }
 
 Future<void> _exportPurchases(
   BuildContext context,
+  WidgetRef ref,
   List<PurchaseModel> purchases,
   String title,
   AppLocalizations l10n,
@@ -775,10 +788,16 @@ Future<void> _exportPurchases(
       purchaseTotal: l10n.pdfPurchaseTotal,
     );
 
+    final savedStores = ref.read(storeListProvider).valueOrNull ?? const [];
+    final savedStoresByName = <String, StoreModel>{
+      for (final s in savedStores) s.name.trim().toLowerCase(): s,
+    };
+
     final pdfData = await PdfExportService().generatePurchaseReport(
       title: title,
       purchases: purchases,
       labels: labels,
+      savedStoresByName: savedStoresByName,
     );
 
     if (context.mounted) {

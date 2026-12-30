@@ -25,6 +25,9 @@ class PurchaseModel extends HiveObject {
   @HiveField(5)
   String currency;
 
+  @HiveField(6)
+  String? receiptImagePath;
+
   String get smartTitle {
     if (items.isEmpty) {
       final formattedDate = DateFormat('dd/MM/yyyy HH:mm').format(date);
@@ -71,6 +74,7 @@ class PurchaseModel extends HiveObject {
     required this.total,
     required this.items,
     this.currency = 'EUR',
+    this.receiptImagePath,
   });
 
   Map<String, dynamic> toJson() {
@@ -81,6 +85,7 @@ class PurchaseModel extends HiveObject {
       'total': total,
       'items': items.map((item) => item.toJson()).toList(),
       'currency': currency,
+      'receiptImagePath': receiptImagePath,
     };
   }
 
@@ -102,6 +107,7 @@ class PurchaseModel extends HiveObject {
           )
           .toList(),
       currency: (json['currency'] as String?) ?? 'EUR',
+      receiptImagePath: json['receiptImagePath'] as String?,
     );
   }
 }

@@ -6,7 +6,9 @@ import 'package:glufri/core/l10n/app_localizations.dart';
 import 'package:glufri/features/backup/domain/auth_repository.dart';
 import 'package:glufri/features/backup/domain/sync_service.dart';
 import 'package:glufri/features/budget/data/models/budget_model.dart';
+import 'package:glufri/features/budget/domain/celiac_voucher_presets.dart';
 import 'package:glufri/features/budget/presentation/providers/budget_providers.dart';
+import 'package:glufri/features/statistics/presentation/screens/statistics_screen.dart';
 import 'package:intl/intl.dart';
 
 class BudgetScreen extends ConsumerStatefulWidget {
@@ -82,6 +84,7 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
 
     final budgetAsync = ref.watch(budgetForMonthProvider(selectedMonth));
     final prevBudget = ref.watch(budgetForMonthProvider(prevMonth)).valueOrNull;
+    final voucherConfig = ref.watch(celiacVoucherProvider);
     final spending = ref.watch(
       spendingForMonthProvider(
         MonthlySpendingKey(
@@ -100,6 +103,15 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
         ),
         title: Text(l10n.budgetScreenTitle(monthName)),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.bar_chart_rounded),
+            tooltip: l10n.statisticsOpenTooltip,
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const StatisticsScreen()),
+              );
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.save),
             onPressed: budgetAsync.isLoading ? null : _saveBudget,
@@ -263,8 +275,12 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
                 Text(l10n.budgetTrend, style: theme.textTheme.titleLarge),
                 const SizedBox(height: 10),
                 _BudgetMetricCard(
-                  icon: Icons.verified,
-                  label: l10n.glutenFree,
+                  icon: voucherConfig.enabled
+                      ? Icons.medical_services_outlined
+                      : Icons.verified,
+                  label: voucherConfig.enabled
+                      ? l10n.celiacVoucherActiveLabel
+                      : l10n.glutenFree,
                   spent: spending.spentGlutenFree,
                   budget: gfLimit,
                   baseColor: Colors.green.shade700,
@@ -281,6 +297,56 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
                 ),
 
                 const SizedBox(height: 20),
+
+                // Modalità Buono Celiachia (ASL/SSN)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          secondary: Icon(
+                            Icons.medical_services_outlined,
+                            color: Colors.green.shade700,
+                          ),
+                          title: Text(
+                            l10n.celiacVoucherTitle,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          subtitle: Text(l10n.celiacVoucherSubtitle),
+                          value: voucherConfig.enabled,
+                          onChanged: (enabled) => ref
+                              .read(celiacVoucherProvider.notifier)
+                              .setEnabled(enabled),
+                        ),
+                        if (voucherConfig.enabled) ...[
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              for (final preset in kCeliacVoucherPresets)
+                                ChoiceChip(
+                                  label: Text(
+                                    '${_presetLabel(l10n, preset.id)} · ${preset.monthlyAmount.toStringAsFixed(0)} €',
+                                  ),
+                                  selected: voucherConfig.presetId == preset.id,
+                                  onSelected: (_) =>
+                                      _applyCeliacVoucherPreset(preset),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 16),
 
                 // Form di impostazione budget con pulsante Salva visibile
                 Card(
@@ -331,6 +397,39 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
             ),
           );
         },
+      ),
+    );
+  }
+
+  String _presetLabel(AppLocalizations l10n, String id) {
+    return switch (id) {
+      'age_6m_5y' => l10n.celiacVoucherAge6m5y,
+      'age_6_9' => l10n.celiacVoucherAge6_9,
+      'age_10_13_m' => l10n.celiacVoucherAge10_13M,
+      'age_10_13_f' => l10n.celiacVoucherAge10_13F,
+      'age_14_17_m' => l10n.celiacVoucherAge14_17M,
+      'age_14_17_f' => l10n.celiacVoucherAge14_17F,
+      'age_18_59_m' => l10n.celiacVoucherAge18_59M,
+      'age_18_59_f' => l10n.celiacVoucherAge18_59F,
+      'age_60_m' => l10n.celiacVoucherAge60M,
+      'age_60_f' => l10n.celiacVoucherAge60F,
+      _ => id,
+    };
+  }
+
+  Future<void> _applyCeliacVoucherPreset(CeliacVoucherPreset preset) async {
+    final l10n = AppLocalizations.of(context)!;
+    await ref.read(celiacVoucherProvider.notifier).selectPreset(preset);
+    _gfController.text = preset.monthlyAmount.toStringAsFixed(0);
+    await _saveBudget();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          l10n.celiacVoucherPresetApplied(
+            preset.monthlyAmount.toStringAsFixed(0),
+          ),
+        ),
       ),
     );
   }

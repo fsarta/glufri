@@ -71,6 +71,15 @@ class PurchaseCard extends StatelessWidget {
                         color: theme.textTheme.bodySmall?.color,
                       ),
                     ),
+                    if (purchase.receiptImagePath != null &&
+                        purchase.receiptImagePath!.isNotEmpty) ...[
+                      const SizedBox(width: 6),
+                      Icon(
+                        Icons.receipt_long,
+                        size: 14,
+                        color: theme.colorScheme.primary,
+                      ),
+                    ],
                   ],
                 ),
                 // Icona e Numero Prodotti

@@ -10,6 +10,7 @@ class CartState {
   final String? storeName;
   final DateTime? date;
   final double total;
+  final String? receiptImagePath;
 
   CartState({
     this.originalPurchaseId,
@@ -17,6 +18,7 @@ class CartState {
     this.storeName,
     this.date,
     this.total = 0.0,
+    this.receiptImagePath,
   });
 
   CartState copyWith({
@@ -24,6 +26,8 @@ class CartState {
     List<PurchaseItemModel>? items,
     String? storeName,
     DateTime? date,
+    String? receiptImagePath,
+    bool clearReceiptImage = false,
   }) {
     final newItems = items ?? this.items;
     final newTotal = newItems.fold(0.0, (sum, item) => sum + item.subtotal);
@@ -34,6 +38,9 @@ class CartState {
       storeName: storeName ?? this.storeName,
       date: date ?? this.date,
       total: newTotal,
+      receiptImagePath: clearReceiptImage
+          ? null
+          : (receiptImagePath ?? this.receiptImagePath),
     );
   }
 }
@@ -68,6 +75,14 @@ class CartNotifier extends StateNotifier<CartState> {
     state = state.copyWith(date: newDate);
   }
 
+  void setReceiptImagePath(String? path) {
+    if (path == null || path.isEmpty) {
+      state = state.copyWith(clearReceiptImage: true);
+    } else {
+      state = state.copyWith(receiptImagePath: path);
+    }
+  }
+
   void loadPurchase(PurchaseModel purchase, {bool isDuplicate = false}) {
     state = CartState(
       originalPurchaseId: isDuplicate ? null : purchase.id,
@@ -75,6 +90,7 @@ class CartNotifier extends StateNotifier<CartState> {
       storeName: purchase.store,
       date: isDuplicate ? DateTime.now() : purchase.date,
       total: purchase.total,
+      receiptImagePath: isDuplicate ? null : purchase.receiptImagePath,
     );
   }
 
@@ -90,6 +106,7 @@ class CartNotifier extends StateNotifier<CartState> {
       total: state.total,
       items: state.items,
       currency: 'EUR',
+      receiptImagePath: state.receiptImagePath,
     );
 
     final repository = _ref.read(purchaseRepositoryProvider);

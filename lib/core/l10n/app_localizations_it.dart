@@ -1347,4 +1347,139 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get storeFromHistoryBadge => 'Storico';
+
+  @override
+  String get receiptTitle => 'Scontrino';
+
+  @override
+  String get receiptAddPhoto => 'Allega foto scontrino';
+
+  @override
+  String get receiptAttached => 'Scontrino allegato';
+
+  @override
+  String get receiptReplacePhoto => 'Sostituisci scontrino';
+
+  @override
+  String get receiptRemovePhoto => 'Rimuovi scontrino';
+
+  @override
+  String get receiptViewFullScreen => 'Visualizza scontrino';
+
+  @override
+  String get storeFilterHistoryTooltip => 'Mostra spese in questo supermercato';
+
+  @override
+  String storeStatsSummary(int count, String total) {
+    return '$count spese · $total €';
+  }
+
+  @override
+  String get storeSaveDetailsButton => 'Salva scheda supermercato';
+
+  @override
+  String get storeEditDetailsTooltip => 'Modifica scheda supermercato';
+
+  @override
+  String get celiacVoucherTitle => 'Modalità Buono Celiachia (ASL/SSN)';
+
+  @override
+  String get celiacVoucherSubtitle =>
+      'Imposta rapidamente il tetto mensile erogabile per il senza glutine (D.M. 10 agosto 2018).';
+
+  @override
+  String get celiacVoucherShort => 'Buono Celiachia';
+
+  @override
+  String get celiacVoucherActiveLabel => 'Buono Celiachia (Senza Glutine)';
+
+  @override
+  String celiacVoucherPresetApplied(String amount) {
+    return 'Buono Celiachia impostato a $amount €';
+  }
+
+  @override
+  String get celiacVoucherAge6m5y => '6m–5a';
+
+  @override
+  String get celiacVoucherAge6_9 => '6–9a';
+
+  @override
+  String get celiacVoucherAge10_13M => '10–13a M';
+
+  @override
+  String get celiacVoucherAge10_13F => '10–13a F';
+
+  @override
+  String get celiacVoucherAge14_17M => '14–17a M';
+
+  @override
+  String get celiacVoucherAge14_17F => '14–17a F';
+
+  @override
+  String get celiacVoucherAge18_59M => '18–59a M';
+
+  @override
+  String get celiacVoucherAge18_59F => '18–59a F';
+
+  @override
+  String get celiacVoucherAge60M => '60+ M';
+
+  @override
+  String get celiacVoucherAge60F => '60+ F';
+
+  @override
+  String get statisticsTitle => 'Statistiche';
+
+  @override
+  String get statisticsRange6Months => '6 mesi';
+
+  @override
+  String get statisticsRange12Months => '12 mesi';
+
+  @override
+  String get statisticsTotalPeriod => 'Totale periodo';
+
+  @override
+  String get statisticsAverageTicket => 'Media a spesa';
+
+  @override
+  String get statisticsAverageMonthly => 'Media mensile';
+
+  @override
+  String get statisticsMonthlyTrend => 'Andamento mensile';
+
+  @override
+  String get statisticsMonthlyHint =>
+      'Tocca una barra per vedere il dettaglio del mese.';
+
+  @override
+  String get statisticsBreakdownTitle => 'Senza Glutine vs Altro';
+
+  @override
+  String get statisticsTopStoresTitle => 'Classifica supermercati';
+
+  @override
+  String get statisticsNoData => 'Nessun acquisto nel periodo selezionato.';
+
+  @override
+  String statisticsPurchasesShort(int count) {
+    return '$count spese';
+  }
+
+  @override
+  String statisticsGfShare(String percent) {
+    return '$percent% SG';
+  }
+
+  @override
+  String statisticsAverageShort(String amount) {
+    return 'Media $amount €';
+  }
+
+  @override
+  String get statisticsUnnamedStore => 'Supermercato non specificato';
+
+  @override
+  String get statisticsOpenTooltip => 'Apri statistiche';
 }

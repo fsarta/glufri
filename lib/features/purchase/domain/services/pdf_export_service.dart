@@ -2,6 +2,7 @@
 
 import 'package:flutter/services.dart';
 import 'package:glufri/features/purchase/data/models/purchase_model.dart';
+import 'package:glufri/features/store/data/models/store_model.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -46,6 +47,7 @@ class PdfExportService {
     required String title,
     required List<PurchaseModel> purchases,
     PdfExportLabels labels = const PdfExportLabels(),
+    Map<String, StoreModel> savedStoresByName = const {},
   }) async {
     final pdf = pw.Document();
 
@@ -85,8 +87,13 @@ class PdfExportService {
           // Espande ogni acquisto in widget piatti così le tabelle lunghe
           // possono scorrere su più pagine senza TooManyPagesException.
           ...purchases.expand(
-            (purchase) =>
-                _buildPurchaseDetails(purchase, boldFont, font, labels),
+            (purchase) => _buildPurchaseDetails(
+              purchase,
+              boldFont,
+              font,
+              labels,
+              savedStoresByName: savedStoresByName,
+            ),
           ),
         ],
       ),
@@ -179,13 +186,40 @@ class PdfExportService {
     PurchaseModel purchase,
     pw.Font boldFont,
     pw.Font font,
-    PdfExportLabels labels,
-  ) {
+    PdfExportLabels labels, {
+    Map<String, StoreModel> savedStoresByName = const {},
+  }) {
+    final storeKey = purchase.store?.trim().toLowerCase() ?? '';
+    final savedStore = storeKey.isNotEmpty ? savedStoresByName[storeKey] : null;
+    final storeMeta = <String>[
+      if (savedStore?.businessName != null &&
+          savedStore!.businessName!.trim().isNotEmpty)
+        savedStore.businessName!.trim(),
+      if (savedStore?.vatNumber != null &&
+          savedStore!.vatNumber!.trim().isNotEmpty)
+        'P.IVA ${savedStore.vatNumber!.trim()}',
+      if (savedStore != null && savedStore.fullAddress.isNotEmpty)
+        savedStore.fullAddress,
+      if (savedStore?.phone != null && savedStore!.phone!.trim().isNotEmpty)
+        savedStore.phone!.trim(),
+    ];
+
     return [
       pw.Text(
         '${DateFormat.yMMMd().format(purchase.date)} - ${purchase.store ?? labels.genericPurchase}',
         style: pw.TextStyle(font: boldFont, fontSize: 14),
       ),
+      if (storeMeta.isNotEmpty) ...[
+        pw.SizedBox(height: 2),
+        pw.Text(
+          storeMeta.join(' · '),
+          style: pw.TextStyle(
+            font: font,
+            fontSize: 9,
+            color: PdfColors.grey700,
+          ),
+        ),
+      ],
       pw.SizedBox(height: 8),
       pw.TableHelper.fromTextArray(
         headers: [

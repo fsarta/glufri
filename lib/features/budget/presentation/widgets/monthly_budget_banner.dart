@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:glufri/core/l10n/app_localizations.dart';
+import 'package:glufri/features/budget/domain/celiac_voucher_presets.dart';
 import 'package:glufri/features/budget/presentation/providers/budget_providers.dart';
 import 'package:glufri/features/monetization/presentation/providers/monetization_provider.dart';
 import 'package:glufri/features/shell/presentation/screens/main_shell_screen.dart';
@@ -35,6 +36,7 @@ class MonthlyBudgetBanner extends ConsumerWidget {
     }
 
     final spending = ref.watch(currentMonthSpendingProvider(null));
+    final voucherConfig = ref.watch(celiacVoucherProvider);
     final gfStatus = computeBudgetStatus(spending.spentGlutenFree, gfLimit);
     final totalStatus = computeBudgetStatus(spending.spentTotal, totalLimit);
 
@@ -135,7 +137,9 @@ class MonthlyBudgetBanner extends ConsumerWidget {
                 const SizedBox(height: 8),
                 if (gfLimit != null)
                   _CompactBudgetBar(
-                    label: l10n.glutenFree,
+                    label: voucherConfig.enabled
+                        ? l10n.celiacVoucherShort
+                        : l10n.glutenFree,
                     spent: spending.spentGlutenFree,
                     limit: gfLimit,
                     color: gfStatus == BudgetStatus.exceeded
