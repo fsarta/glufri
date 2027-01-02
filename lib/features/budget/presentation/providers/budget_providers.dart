@@ -4,6 +4,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:glufri/features/backup/presentation/providers/user_provider.dart';
 import 'package:glufri/features/budget/data/models/budget_model.dart';
+import 'package:glufri/features/budget/domain/celiac_voucher_presets.dart';
 import 'package:glufri/features/purchase/data/datasources/purchase_local_datasource.dart';
 import 'package:glufri/features/purchase/presentation/providers/cart_provider.dart';
 import 'package:glufri/features/purchase/presentation/providers/purchase_providers.dart';
@@ -36,13 +37,38 @@ final budgetBoxProvider = FutureProvider<Box<BudgetModel>>((ref) async {
 });
 
 /// Provider che fornisce il budget per uno specifico mese.
+/// Se il mese non ha un budget Senza Glutine manuale ma la modalità Buono Celiachia
+/// con applicazione automatica è attiva, applica automaticamente il tetto del buono.
 final budgetForMonthProvider = FutureProvider.family<BudgetModel?, DateTime>((
   ref,
   month,
 ) async {
   final box = await ref.watch(budgetBoxProvider.future);
+  final voucher = ref.watch(celiacVoucherProvider);
   final id = '${month.year}-${month.month}';
-  return box.get(id);
+  final stored = box.get(id);
+
+  if (stored != null &&
+      stored.glutenFreeBudget != null &&
+      stored.glutenFreeBudget! > 0) {
+    return stored;
+  }
+
+  final voucherAmount = voucher.effectiveAmount;
+  if (voucher.enabled &&
+      voucher.autoApplyMonthly &&
+      voucherAmount != null &&
+      voucherAmount > 0) {
+    return BudgetModel(
+      id: id,
+      year: month.year,
+      month: month.month,
+      glutenFreeBudget: voucherAmount,
+      totalBudget: stored?.totalBudget,
+    );
+  }
+
+  return stored;
 });
 
 /// Provider che fornisce il budget per il MESE CORRENTE.

@@ -85,3 +85,62 @@ class LocaleNotifier extends StateNotifier<Locale?> {
     }
   }
 }
+
+/// Selezione del Paese / Regione, completamente indipendente dalla lingua dell'app.
+enum AppCountrySetting { auto, italy, other }
+
+/// Determina se le funzionalità regionali italiane (es. Buono Celiachia SSN/ASL)
+/// devono essere attive. Usa esclusivamente `countryCode`, mai `languageCode`.
+bool isItalyRegion({
+  required AppCountrySetting setting,
+  required String? deviceCountryCode,
+}) {
+  return switch (setting) {
+    AppCountrySetting.italy => true,
+    AppCountrySetting.other => false,
+    AppCountrySetting.auto => deviceCountryCode?.toUpperCase() == 'IT',
+  };
+}
+
+final countrySettingProvider =
+    StateNotifierProvider<CountrySettingNotifier, AppCountrySetting>((ref) {
+      return CountrySettingNotifier();
+    });
+
+class CountrySettingNotifier extends StateNotifier<AppCountrySetting> {
+  static const _prefsKey = 'appCountrySetting';
+
+  CountrySettingNotifier() : super(AppCountrySetting.auto) {
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_prefsKey);
+      if (!mounted) return;
+      state = switch (raw) {
+        'IT' => AppCountrySetting.italy,
+        'other' => AppCountrySetting.other,
+        _ => AppCountrySetting.auto,
+      };
+    } catch (_) {
+      // Ignora errori di lettura SharedPreferences (es. nei test unitari).
+    }
+  }
+
+  Future<void> setCountry(AppCountrySetting setting) async {
+    state = setting;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = switch (setting) {
+        AppCountrySetting.italy => 'IT',
+        AppCountrySetting.other => 'other',
+        AppCountrySetting.auto => 'auto',
+      };
+      await prefs.setString(_prefsKey, raw);
+    } catch (_) {
+      // Ignora errori di scrittura SharedPreferences.
+    }
+  }
+}

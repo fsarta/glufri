@@ -1525,4 +1525,63 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get receiptProcessing => 'Elaborazione scontrino...';
+
+  @override
+  String get settingsCountry => 'Paese / Regione';
+
+  @override
+  String get settingsCountryAuto => 'Automatico';
+
+  @override
+  String get settingsCountryItaly => 'Italia';
+
+  @override
+  String get settingsCountryOther => 'Altro';
+
+  @override
+  String get celiacVoucherConfigure => 'Configura';
+
+  @override
+  String get celiacVoucherSheetTitle => 'Configura Buono Celiachia (SSN/ASL)';
+
+  @override
+  String get celiacVoucherSheetSubtitle =>
+      'Limiti mensili ufficiali D.M. 10 agosto 2018 (Italia).';
+
+  @override
+  String get celiacVoucherAgeGroupLabel => 'Fascia d\'età';
+
+  @override
+  String get celiacVoucherGenderLabel => 'Sesso';
+
+  @override
+  String get celiacVoucherGenderMale => 'Uomo';
+
+  @override
+  String get celiacVoucherGenderFemale => 'Donna';
+
+  @override
+  String get celiacVoucherMonthlyCapLabel => 'Tetto mensile erogabile';
+
+  @override
+  String get celiacVoucherPerMonth => '/mese';
+
+  @override
+  String get celiacVoucherAutoApplyTitle => 'Applica automaticamente ogni mese';
+
+  @override
+  String get celiacVoucherAutoApplySubtitle =>
+      'Usa questo tetto per i nuovi mesi senza doverlo reimpostare.';
+
+  @override
+  String get celiacVoucherAutoBadge => 'Auto ogni mese';
+
+  @override
+  String get celiacVoucherSaveAndApply => 'Salva e applica';
+
+  @override
+  String get celiacVoucherDisable => 'Disattiva';
+
+  @override
+  String get celiacVoucherCompactSubtitle => 'Tetto mensile SSN/ASL (Italia)';
 }

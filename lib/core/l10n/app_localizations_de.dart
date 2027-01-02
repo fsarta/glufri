@@ -1531,4 +1531,65 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get receiptProcessing => 'Kassenbon wird verarbeitet...';
+
+  @override
+  String get settingsCountry => 'Land / Region';
+
+  @override
+  String get settingsCountryAuto => 'Automatisch';
+
+  @override
+  String get settingsCountryItaly => 'Italien';
+
+  @override
+  String get settingsCountryOther => 'Andere';
+
+  @override
+  String get celiacVoucherConfigure => 'Einrichten';
+
+  @override
+  String get celiacVoucherSheetTitle =>
+      'Zöliakie-Gutschein einrichten (SSN/ASL)';
+
+  @override
+  String get celiacVoucherSheetSubtitle =>
+      'Offizielle monatliche Grenzwerte gemäß ital. D.M. 10. Aug. 2018.';
+
+  @override
+  String get celiacVoucherAgeGroupLabel => 'Altersgruppe';
+
+  @override
+  String get celiacVoucherGenderLabel => 'Geschlecht';
+
+  @override
+  String get celiacVoucherGenderMale => 'Männlich';
+
+  @override
+  String get celiacVoucherGenderFemale => 'Weiblich';
+
+  @override
+  String get celiacVoucherMonthlyCapLabel => 'Monatlicher Höchstbetrag';
+
+  @override
+  String get celiacVoucherPerMonth => '/Monat';
+
+  @override
+  String get celiacVoucherAutoApplyTitle => 'Jeden Monat automatisch anwenden';
+
+  @override
+  String get celiacVoucherAutoApplySubtitle =>
+      'Diesen Betrag für neue Monate automatisch übernehmen.';
+
+  @override
+  String get celiacVoucherAutoBadge => 'Auto monatlich';
+
+  @override
+  String get celiacVoucherSaveAndApply => 'Speichern & anwenden';
+
+  @override
+  String get celiacVoucherDisable => 'Deaktivieren';
+
+  @override
+  String get celiacVoucherCompactSubtitle =>
+      'Italienischer SSN/ASL-Monatsbetrag';
 }

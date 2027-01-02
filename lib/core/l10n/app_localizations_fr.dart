@@ -1531,4 +1531,64 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get receiptProcessing => 'Traitement du ticket...';
+
+  @override
+  String get settingsCountry => 'Pays / Région';
+
+  @override
+  String get settingsCountryAuto => 'Automatique';
+
+  @override
+  String get settingsCountryItaly => 'Italie';
+
+  @override
+  String get settingsCountryOther => 'Autre';
+
+  @override
+  String get celiacVoucherConfigure => 'Configurer';
+
+  @override
+  String get celiacVoucherSheetTitle => 'Configurer le Bon Cœliaque (SSN/ASL)';
+
+  @override
+  String get celiacVoucherSheetSubtitle =>
+      'Plafonds mensuels officiels D.M. 10 août 2018 (Italie).';
+
+  @override
+  String get celiacVoucherAgeGroupLabel => 'Tranche d\'âge';
+
+  @override
+  String get celiacVoucherGenderLabel => 'Sexe';
+
+  @override
+  String get celiacVoucherGenderMale => 'Homme';
+
+  @override
+  String get celiacVoucherGenderFemale => 'Femme';
+
+  @override
+  String get celiacVoucherMonthlyCapLabel => 'Plafond mensuel alloué';
+
+  @override
+  String get celiacVoucherPerMonth => '/mois';
+
+  @override
+  String get celiacVoucherAutoApplyTitle =>
+      'Appliquer automatiquement chaque mois';
+
+  @override
+  String get celiacVoucherAutoApplySubtitle =>
+      'Utiliser ce plafond pour les nouveaux mois sans le ressaisir.';
+
+  @override
+  String get celiacVoucherAutoBadge => 'Auto mensuel';
+
+  @override
+  String get celiacVoucherSaveAndApply => 'Enregistrer et appliquer';
+
+  @override
+  String get celiacVoucherDisable => 'Désactiver';
+
+  @override
+  String get celiacVoucherCompactSubtitle => 'Plafond mensuel SSN/ASL (Italie)';
 }

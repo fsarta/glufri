@@ -2821,6 +2821,120 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Elaborazione scontrino...'**
   String get receiptProcessing;
+
+  /// No description provided for @settingsCountry.
+  ///
+  /// In it, this message translates to:
+  /// **'Paese / Regione'**
+  String get settingsCountry;
+
+  /// No description provided for @settingsCountryAuto.
+  ///
+  /// In it, this message translates to:
+  /// **'Automatico'**
+  String get settingsCountryAuto;
+
+  /// No description provided for @settingsCountryItaly.
+  ///
+  /// In it, this message translates to:
+  /// **'Italia'**
+  String get settingsCountryItaly;
+
+  /// No description provided for @settingsCountryOther.
+  ///
+  /// In it, this message translates to:
+  /// **'Altro'**
+  String get settingsCountryOther;
+
+  /// No description provided for @celiacVoucherConfigure.
+  ///
+  /// In it, this message translates to:
+  /// **'Configura'**
+  String get celiacVoucherConfigure;
+
+  /// No description provided for @celiacVoucherSheetTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Configura Buono Celiachia (SSN/ASL)'**
+  String get celiacVoucherSheetTitle;
+
+  /// No description provided for @celiacVoucherSheetSubtitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Limiti mensili ufficiali D.M. 10 agosto 2018 (Italia).'**
+  String get celiacVoucherSheetSubtitle;
+
+  /// No description provided for @celiacVoucherAgeGroupLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Fascia d\'età'**
+  String get celiacVoucherAgeGroupLabel;
+
+  /// No description provided for @celiacVoucherGenderLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Sesso'**
+  String get celiacVoucherGenderLabel;
+
+  /// No description provided for @celiacVoucherGenderMale.
+  ///
+  /// In it, this message translates to:
+  /// **'Uomo'**
+  String get celiacVoucherGenderMale;
+
+  /// No description provided for @celiacVoucherGenderFemale.
+  ///
+  /// In it, this message translates to:
+  /// **'Donna'**
+  String get celiacVoucherGenderFemale;
+
+  /// No description provided for @celiacVoucherMonthlyCapLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Tetto mensile erogabile'**
+  String get celiacVoucherMonthlyCapLabel;
+
+  /// No description provided for @celiacVoucherPerMonth.
+  ///
+  /// In it, this message translates to:
+  /// **'/mese'**
+  String get celiacVoucherPerMonth;
+
+  /// No description provided for @celiacVoucherAutoApplyTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Applica automaticamente ogni mese'**
+  String get celiacVoucherAutoApplyTitle;
+
+  /// No description provided for @celiacVoucherAutoApplySubtitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Usa questo tetto per i nuovi mesi senza doverlo reimpostare.'**
+  String get celiacVoucherAutoApplySubtitle;
+
+  /// No description provided for @celiacVoucherAutoBadge.
+  ///
+  /// In it, this message translates to:
+  /// **'Auto ogni mese'**
+  String get celiacVoucherAutoBadge;
+
+  /// No description provided for @celiacVoucherSaveAndApply.
+  ///
+  /// In it, this message translates to:
+  /// **'Salva e applica'**
+  String get celiacVoucherSaveAndApply;
+
+  /// No description provided for @celiacVoucherDisable.
+  ///
+  /// In it, this message translates to:
+  /// **'Disattiva'**
+  String get celiacVoucherDisable;
+
+  /// No description provided for @celiacVoucherCompactSubtitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Tetto mensile SSN/ASL (Italia)'**
+  String get celiacVoucherCompactSubtitle;
 }
 
 class _AppLocalizationsDelegate

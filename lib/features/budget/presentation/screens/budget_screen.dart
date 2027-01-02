@@ -8,6 +8,7 @@ import 'package:glufri/features/backup/domain/sync_service.dart';
 import 'package:glufri/features/budget/data/models/budget_model.dart';
 import 'package:glufri/features/budget/domain/celiac_voucher_presets.dart';
 import 'package:glufri/features/budget/presentation/providers/budget_providers.dart';
+import 'package:glufri/features/budget/presentation/widgets/celiac_voucher_card.dart';
 import 'package:glufri/features/statistics/presentation/screens/statistics_screen.dart';
 import 'package:intl/intl.dart';
 
@@ -85,6 +86,7 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
     final budgetAsync = ref.watch(budgetForMonthProvider(selectedMonth));
     final prevBudget = ref.watch(budgetForMonthProvider(prevMonth)).valueOrNull;
     final voucherConfig = ref.watch(celiacVoucherProvider);
+    final showVoucher = ref.watch(isItalianVoucherAvailableProvider);
     final spending = ref.watch(
       spendingForMonthProvider(
         MonthlySpendingKey(
@@ -298,55 +300,20 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
 
                 const SizedBox(height: 20),
 
-                // Modalità Buono Celiachia (ASL/SSN)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
-                          secondary: Icon(
-                            Icons.medical_services_outlined,
-                            color: Colors.green.shade700,
-                          ),
-                          title: Text(
-                            l10n.celiacVoucherTitle,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          subtitle: Text(l10n.celiacVoucherSubtitle),
-                          value: voucherConfig.enabled,
-                          onChanged: (enabled) => ref
-                              .read(celiacVoucherProvider.notifier)
-                              .setEnabled(enabled),
-                        ),
-                        if (voucherConfig.enabled) ...[
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 6,
-                            children: [
-                              for (final preset in kCeliacVoucherPresets)
-                                ChoiceChip(
-                                  label: Text(
-                                    '${_presetLabel(l10n, preset.id)} · ${preset.monthlyAmount.toStringAsFixed(0)} €',
-                                  ),
-                                  selected: voucherConfig.presetId == preset.id,
-                                  onSelected: (_) =>
-                                      _applyCeliacVoucherPreset(preset),
-                                ),
-                            ],
-                          ),
-                        ],
-                      ],
-                    ),
+                // Modalità Buono Celiachia (SSN/ASL) — visibile solo per regione Italia o se già attiva
+                if (showVoucher) ...[
+                  CeliacVoucherCard(
+                    config: voucherConfig,
+                    onConfigure: () => _openCeliacVoucherSheet(voucherConfig),
+                    onDisable: () async {
+                      await ref.read(celiacVoucherProvider.notifier).disable();
+                      _loadedKey = null;
+                      ref.invalidate(budgetForMonthProvider(selectedMonth));
+                      ref.invalidate(currentMonthBudgetProvider);
+                    },
                   ),
-                ),
-
-                const SizedBox(height: 16),
+                  const SizedBox(height: 16),
+                ],
 
                 // Form di impostazione budget con pulsante Salva visibile
                 Card(
@@ -401,33 +368,27 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
     );
   }
 
-  String _presetLabel(AppLocalizations l10n, String id) {
-    return switch (id) {
-      'age_6m_5y' => l10n.celiacVoucherAge6m5y,
-      'age_6_9' => l10n.celiacVoucherAge6_9,
-      'age_10_13_m' => l10n.celiacVoucherAge10_13M,
-      'age_10_13_f' => l10n.celiacVoucherAge10_13F,
-      'age_14_17_m' => l10n.celiacVoucherAge14_17M,
-      'age_14_17_f' => l10n.celiacVoucherAge14_17F,
-      'age_18_59_m' => l10n.celiacVoucherAge18_59M,
-      'age_18_59_f' => l10n.celiacVoucherAge18_59F,
-      'age_60_m' => l10n.celiacVoucherAge60M,
-      'age_60_f' => l10n.celiacVoucherAge60F,
-      _ => id,
-    };
-  }
-
-  Future<void> _applyCeliacVoucherPreset(CeliacVoucherPreset preset) async {
+  Future<void> _openCeliacVoucherSheet(CeliacVoucherConfig current) async {
+    final result = await showCeliacVoucherSheet(
+      context,
+      initialConfig: current,
+    );
+    if (result == null || !mounted) return;
     final l10n = AppLocalizations.of(context)!;
-    await ref.read(celiacVoucherProvider.notifier).selectPreset(preset);
-    _gfController.text = preset.monthlyAmount.toStringAsFixed(0);
+    await ref
+        .read(celiacVoucherProvider.notifier)
+        .configure(
+          preset: result.preset,
+          autoApplyMonthly: result.autoApplyMonthly,
+        );
+    _gfController.text = result.preset.monthlyAmount.toStringAsFixed(0);
     await _saveBudget();
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           l10n.celiacVoucherPresetApplied(
-            preset.monthlyAmount.toStringAsFixed(0),
+            result.preset.monthlyAmount.toStringAsFixed(0),
           ),
         ),
       ),

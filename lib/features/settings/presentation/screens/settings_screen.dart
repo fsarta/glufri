@@ -190,6 +190,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               },
             ),
           ),
+          ListTile(
+            title: Text(l10n.settingsCountry),
+            trailing: DropdownButton<AppCountrySetting>(
+              value: ref.watch(countrySettingProvider),
+              items: [
+                DropdownMenuItem(
+                  value: AppCountrySetting.auto,
+                  child: Text(l10n.settingsCountryAuto),
+                ),
+                DropdownMenuItem(
+                  value: AppCountrySetting.italy,
+                  child: Text(l10n.settingsCountryItaly),
+                ),
+                DropdownMenuItem(
+                  value: AppCountrySetting.other,
+                  child: Text(l10n.settingsCountryOther),
+                ),
+              ],
+              onChanged: (value) {
+                if (value != null) {
+                  ref.read(countrySettingProvider.notifier).setCountry(value);
+                }
+              },
+            ),
+          ),
           const Divider(),
           ListTile(
             title: Text(

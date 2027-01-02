@@ -1527,4 +1527,63 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get receiptProcessing => 'Procesando ticket...';
+
+  @override
+  String get settingsCountry => 'País / Región';
+
+  @override
+  String get settingsCountryAuto => 'Automático';
+
+  @override
+  String get settingsCountryItaly => 'Italia';
+
+  @override
+  String get settingsCountryOther => 'Otro';
+
+  @override
+  String get celiacVoucherConfigure => 'Configurar';
+
+  @override
+  String get celiacVoucherSheetTitle => 'Configurar Bono Celíaco (SSN/ASL)';
+
+  @override
+  String get celiacVoucherSheetSubtitle =>
+      'Límites mensuales oficiales según D.M. 10 ago 2018 (Italia).';
+
+  @override
+  String get celiacVoucherAgeGroupLabel => 'Grupo de edad';
+
+  @override
+  String get celiacVoucherGenderLabel => 'Sexo';
+
+  @override
+  String get celiacVoucherGenderMale => 'Hombre';
+
+  @override
+  String get celiacVoucherGenderFemale => 'Mujer';
+
+  @override
+  String get celiacVoucherMonthlyCapLabel => 'Tope mensual disponible';
+
+  @override
+  String get celiacVoucherPerMonth => '/mes';
+
+  @override
+  String get celiacVoucherAutoApplyTitle => 'Aplicar automáticamente cada mes';
+
+  @override
+  String get celiacVoucherAutoApplySubtitle =>
+      'Usa este tope en nuevos meses sin volver a configurarlo.';
+
+  @override
+  String get celiacVoucherAutoBadge => 'Auto mensual';
+
+  @override
+  String get celiacVoucherSaveAndApply => 'Guardar y aplicar';
+
+  @override
+  String get celiacVoucherDisable => 'Desactivar';
+
+  @override
+  String get celiacVoucherCompactSubtitle => 'Tope mensual SSN/ASL (Italia)';
 }

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:glufri/features/budget/domain/celiac_voucher_presets.dart';
 import 'package:glufri/features/purchase/data/models/purchase_item_model.dart';
 import 'package:glufri/features/purchase/data/models/purchase_model.dart';
+import 'package:glufri/features/settings/presentation/providers/settings_provider.dart';
 import 'package:glufri/features/store/presentation/providers/store_providers.dart';
 
 void main() {
@@ -123,6 +124,88 @@ void main() {
       );
       expect(adultMale.monthlyAmount, 110);
       expect(adultFemale.monthlyAmount, 90);
+    });
+
+    test('ageGroupNeedsGender and findCeliacVoucherPreset match official limits', () {
+      expect(ageGroupNeedsGender(CeliacAgeGroup.age6m5y), isFalse);
+      expect(ageGroupNeedsGender(CeliacAgeGroup.age6to9), isFalse);
+      expect(ageGroupNeedsGender(CeliacAgeGroup.age10to13), isTrue);
+      expect(ageGroupNeedsGender(CeliacAgeGroup.age14to17), isTrue);
+      expect(ageGroupNeedsGender(CeliacAgeGroup.age18to59), isTrue);
+      expect(ageGroupNeedsGender(CeliacAgeGroup.age60plus), isTrue);
+
+      expect(
+        findCeliacVoucherPreset(CeliacAgeGroup.age6m5y, CeliacGender.female)
+            .monthlyAmount,
+        56,
+      );
+      expect(
+        findCeliacVoucherPreset(CeliacAgeGroup.age14to17, CeliacGender.male)
+            .monthlyAmount,
+        124,
+      );
+      expect(
+        findCeliacVoucherPreset(CeliacAgeGroup.age60plus, CeliacGender.female)
+            .monthlyAmount,
+        75,
+      );
+
+      for (final p in kCeliacVoucherPresets) {
+        final parsed = parsePresetId(p.id);
+        expect(parsed, isNotNull);
+        expect(
+          findCeliacVoucherPreset(parsed!.ageGroup, parsed.gender).id,
+          p.id,
+        );
+      }
+      expect(parsePresetId('unknown_id'), isNull);
+    });
+  });
+
+  group('isItalyRegion', () {
+    test('uses countryCode exclusively and respects explicit overrides', () {
+      expect(
+        isItalyRegion(
+          setting: AppCountrySetting.auto,
+          deviceCountryCode: 'IT',
+        ),
+        isTrue,
+      );
+      expect(
+        isItalyRegion(
+          setting: AppCountrySetting.auto,
+          deviceCountryCode: 'it',
+        ),
+        isTrue,
+      );
+      expect(
+        isItalyRegion(
+          setting: AppCountrySetting.auto,
+          deviceCountryCode: 'GB',
+        ),
+        isFalse,
+      );
+      expect(
+        isItalyRegion(
+          setting: AppCountrySetting.auto,
+          deviceCountryCode: null,
+        ),
+        isFalse,
+      );
+      expect(
+        isItalyRegion(
+          setting: AppCountrySetting.italy,
+          deviceCountryCode: 'GB',
+        ),
+        isTrue,
+      );
+      expect(
+        isItalyRegion(
+          setting: AppCountrySetting.other,
+          deviceCountryCode: 'IT',
+        ),
+        isFalse,
+      );
     });
   });
 }

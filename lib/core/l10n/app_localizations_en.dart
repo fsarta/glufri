@@ -1515,4 +1515,64 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get receiptProcessing => 'Processing receipt...';
+
+  @override
+  String get settingsCountry => 'Country / Region';
+
+  @override
+  String get settingsCountryAuto => 'Automatic';
+
+  @override
+  String get settingsCountryItaly => 'Italy';
+
+  @override
+  String get settingsCountryOther => 'Other';
+
+  @override
+  String get celiacVoucherConfigure => 'Set up';
+
+  @override
+  String get celiacVoucherSheetTitle => 'Set up Celiac Voucher (SSN/ASL)';
+
+  @override
+  String get celiacVoucherSheetSubtitle =>
+      'Official monthly limits under Italian D.M. 10 Aug 2018.';
+
+  @override
+  String get celiacVoucherAgeGroupLabel => 'Age group';
+
+  @override
+  String get celiacVoucherGenderLabel => 'Sex';
+
+  @override
+  String get celiacVoucherGenderMale => 'Male';
+
+  @override
+  String get celiacVoucherGenderFemale => 'Female';
+
+  @override
+  String get celiacVoucherMonthlyCapLabel => 'Monthly allowance cap';
+
+  @override
+  String get celiacVoucherPerMonth => '/mo';
+
+  @override
+  String get celiacVoucherAutoApplyTitle => 'Auto-apply every month';
+
+  @override
+  String get celiacVoucherAutoApplySubtitle =>
+      'Use this cap for new months without setting it again.';
+
+  @override
+  String get celiacVoucherAutoBadge => 'Monthly auto';
+
+  @override
+  String get celiacVoucherSaveAndApply => 'Save and apply';
+
+  @override
+  String get celiacVoucherDisable => 'Disable';
+
+  @override
+  String get celiacVoucherCompactSubtitle =>
+      'Italian SSN/ASL monthly allowance';
 }
