@@ -39,7 +39,7 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
     SettingsScreen(), // 4
   ];
 
-  static const Set<int> _proScreenIndexes = {1, 2, 3};
+  static const Set<int> _proScreenIndexes = {};
 
   @override
   void initState() {
@@ -156,7 +156,6 @@ class _AppDrawer extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final user = ref.watch(userProvider);
-    final isPro = ref.watch(isProUserProvider);
 
     return Drawer(
       child: ListView(
@@ -174,24 +173,18 @@ class _AppDrawer extends ConsumerWidget {
             icon: Icons.list_alt_outlined,
             text: l10n.shoppingLists,
             index: 1,
-            isProFeature: true,
-            userIsPro: isPro,
           ),
           _buildDrawerItem(
             context,
             icon: Icons.assessment_outlined,
             text: l10n.monthlyBudget,
             index: 2,
-            isProFeature: true,
-            userIsPro: isPro,
           ),
           _buildDrawerItem(
             context,
             icon: Icons.favorite_border,
             text: l10n.favoriteProducts,
             index: 3,
-            isProFeature: true,
-            userIsPro: isPro,
           ),
           ListTile(
             leading: const Icon(Icons.bar_chart_rounded),

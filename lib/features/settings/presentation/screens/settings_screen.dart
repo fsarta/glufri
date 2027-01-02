@@ -148,6 +148,29 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
       body: ListView(
         children: [
+          if (!isPro)
+            Card(
+              margin: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+              color: Theme.of(
+                context,
+              ).colorScheme.primaryContainer.withValues(alpha: 0.5),
+              elevation: 0,
+              child: ListTile(
+                leading: Icon(
+                  Icons.workspace_premium_outlined,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                title: Text(
+                  l10n.upsellUpgradeBanner,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: Text(l10n.upsellUpgradeBannerSub),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const UpsellScreen()),
+                ),
+              ),
+            ),
           ListTile(
             title: Text(l10n.theme),
             trailing: DropdownButton<ThemeMode>(

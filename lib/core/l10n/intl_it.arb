@@ -722,5 +722,46 @@
   "receiptZoomResetTooltip": "Ripristina zoom 1×",
   "receiptShareTooltip": "Condividi scontrino",
   "receiptZoomHint": "Doppio tap per ingrandire · Pizzica fino a 6×",
-  "receiptAlreadyEnhancedNote": "Miglioramento già applicato su questo scontrino."
+  "receiptAlreadyEnhancedNote": "Miglioramento già applicato su questo scontrino.",
+  "upsellValueTagline": "Meno di 2 pacchi di pasta senza glutine all'anno.",
+  "upsellPlanYearly": "Annuale",
+  "upsellPlanYearlySub": "Rinnovo automatico annuale, disdicibile quando vuoi.",
+  "upsellPlanLifetime": "Per sempre",
+  "upsellPlanLifetimeSub": "Pagamento unico · Nessun rinnovo.",
+  "upsellBestValueBadge": "Più scelto",
+  "upsellPerYear": "/anno",
+  "upsellOneTime": "una tantum",
+  "upsellContinueWithPrice": "Continua · {price}",
+  "upsellRenewalDisclaimer": "L'abbonamento annuale si rinnova automaticamente salvo disdetta almeno 24 ore prima della scadenza nelle impostazioni dello store.",
+  "upsellLifetimeDisclaimer": "Pagamento unico: sblocca Glufri Pro per sempre senza alcun addebito ricorrente.",
+  "upsellTermsOfUse": "Termini d'uso",
+  "upsellUpgradeBanner": "Passa a Glufri Pro",
+  "upsellUpgradeBannerSub": "Zero pubblicità, backup cloud, liste e preferiti illimitati.",
+  "rewardedUnlockExportTitle": "Esporta gratis questo report",
+  "rewardedUnlockExportBody": "Guarda un breve video per sbloccare gratuitamente l'esportazione PDF/CSV, oppure passa a Glufri Pro per esportazioni illimitate senza attese.",
+  "rewardedUnlockHistoryTitle": "Sblocca Cronologia Prezzi (24h)",
+  "rewardedUnlockHistoryBody": "Guarda un breve video per accedere gratuitamente a cronologia prezzi e dettagli Open Food Facts per 24 ore, oppure passa a Glufri Pro.",
+  "rewardedWatchVideoAction": "Guarda breve video",
+  "rewardedAdUnavailable": "Video non disponibile al momento. Riprova tra poco o passa a Pro.",
+  "rewardedHistoryUnlocked": "Cronologia prezzi sbloccata per 24 ore!",
+  "freeLimitListsTitle": "Limite liste raggiunto",
+  "freeLimitListsBody": "Il piano gratuito include 1 lista della spesa. Passa a Glufri Pro per crearne quante ne vuoi.",
+  "freeLimitFavoritesTitle": "Limite preferiti raggiunto",
+  "freeLimitFavoritesBody": "Il piano gratuito include fino a 15 prodotti preferiti. Passa a Glufri Pro per preferiti illimitati.",
+  "statsProLocked12Months": "Le statistiche a 12 mesi sono incluse in Glufri Pro.",
+  "tableValueFree1": "1",
+  "tableValueFree15": "15",
+  "tableValueVideo": "Video",
+  "tableValueVideo24h": "24h Video",
+  "tableValue6m": "6 mesi",
+  "tableValue12m": "12 mesi",
+  "tableValueZeroAds": "Zero",
+  "tableValueUnlimited": "∞",
+  "@upsellContinueWithPrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  }
 }

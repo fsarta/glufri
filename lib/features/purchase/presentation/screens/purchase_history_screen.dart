@@ -13,8 +13,8 @@ import 'package:glufri/features/backup/presentation/providers/user_provider.dart
 import 'package:glufri/features/backup/presentation/screens/login_screen.dart';
 import 'package:glufri/features/budget/presentation/widgets/monthly_budget_banner.dart';
 import 'package:glufri/features/monetization/presentation/providers/monetization_provider.dart';
-import 'package:glufri/features/monetization/presentation/screens/upsell_screen.dart';
 import 'package:glufri/features/monetization/presentation/widgets/ad_banner_widget.dart';
+import 'package:glufri/features/monetization/presentation/widgets/rewarded_unlock_dialog.dart';
 import 'package:glufri/features/purchase/data/models/purchase_model.dart';
 import 'package:glufri/features/purchase/domain/services/pdf_export_service.dart';
 import 'package:glufri/features/purchase/presentation/models/purchase_group_models.dart';
@@ -86,13 +86,21 @@ class _PurchaseHistoryScreenState extends ConsumerState<PurchaseHistoryScreen> {
             tooltip: l10n.exportReport,
             icon: const Icon(Icons.picture_as_pdf_outlined),
             onPressed: () {
-              if (!ref.read(isProUserProvider)) {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const UpsellScreen()),
-                );
+              if (ref.read(isProUserProvider)) {
+                _showExportOptions(context, ref, l10n);
                 return;
               }
-              _showExportOptions(context, ref, l10n);
+              showRewardedUnlockDialog(
+                context,
+                ref,
+                title: l10n.rewardedUnlockExportTitle,
+                description: l10n.rewardedUnlockExportBody,
+                onUnlocked: () {
+                  if (context.mounted) {
+                    _showExportOptions(context, ref, l10n);
+                  }
+                },
+              );
             },
           ),
           IconButton(

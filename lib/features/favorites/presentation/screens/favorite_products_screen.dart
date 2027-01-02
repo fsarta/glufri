@@ -10,6 +10,9 @@ import 'package:glufri/core/widgets/skeletons/skeleton_card.dart';
 import 'package:glufri/features/favorites/data/models/favorite_product_model.dart';
 import 'package:glufri/features/favorites/presentation/providers/favorite_providers.dart';
 import 'package:glufri/features/favorites/presentation/widgets/add_edit_favorite_dialog.dart';
+import 'package:glufri/features/monetization/domain/freemium_limits.dart';
+import 'package:glufri/features/monetization/presentation/providers/monetization_provider.dart';
+import 'package:glufri/features/monetization/presentation/widgets/rewarded_unlock_dialog.dart';
 import 'package:glufri/features/purchase/presentation/providers/product_api_provider.dart';
 import 'package:glufri/features/scanner/presentation/screens/barcode_scanner_screen.dart';
 import 'package:uuid/uuid.dart';
@@ -21,6 +24,8 @@ class FavoriteProductsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final favoritesAsync = ref.watch(favoriteListProvider);
     final l10n = AppLocalizations.of(context)!;
+    final isPro = ref.watch(isProUserProvider);
+    final currentCount = favoritesAsync.valueOrNull?.length ?? 0;
 
     return Scaffold(
       appBar: AppBar(
@@ -31,6 +36,13 @@ class FavoriteProductsScreen extends ConsumerWidget {
         ),
         title: Text(l10n.settingsFavProducts),
         actions: [
+          if (!isPro)
+            Center(
+              child: Text(
+                '$currentCount/$kFreeMaxFavorites',
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+            ),
           IconButton(
             tooltip: l10n.scanBarcode,
             icon: const Icon(Icons.qr_code_scanner),
@@ -117,6 +129,14 @@ class FavoriteProductsScreen extends ConsumerWidget {
         tooltip: l10n.addFavoriteProduct,
         child: const Icon(Icons.add),
         onPressed: () {
+          if (!canAddMoreFavorites(isPro: isPro, currentCount: currentCount)) {
+            showFreeLimitDialog(
+              context,
+              title: l10n.freeLimitFavoritesTitle,
+              body: l10n.freeLimitFavoritesBody,
+            );
+            return;
+          }
           showAddEditFavoriteDialog(context, isFromScan: false);
         },
       ),
@@ -128,6 +148,17 @@ class FavoriteProductsScreen extends ConsumerWidget {
     WidgetRef ref,
     AppLocalizations l10n,
   ) async {
+    final isPro = ref.read(isProUserProvider);
+    final currentCount = ref.read(favoriteListProvider).valueOrNull?.length ?? 0;
+    if (!canAddMoreFavorites(isPro: isPro, currentCount: currentCount)) {
+      showFreeLimitDialog(
+        context,
+        title: l10n.freeLimitFavoritesTitle,
+        body: l10n.freeLimitFavoritesBody,
+      );
+      return;
+    }
+
     final barcode = await Navigator.of(context).push<String>(
       MaterialPageRoute(builder: (_) => const BarcodeScannerScreen()),
     );

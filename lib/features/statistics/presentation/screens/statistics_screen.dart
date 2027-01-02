@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:glufri/core/l10n/app_localizations.dart';
+import 'package:glufri/features/monetization/presentation/providers/monetization_provider.dart';
+import 'package:glufri/features/monetization/presentation/screens/upsell_screen.dart';
 import 'package:glufri/features/purchase/presentation/providers/purchase_filter_provider.dart';
 import 'package:glufri/features/shell/presentation/screens/main_shell_screen.dart';
 import 'package:glufri/features/statistics/domain/statistics_calculator.dart';
@@ -25,6 +27,8 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
     final theme = Theme.of(context);
     final monthsBack = ref.watch(statisticsRangeMonthsProvider);
     final summary = ref.watch(statisticsSummaryProvider);
+    final isPro = ref.watch(isProUserProvider);
+    final effectiveMonthsBack = (!isPro && monthsBack > 6) ? 6 : monthsBack;
 
     final gfColor = Colors.green.shade700;
     final otherColor = theme.colorScheme.secondary;
@@ -52,14 +56,22 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
                 ButtonSegment(
                   value: 12,
                   label: Text(l10n.statisticsRange12Months),
-                  icon: const Icon(Icons.date_range),
+                  icon: Icon(
+                    isPro ? Icons.date_range : Icons.lock_outline,
+                  ),
                 ),
               ],
-              selected: {monthsBack},
+              selected: {effectiveMonthsBack},
               onSelectionChanged: (selection) {
+                final next = selection.first;
+                if (next == 12 && !isPro) {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const UpsellScreen()),
+                  );
+                  return;
+                }
                 setState(() => _selectedMonthIndex = null);
-                ref.read(statisticsRangeMonthsProvider.notifier).state =
-                    selection.first;
+                ref.read(statisticsRangeMonthsProvider.notifier).state = next;
               },
             ),
             const SizedBox(height: 16),

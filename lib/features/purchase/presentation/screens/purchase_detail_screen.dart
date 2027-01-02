@@ -7,7 +7,8 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:glufri/core/l10n/app_localizations.dart';
 import 'package:glufri/core/providers/connectivity_provider.dart';
 import 'package:glufri/features/monetization/presentation/providers/monetization_provider.dart';
-import 'package:glufri/features/monetization/presentation/screens/upsell_screen.dart';
+import 'package:glufri/features/monetization/presentation/providers/rewarded_ad_manager.dart';
+import 'package:glufri/features/monetization/presentation/widgets/rewarded_unlock_dialog.dart';
 import 'package:glufri/features/purchase/data/models/purchase_model.dart';
 import 'package:glufri/features/purchase/domain/services/export_service.dart';
 import 'package:glufri/features/purchase/domain/services/receipt_image_processor.dart';
@@ -91,7 +92,7 @@ class _PurchaseDetailScreenState extends ConsumerState<PurchaseDetailScreen> {
   Widget build(BuildContext context) {
     final allPurchasesAsync = ref.watch(allPurchasesProvider);
     final purchase = ref.watch(singlePurchaseProvider(widget.purchaseId));
-    final isPro = ref.watch(isProUserProvider);
+    final canViewOffDetails = ref.watch(canUsePriceHistoryProvider);
     final l10n = AppLocalizations.of(context)!;
     final savedStore = purchase != null
         ? ref.watch(savedStoreByNameProvider(purchase.store))
@@ -379,7 +380,8 @@ class _PurchaseDetailScreenState extends ConsumerState<PurchaseDetailScreen> {
             final hasImage =
                 item.imagePath != null && item.imagePath!.isNotEmpty;
             final bool hasSlidableActions =
-                isPro && (item.barcode != null && item.barcode!.isNotEmpty);
+                canViewOffDetails &&
+                (item.barcode != null && item.barcode!.isNotEmpty);
 
             final tile = ListTile(
               leading: hasImage
@@ -528,11 +530,28 @@ class _PurchaseDetailScreenState extends ConsumerState<PurchaseDetailScreen> {
     final l10n = AppLocalizations.of(context)!;
     final isPro = ref.read(isProUserProvider);
     if (!isPro && context.mounted) {
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const UpsellScreen()),
+      await showRewardedUnlockDialog(
+        context,
+        ref,
+        title: l10n.rewardedUnlockExportTitle,
+        description: l10n.rewardedUnlockExportBody,
+        onUnlocked: () {
+          if (context.mounted) {
+            _performCsvExport(context, purchase, l10n);
+          }
+        },
       );
       return;
     }
+
+    await _performCsvExport(context, purchase, l10n);
+  }
+
+  Future<void> _performCsvExport(
+    BuildContext context,
+    PurchaseModel purchase,
+    AppLocalizations l10n,
+  ) async {
 
     try {
       final csvData = ExportService().purchaseToCsv(purchase);

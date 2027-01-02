@@ -1603,4 +1603,120 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get receiptAlreadyEnhancedNote =>
       'Miglioramento già applicato su questo scontrino.';
+
+  @override
+  String get upsellValueTagline =>
+      'Meno di 2 pacchi di pasta senza glutine all\'anno.';
+
+  @override
+  String get upsellPlanYearly => 'Annuale';
+
+  @override
+  String get upsellPlanYearlySub =>
+      'Rinnovo automatico annuale, disdicibile quando vuoi.';
+
+  @override
+  String get upsellPlanLifetime => 'Per sempre';
+
+  @override
+  String get upsellPlanLifetimeSub => 'Pagamento unico · Nessun rinnovo.';
+
+  @override
+  String get upsellBestValueBadge => 'Più scelto';
+
+  @override
+  String get upsellPerYear => '/anno';
+
+  @override
+  String get upsellOneTime => 'una tantum';
+
+  @override
+  String upsellContinueWithPrice(String price) {
+    return 'Continua · $price';
+  }
+
+  @override
+  String get upsellRenewalDisclaimer =>
+      'L\'abbonamento annuale si rinnova automaticamente salvo disdetta almeno 24 ore prima della scadenza nelle impostazioni dello store.';
+
+  @override
+  String get upsellLifetimeDisclaimer =>
+      'Pagamento unico: sblocca Glufri Pro per sempre senza alcun addebito ricorrente.';
+
+  @override
+  String get upsellTermsOfUse => 'Termini d\'uso';
+
+  @override
+  String get upsellUpgradeBanner => 'Passa a Glufri Pro';
+
+  @override
+  String get upsellUpgradeBannerSub =>
+      'Zero pubblicità, backup cloud, liste e preferiti illimitati.';
+
+  @override
+  String get rewardedUnlockExportTitle => 'Esporta gratis questo report';
+
+  @override
+  String get rewardedUnlockExportBody =>
+      'Guarda un breve video per sbloccare gratuitamente l\'esportazione PDF/CSV, oppure passa a Glufri Pro per esportazioni illimitate senza attese.';
+
+  @override
+  String get rewardedUnlockHistoryTitle => 'Sblocca Cronologia Prezzi (24h)';
+
+  @override
+  String get rewardedUnlockHistoryBody =>
+      'Guarda un breve video per accedere gratuitamente a cronologia prezzi e dettagli Open Food Facts per 24 ore, oppure passa a Glufri Pro.';
+
+  @override
+  String get rewardedWatchVideoAction => 'Guarda breve video';
+
+  @override
+  String get rewardedAdUnavailable =>
+      'Video non disponibile al momento. Riprova tra poco o passa a Pro.';
+
+  @override
+  String get rewardedHistoryUnlocked =>
+      'Cronologia prezzi sbloccata per 24 ore!';
+
+  @override
+  String get freeLimitListsTitle => 'Limite liste raggiunto';
+
+  @override
+  String get freeLimitListsBody =>
+      'Il piano gratuito include 1 lista della spesa. Passa a Glufri Pro per crearne quante ne vuoi.';
+
+  @override
+  String get freeLimitFavoritesTitle => 'Limite preferiti raggiunto';
+
+  @override
+  String get freeLimitFavoritesBody =>
+      'Il piano gratuito include fino a 15 prodotti preferiti. Passa a Glufri Pro per preferiti illimitati.';
+
+  @override
+  String get statsProLocked12Months =>
+      'Le statistiche a 12 mesi sono incluse in Glufri Pro.';
+
+  @override
+  String get tableValueFree1 => '1';
+
+  @override
+  String get tableValueFree15 => '15';
+
+  @override
+  String get tableValueVideo => 'Video';
+
+  @override
+  String get tableValueVideo24h => '24h Video';
+
+  @override
+  String get tableValue6m => '6 mesi';
+
+  @override
+  String get tableValue12m => '12 mesi';
+
+  @override
+  String get tableValueZeroAds => 'Zero';
+
+  @override
+  String get tableValueUnlimited => '∞';
 }

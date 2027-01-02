@@ -3,6 +3,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:glufri/core/l10n/app_localizations.dart';
+import 'package:glufri/features/monetization/domain/freemium_limits.dart';
+import 'package:glufri/features/monetization/presentation/providers/monetization_provider.dart';
+import 'package:glufri/features/monetization/presentation/widgets/rewarded_unlock_dialog.dart';
 import 'package:glufri/features/shopping_list/data/models/shopping_list_model.dart';
 import 'package:glufri/features/shopping_list/presentation/providers/shopping_list_filter_provider.dart';
 import 'package:glufri/features/shopping_list/presentation/providers/shopping_list_providers.dart';
@@ -39,6 +42,8 @@ class _ShoppingListsScreenState extends ConsumerState<ShoppingListsScreen> {
     final l10n = AppLocalizations.of(context)!;
     final query = ref.watch(shoppingListSearchNotifierProvider);
     final allListsAsync = ref.watch(shoppingListsProvider);
+    final isPro = ref.watch(isProUserProvider);
+    final currentCount = allListsAsync.valueOrNull?.length ?? 0;
 
     return Scaffold(
       appBar: AppBar(
@@ -48,6 +53,18 @@ class _ShoppingListsScreenState extends ConsumerState<ShoppingListsScreen> {
           onPressed: () => Scaffold.of(context).openDrawer(),
         ),
         title: Text(l10n.shoppingListsScreenTitle),
+        actions: [
+          if (!isPro)
+            Padding(
+              padding: const EdgeInsets.only(right: 16),
+              child: Center(
+                child: Text(
+                  '$currentCount/$kFreeMaxShoppingLists',
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+              ),
+            ),
+        ],
       ),
       body: Column(
         children: [
@@ -173,6 +190,17 @@ class _ShoppingListsScreenState extends ConsumerState<ShoppingListsScreen> {
   }
 
   void _showCreateListDialog() {
+    final isPro = ref.read(isProUserProvider);
+    final currentCount = ref.read(shoppingListsProvider).valueOrNull?.length ?? 0;
+    if (!canCreateMoreLists(isPro: isPro, currentCount: currentCount)) {
+      final l10n = AppLocalizations.of(context)!;
+      showFreeLimitDialog(
+        context,
+        title: l10n.freeLimitListsTitle,
+        body: l10n.freeLimitListsBody,
+      );
+      return;
+    }
     showDialog(
       context: context,
       builder: (_) => const _ListNameDialog(),

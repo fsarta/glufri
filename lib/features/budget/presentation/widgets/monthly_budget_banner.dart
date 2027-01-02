@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:glufri/core/l10n/app_localizations.dart';
 import 'package:glufri/features/budget/domain/celiac_voucher_presets.dart';
 import 'package:glufri/features/budget/presentation/providers/budget_providers.dart';
-import 'package:glufri/features/monetization/presentation/providers/monetization_provider.dart';
 import 'package:glufri/features/shell/presentation/screens/main_shell_screen.dart';
 import 'package:intl/intl.dart';
 
@@ -14,10 +13,6 @@ class MonthlyBudgetBanner extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(isProUserProvider)) {
-      return const SizedBox.shrink();
-    }
-
     final budgetAsync = ref.watch(currentMonthBudgetProvider);
     final budget = budgetAsync.valueOrNull;
     if (budget == null) {

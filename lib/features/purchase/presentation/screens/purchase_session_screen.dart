@@ -9,9 +9,11 @@ import 'package:glufri/core/providers/connectivity_provider.dart';
 import 'package:glufri/features/budget/presentation/providers/budget_providers.dart';
 import 'package:glufri/features/favorites/data/models/favorite_product_model.dart';
 import 'package:glufri/features/favorites/presentation/providers/favorite_providers.dart';
+import 'package:glufri/features/monetization/domain/freemium_limits.dart';
 import 'package:glufri/features/monetization/presentation/providers/interstitial_ad_manager.dart';
 import 'package:glufri/features/monetization/presentation/providers/monetization_provider.dart';
-import 'package:glufri/features/monetization/presentation/screens/upsell_screen.dart';
+import 'package:glufri/features/monetization/presentation/providers/rewarded_ad_manager.dart';
+import 'package:glufri/features/monetization/presentation/widgets/rewarded_unlock_dialog.dart';
 import 'package:glufri/features/purchase/data/models/purchase_item_model.dart';
 import 'package:glufri/features/purchase/data/models/purchase_model.dart';
 import 'package:glufri/features/purchase/domain/entities/off_product.dart';
@@ -76,6 +78,7 @@ class _PurchaseSessionScreenState extends ConsumerState<PurchaseSessionScreen> {
       final isPro = ref.read(isProUserProvider);
       if (!isPro) {
         ref.read(interstitialAdManagerProvider).loadAd();
+        ref.read(rewardedAdManagerProvider).loadAd();
       }
       final purchase = widget.purchaseToEdit;
       if (purchase != null) {
@@ -303,7 +306,7 @@ class _PurchaseSessionScreenState extends ConsumerState<PurchaseSessionScreen> {
     final cartState = ref.watch(cartProvider);
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
-    final isPro = ref.watch(isProUserProvider);
+    final canUsePriceHistory = ref.watch(canUsePriceHistoryProvider);
     final activeDate = cartState.date ?? DateTime.now();
     // Mantiene attivo il caricamento dei supermercati salvati/storici per l'autocompletamento.
     ref.watch(allKnownStoreNamesProvider);
@@ -348,14 +351,12 @@ class _PurchaseSessionScreenState extends ConsumerState<PurchaseSessionScreen> {
                 onPressed: cartState.items.isNotEmpty
                     ? () async {
                         final isPro = ref.read(isProUserProvider);
-                        final preSaveResidue = isPro
-                            ? ref.read(budgetResidueProvider)
-                            : null;
+                        final preSaveResidue = ref.read(budgetResidueProvider);
                         await ref.read(cartProvider.notifier).savePurchase();
                         if (!context.mounted) return;
 
                         final exceededAmount =
-                            preSaveResidue?.maxExceededAmount ?? 0.0;
+                            preSaveResidue.maxExceededAmount;
                         if (exceededAmount > 0) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
@@ -383,7 +384,7 @@ class _PurchaseSessionScreenState extends ConsumerState<PurchaseSessionScreen> {
                         }
 
                         if (!isPro) {
-                          ref
+                          await ref
                               .read(interstitialAdManagerProvider)
                               .showAdIfAvailable(onAdDismissed: navigateBack);
                         } else {
@@ -762,7 +763,7 @@ class _PurchaseSessionScreenState extends ConsumerState<PurchaseSessionScreen> {
                             children: [
                               if (item.barcode != null &&
                                   item.barcode!.isNotEmpty &&
-                                  isPro)
+                                  canUsePriceHistory)
                                 SlidableAction(
                                   onPressed: (slidableCtx) async {
                                     if (!ref.read(hasConnectionProvider)) {
@@ -891,8 +892,6 @@ Widget _buildActionButtons(
   WidgetRef ref,
   AppLocalizations l10n,
 ) {
-  final isPro = ref.watch(isProUserProvider);
-
   return Padding(
     padding: const EdgeInsets.all(8.0),
     child: Column(
@@ -928,7 +927,7 @@ Widget _buildActionButtons(
                         const Center(child: CircularProgressIndicator()),
                   );
 
-                  final isPro = ref.read(isProUserProvider);
+                  final canUseHistory = ref.read(canUsePriceHistoryProvider);
                   final hasConnection = ref.read(hasConnectionProvider);
                   OffProduct? offProduct;
                   ProductPriceHistory? historyResult;
@@ -945,7 +944,7 @@ Widget _buildActionButtons(
                         : Future.value(null);
 
                     final Future<ProductPriceHistory?> historyResultFuture =
-                        isPro
+                        canUseHistory
                         ? ref.read(productHistoryProvider(barcode).future)
                         : Future.value(null);
 
@@ -980,7 +979,7 @@ Widget _buildActionButtons(
                     );
                   }
 
-                  if (context.mounted && !isPro) {
+                  if (context.mounted && !canUseHistory) {
                     ref.read(productHistoryProvider(barcode).future).then((
                       history,
                     ) {
@@ -990,10 +989,30 @@ Widget _buildActionButtons(
                             content: Text(l10n.proPriceHistoryTeaser),
                             action: SnackBarAction(
                               label: l10n.discover,
-                              onPressed: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const UpsellScreen(),
-                                ),
+                              onPressed: () => showRewardedUnlockDialog(
+                                context,
+                                ref,
+                                title: l10n.rewardedUnlockHistoryTitle,
+                                description: l10n.rewardedUnlockHistoryBody,
+                                onUnlocked: () async {
+                                  await ref
+                                      .read(temporaryUnlockProvider.notifier)
+                                      .grantPriceHistory24h();
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          l10n.rewardedHistoryUnlocked,
+                                        ),
+                                      ),
+                                    );
+                                    _showPriceHistoryBottomSheet(
+                                      context,
+                                      l10n,
+                                      history,
+                                    );
+                                  }
+                                },
                               ),
                             ),
                           ),
@@ -1016,22 +1035,20 @@ Widget _buildActionButtons(
             ),
           ],
         ),
-        if (isPro) ...[
-          const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              icon: const Icon(Icons.favorite),
-              label: Text(l10n.addFromFavorites),
-              onPressed: () async {
-                final favorites = await ref.read(favoriteListProvider.future);
-                if (context.mounted) {
-                  _showFavoritesPicker(context, ref, l10n, favorites);
-                }
-              },
-            ),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            icon: const Icon(Icons.favorite),
+            label: Text(l10n.addFromFavorites),
+            onPressed: () async {
+              final favorites = await ref.read(favoriteListProvider.future);
+              if (context.mounted) {
+                _showFavoritesPicker(context, ref, l10n, favorites);
+              }
+            },
           ),
-        ],
+        ),
       ],
     ),
   );
@@ -1187,7 +1204,18 @@ class _AddEditCartItemSheetState extends ConsumerState<_AddEditCartItemSheet> {
     );
 
     if (_saveAsFavorite) {
-      await ref.read(favoriteActionsProvider).addFavoriteFromItem(newItem);
+      final isPro = ref.read(isProUserProvider);
+      final currentFavs = ref.read(favoriteListProvider).valueOrNull?.length ?? 0;
+      if (canAddMoreFavorites(isPro: isPro, currentCount: currentFavs)) {
+        await ref.read(favoriteActionsProvider).addFavoriteFromItem(newItem);
+      } else if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        await showFreeLimitDialog(
+          context,
+          title: l10n.freeLimitFavoritesTitle,
+          body: l10n.freeLimitFavoritesBody,
+        );
+      }
     }
 
     final notifier = ref.read(cartProvider.notifier);
@@ -1204,7 +1232,7 @@ class _AddEditCartItemSheetState extends ConsumerState<_AddEditCartItemSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final isPro = ref.watch(isProUserProvider);
+    final canUseDetails = ref.watch(canUsePriceHistoryProvider);
 
     return Padding(
       padding: EdgeInsets.only(
@@ -1479,7 +1507,7 @@ class _AddEditCartItemSheetState extends ConsumerState<_AddEditCartItemSheet> {
                 ),
                 controlAffinity: ListTileControlAffinity.leading,
               ),
-              if (!_isEditing && isPro)
+              if (!_isEditing)
                 CheckboxListTile(
                   title: Text(l10n.addToFavorites),
                   value: _saveAsFavorite,
@@ -1487,7 +1515,7 @@ class _AddEditCartItemSheetState extends ConsumerState<_AddEditCartItemSheet> {
                       setState(() => _saveAsFavorite = val ?? false),
                   controlAffinity: ListTileControlAffinity.leading,
                 ),
-              if (widget.offProduct != null && isPro) ...[
+              if (widget.offProduct != null && canUseDetails) ...[
                 TextButton.icon(
                   icon: const Icon(Icons.info_outline),
                   label: Text(l10n.productDetails),
@@ -1739,7 +1767,6 @@ class _TotalSummarySection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final cartState = ref.watch(cartProvider);
-    final isPro = ref.watch(isProUserProvider);
 
     final double totalSg = cartState.items
         .where((i) => i.isGlutenFree)
@@ -1764,11 +1791,10 @@ class _TotalSummarySection extends ConsumerWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (isPro)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12.0),
-              child: _BudgetResidueView(),
-            ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12.0),
+            child: _BudgetResidueView(),
+          ),
           if (totalSg > 0) ...[
             _TotalRow(l10n.totalGlutenFree, totalSg),
             const SizedBox(height: 8),

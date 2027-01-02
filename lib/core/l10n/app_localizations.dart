@@ -2971,6 +2971,210 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Miglioramento già applicato su questo scontrino.'**
   String get receiptAlreadyEnhancedNote;
+
+  /// No description provided for @upsellValueTagline.
+  ///
+  /// In it, this message translates to:
+  /// **'Meno di 2 pacchi di pasta senza glutine all\'anno.'**
+  String get upsellValueTagline;
+
+  /// No description provided for @upsellPlanYearly.
+  ///
+  /// In it, this message translates to:
+  /// **'Annuale'**
+  String get upsellPlanYearly;
+
+  /// No description provided for @upsellPlanYearlySub.
+  ///
+  /// In it, this message translates to:
+  /// **'Rinnovo automatico annuale, disdicibile quando vuoi.'**
+  String get upsellPlanYearlySub;
+
+  /// No description provided for @upsellPlanLifetime.
+  ///
+  /// In it, this message translates to:
+  /// **'Per sempre'**
+  String get upsellPlanLifetime;
+
+  /// No description provided for @upsellPlanLifetimeSub.
+  ///
+  /// In it, this message translates to:
+  /// **'Pagamento unico · Nessun rinnovo.'**
+  String get upsellPlanLifetimeSub;
+
+  /// No description provided for @upsellBestValueBadge.
+  ///
+  /// In it, this message translates to:
+  /// **'Più scelto'**
+  String get upsellBestValueBadge;
+
+  /// No description provided for @upsellPerYear.
+  ///
+  /// In it, this message translates to:
+  /// **'/anno'**
+  String get upsellPerYear;
+
+  /// No description provided for @upsellOneTime.
+  ///
+  /// In it, this message translates to:
+  /// **'una tantum'**
+  String get upsellOneTime;
+
+  /// No description provided for @upsellContinueWithPrice.
+  ///
+  /// In it, this message translates to:
+  /// **'Continua · {price}'**
+  String upsellContinueWithPrice(String price);
+
+  /// No description provided for @upsellRenewalDisclaimer.
+  ///
+  /// In it, this message translates to:
+  /// **'L\'abbonamento annuale si rinnova automaticamente salvo disdetta almeno 24 ore prima della scadenza nelle impostazioni dello store.'**
+  String get upsellRenewalDisclaimer;
+
+  /// No description provided for @upsellLifetimeDisclaimer.
+  ///
+  /// In it, this message translates to:
+  /// **'Pagamento unico: sblocca Glufri Pro per sempre senza alcun addebito ricorrente.'**
+  String get upsellLifetimeDisclaimer;
+
+  /// No description provided for @upsellTermsOfUse.
+  ///
+  /// In it, this message translates to:
+  /// **'Termini d\'uso'**
+  String get upsellTermsOfUse;
+
+  /// No description provided for @upsellUpgradeBanner.
+  ///
+  /// In it, this message translates to:
+  /// **'Passa a Glufri Pro'**
+  String get upsellUpgradeBanner;
+
+  /// No description provided for @upsellUpgradeBannerSub.
+  ///
+  /// In it, this message translates to:
+  /// **'Zero pubblicità, backup cloud, liste e preferiti illimitati.'**
+  String get upsellUpgradeBannerSub;
+
+  /// No description provided for @rewardedUnlockExportTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Esporta gratis questo report'**
+  String get rewardedUnlockExportTitle;
+
+  /// No description provided for @rewardedUnlockExportBody.
+  ///
+  /// In it, this message translates to:
+  /// **'Guarda un breve video per sbloccare gratuitamente l\'esportazione PDF/CSV, oppure passa a Glufri Pro per esportazioni illimitate senza attese.'**
+  String get rewardedUnlockExportBody;
+
+  /// No description provided for @rewardedUnlockHistoryTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Sblocca Cronologia Prezzi (24h)'**
+  String get rewardedUnlockHistoryTitle;
+
+  /// No description provided for @rewardedUnlockHistoryBody.
+  ///
+  /// In it, this message translates to:
+  /// **'Guarda un breve video per accedere gratuitamente a cronologia prezzi e dettagli Open Food Facts per 24 ore, oppure passa a Glufri Pro.'**
+  String get rewardedUnlockHistoryBody;
+
+  /// No description provided for @rewardedWatchVideoAction.
+  ///
+  /// In it, this message translates to:
+  /// **'Guarda breve video'**
+  String get rewardedWatchVideoAction;
+
+  /// No description provided for @rewardedAdUnavailable.
+  ///
+  /// In it, this message translates to:
+  /// **'Video non disponibile al momento. Riprova tra poco o passa a Pro.'**
+  String get rewardedAdUnavailable;
+
+  /// No description provided for @rewardedHistoryUnlocked.
+  ///
+  /// In it, this message translates to:
+  /// **'Cronologia prezzi sbloccata per 24 ore!'**
+  String get rewardedHistoryUnlocked;
+
+  /// No description provided for @freeLimitListsTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Limite liste raggiunto'**
+  String get freeLimitListsTitle;
+
+  /// No description provided for @freeLimitListsBody.
+  ///
+  /// In it, this message translates to:
+  /// **'Il piano gratuito include 1 lista della spesa. Passa a Glufri Pro per crearne quante ne vuoi.'**
+  String get freeLimitListsBody;
+
+  /// No description provided for @freeLimitFavoritesTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Limite preferiti raggiunto'**
+  String get freeLimitFavoritesTitle;
+
+  /// No description provided for @freeLimitFavoritesBody.
+  ///
+  /// In it, this message translates to:
+  /// **'Il piano gratuito include fino a 15 prodotti preferiti. Passa a Glufri Pro per preferiti illimitati.'**
+  String get freeLimitFavoritesBody;
+
+  /// No description provided for @statsProLocked12Months.
+  ///
+  /// In it, this message translates to:
+  /// **'Le statistiche a 12 mesi sono incluse in Glufri Pro.'**
+  String get statsProLocked12Months;
+
+  /// No description provided for @tableValueFree1.
+  ///
+  /// In it, this message translates to:
+  /// **'1'**
+  String get tableValueFree1;
+
+  /// No description provided for @tableValueFree15.
+  ///
+  /// In it, this message translates to:
+  /// **'15'**
+  String get tableValueFree15;
+
+  /// No description provided for @tableValueVideo.
+  ///
+  /// In it, this message translates to:
+  /// **'Video'**
+  String get tableValueVideo;
+
+  /// No description provided for @tableValueVideo24h.
+  ///
+  /// In it, this message translates to:
+  /// **'24h Video'**
+  String get tableValueVideo24h;
+
+  /// No description provided for @tableValue6m.
+  ///
+  /// In it, this message translates to:
+  /// **'6 mesi'**
+  String get tableValue6m;
+
+  /// No description provided for @tableValue12m.
+  ///
+  /// In it, this message translates to:
+  /// **'12 mesi'**
+  String get tableValue12m;
+
+  /// No description provided for @tableValueZeroAds.
+  ///
+  /// In it, this message translates to:
+  /// **'Zero'**
+  String get tableValueZeroAds;
+
+  /// No description provided for @tableValueUnlimited.
+  ///
+  /// In it, this message translates to:
+  /// **'∞'**
+  String get tableValueUnlimited;
 }
 
 class _AppLocalizationsDelegate

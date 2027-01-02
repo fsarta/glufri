@@ -16,4 +16,9 @@ class AppLegalConfig {
 
   /// Sito ufficiale Open Food Facts per l'attribuzione dei dati (licenza ODbL).
   static const String openFoodFactsUrl = 'https://world.openfoodfacts.org';
+
+  /// Termini d'uso standard (Apple EULA) per le schermate di abbonamento/acquisti in-app.
+  /// TODO: Sostituire con URL dedicato ai Termini d'uso di Glufri prima del rilascio definitivo.
+  static const String termsOfUseUrl =
+      'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 }

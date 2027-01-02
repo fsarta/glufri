@@ -78,8 +78,15 @@ void main() {
       await pumpSettingsScreen(tester);
       await tester.pumpAndSettle();
 
+      expect(find.text('Passa a Glufri Pro'), findsOneWidget);
       expect(find.text('Scuro'), findsOneWidget);
       expect(find.text('Italiano'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Versione 1.0.0 (1)'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
       expect(find.text('Informativa Privacy'), findsOneWidget);
       expect(find.text('Preferenze privacy annunci'), findsOneWidget);
       expect(find.text('Aiuto e Supporto'), findsOneWidget);
