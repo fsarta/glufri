@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -127,6 +128,77 @@ void main() {
           expect(paperLum, greaterThan(220));
         }
       }
+    });
+  });
+
+  group('Non-destructive receipt sidecar helpers', () {
+    test('derives _orig and .meta.json paths accurately', () {
+      expect(
+        receiptOriginalPathFor('/data/receipts/abc.jpg'),
+        '/data/receipts/abc_orig.jpg',
+      );
+      expect(
+        receiptMetadataPathFor('/data/receipts/abc.jpg'),
+        '/data/receipts/abc.meta.json',
+      );
+    });
+
+    test('saveReceiptCropResult persists orig/meta and deleteReceiptFiles cleans up', () async {
+      final tempDir = await Directory.systemTemp.createTemp('glufri_sidecar_');
+      addTearDown(() async {
+        if (tempDir.existsSync()) await tempDir.delete(recursive: true);
+      });
+
+      final raw = _buildSyntheticReceiptBytes();
+      final prepared = prepareAndDetectReceipt(raw);
+      final enhancedBytes = warpAndFilterReceipt(
+        WarpReceiptRequest(
+          bakedBytes: prepared.bakedJpegBytes,
+          quad: prepared.autoCorners,
+          quarterTurns: 0,
+          filterMode: ReceiptFilterMode.enhanced,
+        ),
+      );
+
+      final savedPath = await saveReceiptCropResult(
+        ReceiptCropResult(
+          croppedBytes: enhancedBytes,
+          originalBakedBytes: prepared.bakedJpegBytes,
+          quad: prepared.autoCorners,
+          quarterTurns: 1,
+          filterMode: ReceiptFilterMode.enhanced,
+          saveOriginalBackup: true,
+        ),
+        targetDirectory: tempDir,
+      );
+
+      final origFile = File(receiptOriginalPathFor(savedPath));
+      final metaFile = File(receiptMetadataPathFor(savedPath));
+      expect(File(savedPath).existsSync(), isTrue);
+      expect(origFile.existsSync(), isTrue);
+      expect(metaFile.existsSync(), isTrue);
+
+      final meta = await loadReceiptMetadata(savedPath);
+      expect(meta, isNotNull);
+      expect(meta!.quarterTurns, 1);
+      expect(meta.filterMode, ReceiptFilterMode.enhanced);
+      expect(meta.quad.topLeft.x, closeTo(prepared.autoCorners.topLeft.x, 1e-6));
+
+      // Riapplicando enhanced sull'originale intatto si ottiene un risultato identico (idempotente).
+      final reEnhanced = warpAndFilterReceipt(
+        WarpReceiptRequest(
+          bakedBytes: await origFile.readAsBytes(),
+          quad: prepared.autoCorners,
+          quarterTurns: 0,
+          filterMode: ReceiptFilterMode.enhanced,
+        ),
+      );
+      expect(reEnhanced, equals(enhancedBytes));
+
+      await deleteReceiptFiles(savedPath);
+      expect(File(savedPath).existsSync(), isFalse);
+      expect(origFile.existsSync(), isFalse);
+      expect(metaFile.existsSync(), isFalse);
     });
   });
 }

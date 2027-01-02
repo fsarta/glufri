@@ -2965,6 +2965,12 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Doppio tap per ingrandire · Pizzica fino a 6×'**
   String get receiptZoomHint;
+
+  /// No description provided for @receiptAlreadyEnhancedNote.
+  ///
+  /// In it, this message translates to:
+  /// **'Miglioramento già applicato su questo scontrino.'**
+  String get receiptAlreadyEnhancedNote;
 }
 
 class _AppLocalizationsDelegate

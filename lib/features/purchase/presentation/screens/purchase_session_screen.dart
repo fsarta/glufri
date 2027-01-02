@@ -1,7 +1,6 @@
 // lib/features/purchase/presentation/screens/purchase_session_screen.dart
 
 import 'dart:io';
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
@@ -184,20 +183,33 @@ class _PurchaseSessionScreenState extends ConsumerState<PurchaseSessionScreen> {
       maxWidth: 2200,
     );
     if (picked == null || !mounted) return;
-    await _cropAndSaveReceipt(picked.path);
+    await _cropAndSaveReceipt(picked.path, isReCrop: false);
   }
 
-  Future<void> _cropAndSaveReceipt(String sourcePath) async {
+  Future<void> _cropAndSaveReceipt(
+    String sourcePath, {
+    required bool isReCrop,
+  }) async {
     if (!File(sourcePath).existsSync() || !mounted) return;
-    final croppedBytes = await Navigator.of(context).push<Uint8List>(
+    final previousPath = ref.read(cartProvider).receiptImagePath;
+    final result = await Navigator.of(context).push<ReceiptCropResult>(
       MaterialPageRoute(
-        builder: (_) => ReceiptCropScreen(sourceImagePath: sourcePath),
+        builder: (_) => ReceiptCropScreen(
+          sourceImagePath: sourcePath,
+          isReCrop: isReCrop,
+        ),
       ),
     );
-    if (croppedBytes == null || !mounted) return;
-    final savedPath = await saveReceiptJpegBytes(croppedBytes);
+    if (result == null || !mounted) return;
+    final savedPath = await saveReceiptCropResult(result);
     if (!mounted) return;
     ref.read(cartProvider.notifier).setReceiptImagePath(savedPath);
+    // Elimina la vecchia bozza solo se non è il file originale della spesa in modifica.
+    if (previousPath != null &&
+        previousPath != savedPath &&
+        previousPath != widget.purchaseToEdit?.receiptImagePath) {
+      await deleteReceiptFiles(previousPath);
+    }
   }
 
   void _showReceiptSourcePicker(BuildContext context, AppLocalizations l10n) {
@@ -232,7 +244,7 @@ class _PurchaseSessionScreenState extends ConsumerState<PurchaseSessionScreen> {
     showReceiptViewer(
       context,
       imagePath: imagePath,
-      onCrop: () => _cropAndSaveReceipt(imagePath),
+      onCrop: () => _cropAndSaveReceipt(imagePath, isReCrop: true),
     );
   }
 
@@ -708,7 +720,8 @@ class _PurchaseSessionScreenState extends ConsumerState<PurchaseSessionScreen> {
                           visualDensity: VisualDensity.compact,
                           tooltip: l10n.receiptCropAction,
                           icon: const Icon(Icons.crop, size: 18),
-                          onPressed: () => _cropAndSaveReceipt(receiptPath),
+                          onPressed: () =>
+                              _cropAndSaveReceipt(receiptPath, isReCrop: true),
                         ),
                         IconButton(
                           visualDensity: VisualDensity.compact,

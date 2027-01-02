@@ -1601,4 +1601,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get receiptZoomHint => 'Doble toque para ampliar · Pellizca hasta 6×';
+
+  @override
+  String get receiptAlreadyEnhancedNote =>
+      'La mejora ya se aplicó a este ticket.';
 }

@@ -12,11 +12,20 @@ import 'package:glufri/features/purchase/presentation/widgets/receipt_viewer_scr
 /// Editor interattivo stile scanner documenti per ritagliare, raddrizzare
 /// (omografia prospettica), ruotare e filtrare la foto di uno scontrino.
 ///
-/// Restituisce i byte JPEG finali se confermato, oppure `null` se annullato.
+/// Restituisce un [ReceiptCropResult] se confermato, oppure `null` se annullato.
 class ReceiptCropScreen extends ConsumerOrStateful {
-  const ReceiptCropScreen({super.key, required this.sourceImagePath});
+  const ReceiptCropScreen({
+    super.key,
+    required this.sourceImagePath,
+    this.isReCrop = false,
+  });
 
   final String sourceImagePath;
+
+  /// Se `true`, tenta prima di ricaricare la copia originale intatta (`_orig.jpg`)
+  /// per un editing non-distruttivo; se assente (scontrino legacy), disabilita
+  /// un secondo giro del filtro "Migliorato".
+  final bool isReCrop;
 
   @override
   State<ReceiptCropScreen> createState() => _ReceiptCropScreenState();
@@ -37,6 +46,8 @@ class _ReceiptCropScreenState extends State<ReceiptCropScreen> {
 
   int? _activeHandleIndex;
   ReceiptFilterMode _filterMode = ReceiptFilterMode.enhanced;
+  bool _legacyAlreadyEnhanced = false;
+  bool _saveOriginalBackup = true;
   final Map<ReceiptFilterMode, Uint8List> _previewCache = {};
 
   @override
@@ -53,7 +64,27 @@ class _ReceiptCropScreenState extends State<ReceiptCropScreen> {
 
   Future<void> _prepareImage() async {
     try {
-      final rawBytes = await File(widget.sourceImagePath).readAsBytes();
+      String pathToLoad = widget.sourceImagePath;
+      ReceiptCropMetadata? savedMeta;
+      bool legacyEnhanced = false;
+      bool saveBackup = true;
+
+      if (widget.isReCrop) {
+        final origFile = File(receiptOriginalPathFor(widget.sourceImagePath));
+        if (origFile.existsSync()) {
+          // Editing non-distruttivo: riparte sempre dall'originale intatto.
+          pathToLoad = origFile.path;
+          savedMeta = await loadReceiptMetadata(widget.sourceImagePath);
+          saveBackup = true;
+          legacyEnhanced = false;
+        } else {
+          // Scontrino legacy senza backup originale: impedisce un secondo miglioramento.
+          legacyEnhanced = true;
+          saveBackup = false;
+        }
+      }
+
+      final rawBytes = await File(pathToLoad).readAsBytes();
       final prepared = await compute(prepareAndDetectReceipt, rawBytes);
       final codec = await ui.instantiateImageCodec(prepared.bakedJpegBytes);
       final frame = await codec.getNextFrame();
@@ -64,7 +95,14 @@ class _ReceiptCropScreenState extends State<ReceiptCropScreen> {
       setState(() {
         _prepared = prepared;
         _decodedUiImage = frame.image;
-        _quad = prepared.autoCorners;
+        _quad = savedMeta?.quad ?? prepared.autoCorners;
+        _quarterTurns = savedMeta?.quarterTurns ?? 0;
+        _filterMode = savedMeta?.filterMode ??
+            (legacyEnhanced
+                ? ReceiptFilterMode.original
+                : ReceiptFilterMode.enhanced);
+        _legacyAlreadyEnhanced = legacyEnhanced;
+        _saveOriginalBackup = saveBackup;
         _isLoading = false;
       });
     } catch (e) {
@@ -467,6 +505,7 @@ class _ReceiptCropScreenState extends State<ReceiptCropScreen> {
                     ButtonSegment(
                       value: ReceiptFilterMode.enhanced,
                       label: Text(l10n.receiptFilterEnhanced),
+                      enabled: !_legacyAlreadyEnhanced,
                     ),
                     ButtonSegment(
                       value: ReceiptFilterMode.blackAndWhite,
@@ -478,6 +517,14 @@ class _ReceiptCropScreenState extends State<ReceiptCropScreen> {
                       ? null
                       : (sel) => _goToPreviewAndRender(sel.first),
                 ),
+                if (_legacyAlreadyEnhanced) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    l10n.receiptAlreadyEnhancedNote,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white60, fontSize: 12),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -497,7 +544,16 @@ class _ReceiptCropScreenState extends State<ReceiptCropScreen> {
                         label: Text(l10n.receiptSaveCropped),
                         onPressed: _isProcessing || bytes == null
                             ? null
-                            : () => Navigator.of(context).pop(bytes),
+                            : () => Navigator.of(context).pop(
+                                ReceiptCropResult(
+                                  croppedBytes: bytes,
+                                  originalBakedBytes: _prepared!.bakedJpegBytes,
+                                  quad: _quad,
+                                  quarterTurns: _quarterTurns,
+                                  filterMode: _filterMode,
+                                  saveOriginalBackup: _saveOriginalBackup,
+                                ),
+                              ),
                       ),
                     ),
                   ],

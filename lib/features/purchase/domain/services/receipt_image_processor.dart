@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -759,6 +760,110 @@ void _applyFilter(img.Image image, ReceiptFilterMode mode) {
   }
 }
 
+/// Metadati salvati accanto allo scontrino per consentire un editing non-distruttivo.
+class ReceiptCropMetadata {
+  final ReceiptQuad quad;
+  final int quarterTurns;
+  final ReceiptFilterMode filterMode;
+
+  const ReceiptCropMetadata({
+    required this.quad,
+    required this.quarterTurns,
+    required this.filterMode,
+  });
+
+  Map<String, dynamic> toJson() {
+    return {
+      'quad': [
+        for (final pt in quad.points) {'x': pt.x, 'y': pt.y},
+      ],
+      'quarterTurns': quarterTurns,
+      'filterMode': filterMode.name,
+    };
+  }
+
+  factory ReceiptCropMetadata.fromJson(Map<String, dynamic> json) {
+    final rawQuad = json['quad'];
+    ReceiptQuad quad = ReceiptQuad.defaultInset;
+    if (rawQuad is List && rawQuad.length == 4) {
+      final pts = <ReceiptPoint>[];
+      for (final item in rawQuad) {
+        if (item is Map<String, dynamic>) {
+          final x = (item['x'] as num?)?.toDouble();
+          final y = (item['y'] as num?)?.toDouble();
+          if (x != null && y != null) pts.add(ReceiptPoint(x, y));
+        }
+      }
+      if (pts.length == 4) {
+        quad = ReceiptQuad(
+          topLeft: pts[0],
+          topRight: pts[1],
+          bottomRight: pts[2],
+          bottomLeft: pts[3],
+        );
+      }
+    }
+
+    final filterName = json['filterMode'] as String?;
+    final mode = ReceiptFilterMode.values.firstWhere(
+      (m) => m.name == filterName,
+      orElse: () => ReceiptFilterMode.original,
+    );
+
+    return ReceiptCropMetadata(
+      quad: quad,
+      quarterTurns: (json['quarterTurns'] as num?)?.toInt() ?? 0,
+      filterMode: mode,
+    );
+  }
+}
+
+/// Risultato restituito da `ReceiptCropScreen`.
+class ReceiptCropResult {
+  final Uint8List croppedBytes;
+  final Uint8List originalBakedBytes;
+  final ReceiptQuad quad;
+  final int quarterTurns;
+  final ReceiptFilterMode filterMode;
+  final bool saveOriginalBackup;
+
+  const ReceiptCropResult({
+    required this.croppedBytes,
+    required this.originalBakedBytes,
+    required this.quad,
+    required this.quarterTurns,
+    required this.filterMode,
+    this.saveOriginalBackup = true,
+  });
+}
+
+/// Percorso della copia originale intatta associata a uno scontrino ritagliato.
+String receiptOriginalPathFor(String receiptPath) {
+  final ext = p.extension(receiptPath);
+  if (ext.isEmpty) return '${receiptPath}_orig.jpg';
+  return '${receiptPath.substring(0, receiptPath.length - ext.length)}_orig$ext';
+}
+
+/// Percorso del file metadati JSON associato a uno scontrino ritagliato.
+String receiptMetadataPathFor(String receiptPath) {
+  final ext = p.extension(receiptPath);
+  if (ext.isEmpty) return '$receiptPath.meta.json';
+  return '${receiptPath.substring(0, receiptPath.length - ext.length)}.meta.json';
+}
+
+/// Carica i metadati di ritaglio se presenti (null per scontrini legacy).
+Future<ReceiptCropMetadata?> loadReceiptMetadata(String receiptPath) async {
+  try {
+    final file = File(receiptMetadataPathFor(receiptPath));
+    if (!file.existsSync()) return null;
+    final decoded = json.decode(await file.readAsString());
+    if (decoded is! Map<String, dynamic>) return null;
+    return ReceiptCropMetadata.fromJson(decoded);
+  } catch (_) {
+    return null;
+  }
+}
+
 /// Salva i byte JPEG dello scontrino nella cartella documenti locale dell'app.
 Future<String> saveReceiptJpegBytes(Uint8List bytes) async {
   final appDir = await getApplicationDocumentsDirectory();
@@ -769,4 +874,57 @@ Future<String> saveReceiptJpegBytes(Uint8List bytes) async {
   final savedPath = p.join(receiptsDir.path, '${const Uuid().v4()}.jpg');
   await File(savedPath).writeAsBytes(bytes, flush: true);
   return savedPath;
+}
+
+/// Salva in modo non-distruttivo scontrino ritagliato, copia originale intatta
+/// (se disponibile) e metadati JSON con un nuovo UUID (cache-busting immediato).
+Future<String> saveReceiptCropResult(
+  ReceiptCropResult result, {
+  Directory? targetDirectory,
+}) async {
+  final dir =
+      targetDirectory ??
+      Directory(
+        p.join((await getApplicationDocumentsDirectory()).path, 'receipts'),
+      );
+  if (!dir.existsSync()) {
+    await dir.create(recursive: true);
+  }
+
+  final savedPath = p.join(dir.path, '${const Uuid().v4()}.jpg');
+  await File(savedPath).writeAsBytes(result.croppedBytes, flush: true);
+
+  if (result.saveOriginalBackup) {
+    await File(
+      receiptOriginalPathFor(savedPath),
+    ).writeAsBytes(result.originalBakedBytes, flush: true);
+  }
+
+  final meta = ReceiptCropMetadata(
+    quad: result.quad,
+    quarterTurns: result.quarterTurns,
+    filterMode: result.filterMode,
+  );
+  await File(
+    receiptMetadataPathFor(savedPath),
+  ).writeAsString(json.encode(meta.toJson()), flush: true);
+
+  return savedPath;
+}
+
+/// Elimina in sicurezza scontrino, copia originale e metadati JSON associati.
+Future<void> deleteReceiptFiles(String? receiptPath) async {
+  if (receiptPath == null || receiptPath.isEmpty) return;
+  for (final path in [
+    receiptPath,
+    receiptOriginalPathFor(receiptPath),
+    receiptMetadataPathFor(receiptPath),
+  ]) {
+    try {
+      final f = File(path);
+      if (f.existsSync()) await f.delete();
+    } catch (_) {
+      // Ignora errori di rimozione file locali.
+    }
+  }
 }

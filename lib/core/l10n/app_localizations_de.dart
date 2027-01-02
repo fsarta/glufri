@@ -1607,4 +1607,8 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get receiptZoomHint => 'Doppeltippen zum Zoomen · Bis zu 6×';
+
+  @override
+  String get receiptAlreadyEnhancedNote =>
+      'Optimierung wurde bereits auf diesen Kassenbon angewendet.';
 }

@@ -1590,4 +1590,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get receiptZoomHint => 'Double-tap to zoom · Pinch up to 6×';
+
+  @override
+  String get receiptAlreadyEnhancedNote =>
+      'Enhancement already applied to this receipt.';
 }

@@ -1599,4 +1599,8 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get receiptZoomHint => 'Doppio tap per ingrandire · Pizzica fino a 6×';
+
+  @override
+  String get receiptAlreadyEnhancedNote =>
+      'Miglioramento già applicato su questo scontrino.';
 }

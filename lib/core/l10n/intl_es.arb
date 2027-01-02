@@ -610,5 +610,6 @@
   "receiptZoomOutTooltip": "Alejar",
   "receiptZoomResetTooltip": "Restablecer zoom 1×",
   "receiptShareTooltip": "Compartir ticket",
-  "receiptZoomHint": "Doble toque para ampliar · Pellizca hasta 6×"
+  "receiptZoomHint": "Doble toque para ampliar · Pellizca hasta 6×",
+  "receiptAlreadyEnhancedNote": "La mejora ya se aplicó a este ticket."
 }

@@ -610,5 +610,6 @@
   "receiptZoomOutTooltip": "Zoom out",
   "receiptZoomResetTooltip": "Reset zoom 1×",
   "receiptShareTooltip": "Share receipt",
-  "receiptZoomHint": "Double-tap to zoom · Pinch up to 6×"
+  "receiptZoomHint": "Double-tap to zoom · Pinch up to 6×",
+  "receiptAlreadyEnhancedNote": "Enhancement already applied to this receipt."
 }

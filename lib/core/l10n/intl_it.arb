@@ -721,5 +721,6 @@
   "receiptZoomOutTooltip": "Riduci zoom",
   "receiptZoomResetTooltip": "Ripristina zoom 1×",
   "receiptShareTooltip": "Condividi scontrino",
-  "receiptZoomHint": "Doppio tap per ingrandire · Pizzica fino a 6×"
+  "receiptZoomHint": "Doppio tap per ingrandire · Pizzica fino a 6×",
+  "receiptAlreadyEnhancedNote": "Miglioramento già applicato su questo scontrino."
 }

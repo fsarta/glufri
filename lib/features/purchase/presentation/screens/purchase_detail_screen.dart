@@ -1,7 +1,6 @@
 // lib/features/purchase/presentation/screens/purchase_detail_screen.dart
 
 import 'dart:io';
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
@@ -56,14 +55,17 @@ class _PurchaseDetailScreenState extends ConsumerState<PurchaseDetailScreen> {
     final path = purchase.receiptImagePath;
     if (path == null || path.isEmpty || !File(path).existsSync()) return;
 
-    final croppedBytes = await Navigator.of(context).push<Uint8List>(
+    final result = await Navigator.of(context).push<ReceiptCropResult>(
       MaterialPageRoute(
-        builder: (_) => ReceiptCropScreen(sourceImagePath: path),
+        builder: (_) => ReceiptCropScreen(
+          sourceImagePath: path,
+          isReCrop: true,
+        ),
       ),
     );
-    if (croppedBytes == null || !mounted) return;
+    if (result == null || !mounted) return;
 
-    final newPath = await saveReceiptJpegBytes(croppedBytes);
+    final newPath = await saveReceiptCropResult(result);
     final updated = PurchaseModel(
       id: purchase.id,
       date: purchase.date,
@@ -77,6 +79,7 @@ class _PurchaseDetailScreenState extends ConsumerState<PurchaseDetailScreen> {
     await ref.read(purchaseRepositoryProvider).updatePurchase(updated);
     ref.invalidate(allPurchasesProvider);
     ref.invalidate(purchaseListProvider);
+    await deleteReceiptFiles(path);
 
     if (!mounted || !context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(

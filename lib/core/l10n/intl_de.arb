@@ -610,5 +610,6 @@
   "receiptZoomOutTooltip": "Verkleinern",
   "receiptZoomResetTooltip": "Zoom 1× zurücksetzen",
   "receiptShareTooltip": "Kassenbon teilen",
-  "receiptZoomHint": "Doppeltippen zum Zoomen · Bis zu 6×"
+  "receiptZoomHint": "Doppeltippen zum Zoomen · Bis zu 6×",
+  "receiptAlreadyEnhancedNote": "Optimierung wurde bereits auf diesen Kassenbon angewendet."
 }
