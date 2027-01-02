@@ -1575,4 +1575,19 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get celiacVoucherCompactSubtitle =>
       'Italian SSN/ASL monthly allowance';
+
+  @override
+  String get receiptZoomInTooltip => 'Zoom in';
+
+  @override
+  String get receiptZoomOutTooltip => 'Zoom out';
+
+  @override
+  String get receiptZoomResetTooltip => 'Reset zoom 1×';
+
+  @override
+  String get receiptShareTooltip => 'Share receipt';
+
+  @override
+  String get receiptZoomHint => 'Double-tap to zoom · Pinch up to 6×';
 }

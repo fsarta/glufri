@@ -605,5 +605,10 @@
   "celiacVoucherAutoBadge": "Auto mensual",
   "celiacVoucherSaveAndApply": "Guardar y aplicar",
   "celiacVoucherDisable": "Desactivar",
-  "celiacVoucherCompactSubtitle": "Tope mensual SSN/ASL (Italia)"
+  "celiacVoucherCompactSubtitle": "Tope mensual SSN/ASL (Italia)",
+  "receiptZoomInTooltip": "Acercar",
+  "receiptZoomOutTooltip": "Alejar",
+  "receiptZoomResetTooltip": "Restablecer zoom 1×",
+  "receiptShareTooltip": "Compartir ticket",
+  "receiptZoomHint": "Doble toque para ampliar · Pellizca hasta 6×"
 }

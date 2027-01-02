@@ -2935,6 +2935,36 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Tetto mensile SSN/ASL (Italia)'**
   String get celiacVoucherCompactSubtitle;
+
+  /// No description provided for @receiptZoomInTooltip.
+  ///
+  /// In it, this message translates to:
+  /// **'Ingrandisci'**
+  String get receiptZoomInTooltip;
+
+  /// No description provided for @receiptZoomOutTooltip.
+  ///
+  /// In it, this message translates to:
+  /// **'Riduci zoom'**
+  String get receiptZoomOutTooltip;
+
+  /// No description provided for @receiptZoomResetTooltip.
+  ///
+  /// In it, this message translates to:
+  /// **'Ripristina zoom 1×'**
+  String get receiptZoomResetTooltip;
+
+  /// No description provided for @receiptShareTooltip.
+  ///
+  /// In it, this message translates to:
+  /// **'Condividi scontrino'**
+  String get receiptShareTooltip;
+
+  /// No description provided for @receiptZoomHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Doppio tap per ingrandire · Pizzica fino a 6×'**
+  String get receiptZoomHint;
 }
 
 class _AppLocalizationsDelegate

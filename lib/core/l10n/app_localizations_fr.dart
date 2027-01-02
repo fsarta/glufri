@@ -1591,4 +1591,19 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get celiacVoucherCompactSubtitle => 'Plafond mensuel SSN/ASL (Italie)';
+
+  @override
+  String get receiptZoomInTooltip => 'Zoomer';
+
+  @override
+  String get receiptZoomOutTooltip => 'Dézoomer';
+
+  @override
+  String get receiptZoomResetTooltip => 'Réinitialiser le zoom 1×';
+
+  @override
+  String get receiptShareTooltip => 'Partager le ticket';
+
+  @override
+  String get receiptZoomHint => 'Double-tape pour zoomer · Pincez jusqu\'à 6×';
 }

@@ -1584,4 +1584,19 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get celiacVoucherCompactSubtitle => 'Tetto mensile SSN/ASL (Italia)';
+
+  @override
+  String get receiptZoomInTooltip => 'Ingrandisci';
+
+  @override
+  String get receiptZoomOutTooltip => 'Riduci zoom';
+
+  @override
+  String get receiptZoomResetTooltip => 'Ripristina zoom 1×';
+
+  @override
+  String get receiptShareTooltip => 'Condividi scontrino';
+
+  @override
+  String get receiptZoomHint => 'Doppio tap per ingrandire · Pizzica fino a 6×';
 }

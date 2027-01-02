@@ -18,6 +18,7 @@ import 'package:glufri/features/purchase/presentation/screens/purchase_session_s
 import 'package:glufri/features/purchase/presentation/screens/receipt_crop_screen.dart';
 import 'package:glufri/features/purchase/presentation/widgets/product_details_bottom_sheet.dart';
 import 'package:glufri/features/purchase/presentation/widgets/purchase_summary_card.dart';
+import 'package:glufri/features/purchase/presentation/widgets/receipt_viewer_screen.dart';
 import 'package:glufri/features/store/presentation/providers/store_providers.dart';
 import 'package:glufri/features/store/presentation/widgets/add_edit_store_dialog.dart';
 import 'package:intl/intl.dart';
@@ -287,47 +288,10 @@ class _PurchaseDetailScreenState extends ConsumerState<PurchaseDetailScreen> {
                     margin: EdgeInsets.zero,
                     clipBehavior: Clip.antiAlias,
                     child: InkWell(
-                      onTap: () => showDialog<void>(
-                        context: context,
-                        builder: (ctx) => Dialog.fullscreen(
-                          backgroundColor: Colors.black,
-                          child: Stack(
-                            children: [
-                              Center(
-                                child: InteractiveViewer(
-                                  child: Image.file(
-                                    File(purchase.receiptImagePath!),
-                                  ),
-                                ),
-                              ),
-                              Positioned(
-                                top: 16,
-                                right: 16,
-                                child: SafeArea(
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      IconButton.filled(
-                                        tooltip: l10n.receiptCropAction,
-                                        icon: const Icon(Icons.crop),
-                                        onPressed: () {
-                                          Navigator.of(ctx).pop();
-                                          _recropReceipt(context, purchase);
-                                        },
-                                      ),
-                                      const SizedBox(width: 8),
-                                      IconButton.filled(
-                                        icon: const Icon(Icons.close),
-                                        onPressed: () =>
-                                            Navigator.of(ctx).pop(),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                      onTap: () => showReceiptViewer(
+                        context,
+                        imagePath: purchase.receiptImagePath!,
+                        onCrop: () => _recropReceipt(context, purchase),
                       ),
                       child: Padding(
                         padding: const EdgeInsets.all(10),

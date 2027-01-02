@@ -716,5 +716,10 @@
   "celiacVoucherAutoBadge": "Auto ogni mese",
   "celiacVoucherSaveAndApply": "Salva e applica",
   "celiacVoucherDisable": "Disattiva",
-  "celiacVoucherCompactSubtitle": "Tetto mensile SSN/ASL (Italia)"
+  "celiacVoucherCompactSubtitle": "Tetto mensile SSN/ASL (Italia)",
+  "receiptZoomInTooltip": "Ingrandisci",
+  "receiptZoomOutTooltip": "Riduci zoom",
+  "receiptZoomResetTooltip": "Ripristina zoom 1×",
+  "receiptShareTooltip": "Condividi scontrino",
+  "receiptZoomHint": "Doppio tap per ingrandire · Pizzica fino a 6×"
 }

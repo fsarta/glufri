@@ -24,6 +24,7 @@ import 'package:glufri/features/purchase/presentation/providers/product_api_prov
 import 'package:glufri/features/purchase/presentation/providers/purchase_providers.dart';
 import 'package:glufri/features/purchase/presentation/screens/receipt_crop_screen.dart';
 import 'package:glufri/features/purchase/presentation/widgets/product_details_bottom_sheet.dart';
+import 'package:glufri/features/purchase/presentation/widgets/receipt_viewer_screen.dart';
 import 'package:glufri/features/scanner/presentation/screens/barcode_scanner_screen.dart';
 import 'package:glufri/features/store/domain/services/nearby_store_service.dart';
 import 'package:glufri/features/store/presentation/providers/store_providers.dart';
@@ -228,26 +229,10 @@ class _PurchaseSessionScreenState extends ConsumerState<PurchaseSessionScreen> {
   }
 
   void _showReceiptFullScreen(BuildContext context, String imagePath) {
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => Dialog.fullscreen(
-        backgroundColor: Colors.black,
-        child: Stack(
-          children: [
-            Center(child: InteractiveViewer(child: Image.file(File(imagePath)))),
-            Positioned(
-              top: 16,
-              right: 16,
-              child: SafeArea(
-                child: IconButton.filled(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => Navigator.of(ctx).pop(),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+    showReceiptViewer(
+      context,
+      imagePath: imagePath,
+      onCrop: () => _cropAndSaveReceipt(imagePath),
     );
   }
 

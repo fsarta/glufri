@@ -4,8 +4,10 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:glufri/core/l10n/app_localizations.dart';
 import 'package:glufri/features/purchase/domain/services/receipt_image_processor.dart';
+import 'package:glufri/features/purchase/presentation/widgets/receipt_viewer_screen.dart';
 
 /// Editor interattivo stile scanner documenti per ritagliare, raddrizzare
 /// (omografia prospettica), ruotare e filtrare la foto di uno scontrino.
@@ -178,6 +180,7 @@ class _ReceiptCropScreenState extends State<ReceiptCropScreen> {
       }
     }
     if (nearest != null) {
+      HapticFeedback.selectionClick();
       setState(() => _activeHandleIndex = nearest);
     }
   }
@@ -200,6 +203,7 @@ class _ReceiptCropScreenState extends State<ReceiptCropScreen> {
 
   void _handlePanEnd(DragEndDetails details) {
     if (_activeHandleIndex != null) {
+      HapticFeedback.lightImpact();
       setState(() => _activeHandleIndex = null);
     }
   }
@@ -321,7 +325,7 @@ class _ReceiptCropScreenState extends State<ReceiptCropScreen> {
                             ),
                           ),
                         ),
-                        // Lente di ingrandimento (Loupe) durante il trascinamento di un angolo.
+                        // Lente di ingrandimento (Loupe ~3x) con linee guida del ritaglio.
                         if (activePoint != null && _decodedUiImage != null)
                           Positioned(
                             top: 12,
@@ -329,27 +333,38 @@ class _ReceiptCropScreenState extends State<ReceiptCropScreen> {
                             right: activePoint.x <= 0.5 ? 12 : null,
                             child: IgnorePointer(
                               child: Container(
-                                width: 108,
-                                height: 108,
+                                width: 124,
+                                height: 124,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   border: Border.all(
-                                    color: const Color(0xFF4CAF50),
-                                    width: 2.5,
+                                    color: Colors.white.withValues(alpha: 0.85),
+                                    width: 3,
                                   ),
                                   boxShadow: const [
                                     BoxShadow(
-                                      color: Colors.black54,
-                                      blurRadius: 10,
+                                      color: Colors.black87,
+                                      blurRadius: 14,
                                     ),
                                   ],
                                 ),
-                                child: ClipOval(
-                                  child: CustomPaint(
-                                    painter: _CornerLoupePainter(
-                                      image: _decodedUiImage!,
-                                      normalizedPoint: activePoint,
-                                      quarterTurns: _quarterTurns,
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: const Color(0xFF4CAF50),
+                                      width: 2.2,
+                                    ),
+                                  ),
+                                  child: ClipOval(
+                                    child: CustomPaint(
+                                      painter: _CornerLoupePainter(
+                                        image: _decodedUiImage!,
+                                        normalizedPoint: activePoint,
+                                        quarterTurns: _quarterTurns,
+                                        quad: _quad,
+                                        activeHandleIndex: _activeHandleIndex!,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -421,18 +436,10 @@ class _ReceiptCropScreenState extends State<ReceiptCropScreen> {
             child: Stack(
               children: [
                 if (bytes != null)
-                  Center(
-                    child: InteractiveViewer(
-                      minScale: 0.8,
-                      maxScale: 4.0,
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Image.memory(
-                          bytes,
-                          fit: BoxFit.contain,
-                          gaplessPlayback: true,
-                        ),
-                      ),
+                  Positioned.fill(
+                    child: ZoomableReceiptView(
+                      imageProvider: MemoryImage(bytes),
+                      padding: const EdgeInsets.all(16),
                     ),
                   ),
                 if (_isProcessing)
@@ -597,11 +604,15 @@ class _CornerLoupePainter extends CustomPainter {
   final ui.Image image;
   final ReceiptPoint normalizedPoint;
   final int quarterTurns;
+  final ReceiptQuad quad;
+  final int activeHandleIndex;
 
   const _CornerLoupePainter({
     required this.image,
     required this.normalizedPoint,
     required this.quarterTurns,
+    required this.quad,
+    required this.activeHandleIndex,
   });
 
   @override
@@ -622,7 +633,7 @@ class _CornerLoupePainter extends CustomPainter {
 
     final srcW = image.width.toDouble();
     final srcH = image.height.toDouble();
-    final cropSpan = math.min(srcW, srcH) * 0.14;
+    final cropSpan = math.min(srcW, srcH) * 0.085; // ~3x zoom preciso
     final srcRect = Rect.fromCenter(
       center: Offset(bx * srcW, by * srcH),
       width: cropSpan,
@@ -640,30 +651,74 @@ class _CornerLoupePainter extends CustomPainter {
         width: size.width,
         height: size.height,
       ),
-      Paint()..filterQuality = FilterQuality.low,
+      Paint()..filterQuality = FilterQuality.medium,
     );
     canvas.restore();
 
-    // Mirino a croce al centro della lente
+    // Disegna dentro la lente i 2 lati del quadrilatero convergenti sull'angolo trascinato.
+    final effW = turns.isOdd ? srcH : srcW;
+    final effH = turns.isOdd ? srcW : srcH;
+    final pxToLoupe = size.width / cropSpan;
+    final pts = quad.points;
+    final prevPt = pts[(activeHandleIndex + 3) % 4];
+    final nextPt = pts[(activeHandleIndex + 1) % 4];
+
+    final guidePaint = Paint()
+      ..color = const Color(0xFF66BB6A)
+      ..strokeWidth = 2.2
+      ..strokeCap = StrokeCap.round;
+
+    for (final neighbor in [prevPt, nextPt]) {
+      final delta = Offset(
+        (neighbor.x - normalizedPoint.x) * effW * pxToLoupe,
+        (neighbor.y - normalizedPoint.y) * effH * pxToLoupe,
+      );
+      final len = delta.distance;
+      if (len > 1) {
+        final end = center + (delta / len) * (size.width * 0.6);
+        canvas.drawLine(center, end, guidePaint);
+      }
+    }
+
+    // Mirino a croce con forellino centrale aperto per vedere esattamente il bordo carta.
     final crossPaint = Paint()
-      ..color = const Color(0xFF4CAF50)
-      ..strokeWidth = 1.8;
+      ..color = Colors.white.withValues(alpha: 0.92)
+      ..strokeWidth = 1.6;
     canvas.drawLine(
-      Offset(center.dx - 14, center.dy),
-      Offset(center.dx + 14, center.dy),
+      Offset(center.dx - 16, center.dy),
+      Offset(center.dx - 6, center.dy),
       crossPaint,
     );
     canvas.drawLine(
-      Offset(center.dx, center.dy - 14),
-      Offset(center.dx, center.dy + 14),
+      Offset(center.dx + 6, center.dy),
+      Offset(center.dx + 16, center.dy),
       crossPaint,
     );
-    canvas.drawCircle(center, 3, Paint()..color = Colors.white);
+    canvas.drawLine(
+      Offset(center.dx, center.dy - 16),
+      Offset(center.dx, center.dy - 6),
+      crossPaint,
+    );
+    canvas.drawLine(
+      Offset(center.dx, center.dy + 6),
+      Offset(center.dx, center.dy + 16),
+      crossPaint,
+    );
+    canvas.drawCircle(
+      center,
+      5.5,
+      Paint()
+        ..color = const Color(0xFF4CAF50)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.0,
+    );
   }
 
   @override
   bool shouldRepaint(covariant _CornerLoupePainter oldDelegate) =>
       oldDelegate.image != image ||
       oldDelegate.normalizedPoint != normalizedPoint ||
-      oldDelegate.quarterTurns != quarterTurns;
+      oldDelegate.quarterTurns != quarterTurns ||
+      oldDelegate.quad != quad ||
+      oldDelegate.activeHandleIndex != activeHandleIndex;
 }

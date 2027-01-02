@@ -605,5 +605,10 @@
   "celiacVoucherAutoBadge": "Auto monatlich",
   "celiacVoucherSaveAndApply": "Speichern & anwenden",
   "celiacVoucherDisable": "Deaktivieren",
-  "celiacVoucherCompactSubtitle": "Italienischer SSN/ASL-Monatsbetrag"
+  "celiacVoucherCompactSubtitle": "Italienischer SSN/ASL-Monatsbetrag",
+  "receiptZoomInTooltip": "Vergrößern",
+  "receiptZoomOutTooltip": "Verkleinern",
+  "receiptZoomResetTooltip": "Zoom 1× zurücksetzen",
+  "receiptShareTooltip": "Kassenbon teilen",
+  "receiptZoomHint": "Doppeltippen zum Zoomen · Bis zu 6×"
 }

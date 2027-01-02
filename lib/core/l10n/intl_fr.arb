@@ -605,5 +605,10 @@
   "celiacVoucherAutoBadge": "Auto mensuel",
   "celiacVoucherSaveAndApply": "Enregistrer et appliquer",
   "celiacVoucherDisable": "Désactiver",
-  "celiacVoucherCompactSubtitle": "Plafond mensuel SSN/ASL (Italie)"
+  "celiacVoucherCompactSubtitle": "Plafond mensuel SSN/ASL (Italie)",
+  "receiptZoomInTooltip": "Zoomer",
+  "receiptZoomOutTooltip": "Dézoomer",
+  "receiptZoomResetTooltip": "Réinitialiser le zoom 1×",
+  "receiptShareTooltip": "Partager le ticket",
+  "receiptZoomHint": "Double-tape pour zoomer · Pincez jusqu'à 6×"
 }

@@ -1592,4 +1592,19 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get celiacVoucherCompactSubtitle =>
       'Italienischer SSN/ASL-Monatsbetrag';
+
+  @override
+  String get receiptZoomInTooltip => 'Vergrößern';
+
+  @override
+  String get receiptZoomOutTooltip => 'Verkleinern';
+
+  @override
+  String get receiptZoomResetTooltip => 'Zoom 1× zurücksetzen';
+
+  @override
+  String get receiptShareTooltip => 'Kassenbon teilen';
+
+  @override
+  String get receiptZoomHint => 'Doppeltippen zum Zoomen · Bis zu 6×';
 }

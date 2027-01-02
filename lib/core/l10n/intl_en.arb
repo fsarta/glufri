@@ -605,5 +605,10 @@
   "celiacVoucherAutoBadge": "Monthly auto",
   "celiacVoucherSaveAndApply": "Save and apply",
   "celiacVoucherDisable": "Disable",
-  "celiacVoucherCompactSubtitle": "Italian SSN/ASL monthly allowance"
+  "celiacVoucherCompactSubtitle": "Italian SSN/ASL monthly allowance",
+  "receiptZoomInTooltip": "Zoom in",
+  "receiptZoomOutTooltip": "Zoom out",
+  "receiptZoomResetTooltip": "Reset zoom 1×",
+  "receiptShareTooltip": "Share receipt",
+  "receiptZoomHint": "Double-tap to zoom · Pinch up to 6×"
 }
