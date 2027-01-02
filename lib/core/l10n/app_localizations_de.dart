@@ -1488,4 +1488,47 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get statisticsOpenTooltip => 'Statistiken öffnen';
+
+  @override
+  String get receiptCropTitle => 'Kassenbon zuschneiden';
+
+  @override
+  String get receiptCropHint =>
+      'Ziehe die 4 Ecken, um den Kassenbon auszurichten.';
+
+  @override
+  String get receiptApplyCrop => 'Zuschnitt anwenden';
+
+  @override
+  String get receiptAdjustCorners => 'Ecken anpassen';
+
+  @override
+  String get receiptSaveCropped => 'Kassenbon speichern';
+
+  @override
+  String get receiptRotateTooltip => '90° drehen';
+
+  @override
+  String get receiptAutoDetectTooltip => 'Ecken automatisch erkennen';
+
+  @override
+  String get receiptFullImageTooltip => 'Gesamtes Bild verwenden';
+
+  @override
+  String get receiptFilterOriginal => 'Original';
+
+  @override
+  String get receiptFilterEnhanced => 'Optimiert';
+
+  @override
+  String get receiptFilterBw => 'S/W';
+
+  @override
+  String get receiptCropAction => 'Zuschneiden / Begradigen';
+
+  @override
+  String get receiptUpdated => 'Kassenbon aktualisiert.';
+
+  @override
+  String get receiptProcessing => 'Kassenbon wird verarbeitet...';
 }

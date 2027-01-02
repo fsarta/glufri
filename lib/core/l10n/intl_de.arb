@@ -572,5 +572,19 @@
   "statisticsGfShare": "{percent}% GF",
   "statisticsAverageShort": "Ø {amount} €",
   "statisticsUnnamedStore": "Nicht angegebener Markt",
-  "statisticsOpenTooltip": "Statistiken öffnen"
+  "statisticsOpenTooltip": "Statistiken öffnen",
+  "receiptCropTitle": "Kassenbon zuschneiden",
+  "receiptCropHint": "Ziehe die 4 Ecken, um den Kassenbon auszurichten.",
+  "receiptApplyCrop": "Zuschnitt anwenden",
+  "receiptAdjustCorners": "Ecken anpassen",
+  "receiptSaveCropped": "Kassenbon speichern",
+  "receiptRotateTooltip": "90° drehen",
+  "receiptAutoDetectTooltip": "Ecken automatisch erkennen",
+  "receiptFullImageTooltip": "Gesamtes Bild verwenden",
+  "receiptFilterOriginal": "Original",
+  "receiptFilterEnhanced": "Optimiert",
+  "receiptFilterBw": "S/W",
+  "receiptCropAction": "Zuschneiden / Begradigen",
+  "receiptUpdated": "Kassenbon aktualisiert.",
+  "receiptProcessing": "Kassenbon wird verarbeitet..."
 }

@@ -1,6 +1,7 @@
 // lib/features/purchase/presentation/screens/purchase_session_screen.dart
 
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
@@ -17,9 +18,11 @@ import 'package:glufri/features/purchase/data/models/purchase_model.dart';
 import 'package:glufri/features/purchase/domain/entities/off_product.dart';
 import 'package:glufri/features/purchase/domain/entities/product_price_history.dart';
 import 'package:glufri/features/purchase/domain/entities/unit_of_measure.dart';
+import 'package:glufri/features/purchase/domain/services/receipt_image_processor.dart';
 import 'package:glufri/features/purchase/presentation/providers/cart_provider.dart';
 import 'package:glufri/features/purchase/presentation/providers/product_api_provider.dart';
 import 'package:glufri/features/purchase/presentation/providers/purchase_providers.dart';
+import 'package:glufri/features/purchase/presentation/screens/receipt_crop_screen.dart';
 import 'package:glufri/features/purchase/presentation/widgets/product_details_bottom_sheet.dart';
 import 'package:glufri/features/scanner/presentation/screens/barcode_scanner_screen.dart';
 import 'package:glufri/features/store/domain/services/nearby_store_service.dart';
@@ -176,20 +179,22 @@ class _PurchaseSessionScreenState extends ConsumerState<PurchaseSessionScreen> {
     final picker = ImagePicker();
     final picked = await picker.pickImage(
       source: source,
-      imageQuality: 75,
-      maxWidth: 1600,
+      imageQuality: 92,
+      maxWidth: 2200,
     );
     if (picked == null || !mounted) return;
-    final appDir = await getApplicationDocumentsDirectory();
-    final receiptsDir = Directory(p.join(appDir.path, 'receipts'));
-    if (!receiptsDir.existsSync()) {
-      await receiptsDir.create(recursive: true);
-    }
-    final ext = p.extension(picked.path).isEmpty
-        ? '.jpg'
-        : p.extension(picked.path);
-    final savedPath = p.join(receiptsDir.path, '${const Uuid().v4()}$ext');
-    await File(picked.path).copy(savedPath);
+    await _cropAndSaveReceipt(picked.path);
+  }
+
+  Future<void> _cropAndSaveReceipt(String sourcePath) async {
+    if (!File(sourcePath).existsSync() || !mounted) return;
+    final croppedBytes = await Navigator.of(context).push<Uint8List>(
+      MaterialPageRoute(
+        builder: (_) => ReceiptCropScreen(sourceImagePath: sourcePath),
+      ),
+    );
+    if (croppedBytes == null || !mounted) return;
+    final savedPath = await saveReceiptJpegBytes(croppedBytes);
     if (!mounted) return;
     ref.read(cartProvider.notifier).setReceiptImagePath(savedPath);
   }
@@ -713,6 +718,12 @@ class _PurchaseSessionScreenState extends ConsumerState<PurchaseSessionScreen> {
                               style: textTheme.labelLarge,
                             ),
                           ),
+                        ),
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          tooltip: l10n.receiptCropAction,
+                          icon: const Icon(Icons.crop, size: 18),
+                          onPressed: () => _cropAndSaveReceipt(receiptPath),
                         ),
                         IconButton(
                           visualDensity: VisualDensity.compact,

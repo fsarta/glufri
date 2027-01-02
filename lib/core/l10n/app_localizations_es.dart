@@ -1484,4 +1484,47 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get statisticsOpenTooltip => 'Abrir estadísticas';
+
+  @override
+  String get receiptCropTitle => 'Recortar ticket';
+
+  @override
+  String get receiptCropHint =>
+      'Arrastra las 4 esquinas para alinear el ticket.';
+
+  @override
+  String get receiptApplyCrop => 'Aplicar recorte';
+
+  @override
+  String get receiptAdjustCorners => 'Ajustar esquinas';
+
+  @override
+  String get receiptSaveCropped => 'Guardar ticket';
+
+  @override
+  String get receiptRotateTooltip => 'Rotar 90°';
+
+  @override
+  String get receiptAutoDetectTooltip => 'Detectar esquinas automáticamente';
+
+  @override
+  String get receiptFullImageTooltip => 'Usar imagen completa';
+
+  @override
+  String get receiptFilterOriginal => 'Original';
+
+  @override
+  String get receiptFilterEnhanced => 'Mejorado';
+
+  @override
+  String get receiptFilterBw => 'B/N';
+
+  @override
+  String get receiptCropAction => 'Recortar / Enderezar';
+
+  @override
+  String get receiptUpdated => 'Ticket actualizado.';
+
+  @override
+  String get receiptProcessing => 'Procesando ticket...';
 }

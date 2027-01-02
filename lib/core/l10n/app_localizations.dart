@@ -2737,6 +2737,90 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Apri statistiche'**
   String get statisticsOpenTooltip;
+
+  /// No description provided for @receiptCropTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Ritaglia scontrino'**
+  String get receiptCropTitle;
+
+  /// No description provided for @receiptCropHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Trascina i 4 angoli per allineare lo scontrino.'**
+  String get receiptCropHint;
+
+  /// No description provided for @receiptApplyCrop.
+  ///
+  /// In it, this message translates to:
+  /// **'Applica ritaglio'**
+  String get receiptApplyCrop;
+
+  /// No description provided for @receiptAdjustCorners.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica angoli'**
+  String get receiptAdjustCorners;
+
+  /// No description provided for @receiptSaveCropped.
+  ///
+  /// In it, this message translates to:
+  /// **'Salva scontrino'**
+  String get receiptSaveCropped;
+
+  /// No description provided for @receiptRotateTooltip.
+  ///
+  /// In it, this message translates to:
+  /// **'Ruota 90°'**
+  String get receiptRotateTooltip;
+
+  /// No description provided for @receiptAutoDetectTooltip.
+  ///
+  /// In it, this message translates to:
+  /// **'Rileva angoli automaticamente'**
+  String get receiptAutoDetectTooltip;
+
+  /// No description provided for @receiptFullImageTooltip.
+  ///
+  /// In it, this message translates to:
+  /// **'Usa immagine intera'**
+  String get receiptFullImageTooltip;
+
+  /// No description provided for @receiptFilterOriginal.
+  ///
+  /// In it, this message translates to:
+  /// **'Originale'**
+  String get receiptFilterOriginal;
+
+  /// No description provided for @receiptFilterEnhanced.
+  ///
+  /// In it, this message translates to:
+  /// **'Migliorato'**
+  String get receiptFilterEnhanced;
+
+  /// No description provided for @receiptFilterBw.
+  ///
+  /// In it, this message translates to:
+  /// **'B/N'**
+  String get receiptFilterBw;
+
+  /// No description provided for @receiptCropAction.
+  ///
+  /// In it, this message translates to:
+  /// **'Ritaglia / Raddrizza'**
+  String get receiptCropAction;
+
+  /// No description provided for @receiptUpdated.
+  ///
+  /// In it, this message translates to:
+  /// **'Scontrino aggiornato.'**
+  String get receiptUpdated;
+
+  /// No description provided for @receiptProcessing.
+  ///
+  /// In it, this message translates to:
+  /// **'Elaborazione scontrino...'**
+  String get receiptProcessing;
 }
 
 class _AppLocalizationsDelegate

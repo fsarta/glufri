@@ -1473,4 +1473,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get statisticsOpenTooltip => 'Open statistics';
+
+  @override
+  String get receiptCropTitle => 'Crop receipt';
+
+  @override
+  String get receiptCropHint => 'Drag the 4 corners to align the receipt.';
+
+  @override
+  String get receiptApplyCrop => 'Apply crop';
+
+  @override
+  String get receiptAdjustCorners => 'Adjust corners';
+
+  @override
+  String get receiptSaveCropped => 'Save receipt';
+
+  @override
+  String get receiptRotateTooltip => 'Rotate 90°';
+
+  @override
+  String get receiptAutoDetectTooltip => 'Auto-detect corners';
+
+  @override
+  String get receiptFullImageTooltip => 'Use full image';
+
+  @override
+  String get receiptFilterOriginal => 'Original';
+
+  @override
+  String get receiptFilterEnhanced => 'Enhanced';
+
+  @override
+  String get receiptFilterBw => 'B&W';
+
+  @override
+  String get receiptCropAction => 'Crop / Straighten';
+
+  @override
+  String get receiptUpdated => 'Receipt updated.';
+
+  @override
+  String get receiptProcessing => 'Processing receipt...';
 }

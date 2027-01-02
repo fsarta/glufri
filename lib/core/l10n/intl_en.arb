@@ -572,5 +572,19 @@
   "statisticsGfShare": "{percent}% GF",
   "statisticsAverageShort": "Avg {amount} €",
   "statisticsUnnamedStore": "Unspecified store",
-  "statisticsOpenTooltip": "Open statistics"
+  "statisticsOpenTooltip": "Open statistics",
+  "receiptCropTitle": "Crop receipt",
+  "receiptCropHint": "Drag the 4 corners to align the receipt.",
+  "receiptApplyCrop": "Apply crop",
+  "receiptAdjustCorners": "Adjust corners",
+  "receiptSaveCropped": "Save receipt",
+  "receiptRotateTooltip": "Rotate 90°",
+  "receiptAutoDetectTooltip": "Auto-detect corners",
+  "receiptFullImageTooltip": "Use full image",
+  "receiptFilterOriginal": "Original",
+  "receiptFilterEnhanced": "Enhanced",
+  "receiptFilterBw": "B&W",
+  "receiptCropAction": "Crop / Straighten",
+  "receiptUpdated": "Receipt updated.",
+  "receiptProcessing": "Processing receipt..."
 }

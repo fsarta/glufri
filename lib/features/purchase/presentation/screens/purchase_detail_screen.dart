@@ -1,6 +1,7 @@
 // lib/features/purchase/presentation/screens/purchase_detail_screen.dart
 
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
@@ -10,9 +11,11 @@ import 'package:glufri/features/monetization/presentation/providers/monetization
 import 'package:glufri/features/monetization/presentation/screens/upsell_screen.dart';
 import 'package:glufri/features/purchase/data/models/purchase_model.dart';
 import 'package:glufri/features/purchase/domain/services/export_service.dart';
+import 'package:glufri/features/purchase/domain/services/receipt_image_processor.dart';
 import 'package:glufri/features/purchase/presentation/providers/product_api_provider.dart';
 import 'package:glufri/features/purchase/presentation/providers/purchase_providers.dart';
 import 'package:glufri/features/purchase/presentation/screens/purchase_session_screen.dart';
+import 'package:glufri/features/purchase/presentation/screens/receipt_crop_screen.dart';
 import 'package:glufri/features/purchase/presentation/widgets/product_details_bottom_sheet.dart';
 import 'package:glufri/features/purchase/presentation/widgets/purchase_summary_card.dart';
 import 'package:glufri/features/store/presentation/providers/store_providers.dart';
@@ -42,6 +45,41 @@ class _PurchaseDetailScreenState extends ConsumerState<PurchaseDetailScreen> {
         content: Text(AppLocalizations.of(context)!.offlineFeatureUnavailable),
         backgroundColor: Colors.orange,
       ),
+    );
+  }
+
+  Future<void> _recropReceipt(
+    BuildContext context,
+    PurchaseModel purchase,
+  ) async {
+    final path = purchase.receiptImagePath;
+    if (path == null || path.isEmpty || !File(path).existsSync()) return;
+
+    final croppedBytes = await Navigator.of(context).push<Uint8List>(
+      MaterialPageRoute(
+        builder: (_) => ReceiptCropScreen(sourceImagePath: path),
+      ),
+    );
+    if (croppedBytes == null || !mounted) return;
+
+    final newPath = await saveReceiptJpegBytes(croppedBytes);
+    final updated = PurchaseModel(
+      id: purchase.id,
+      date: purchase.date,
+      store: purchase.store,
+      total: purchase.total,
+      items: purchase.items,
+      currency: purchase.currency,
+      receiptImagePath: newPath,
+    );
+
+    await ref.read(purchaseRepositoryProvider).updatePurchase(updated);
+    ref.invalidate(allPurchasesProvider);
+    ref.invalidate(purchaseListProvider);
+
+    if (!mounted || !context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context)!.receiptUpdated)),
     );
   }
 
@@ -266,9 +304,24 @@ class _PurchaseDetailScreenState extends ConsumerState<PurchaseDetailScreen> {
                                 top: 16,
                                 right: 16,
                                 child: SafeArea(
-                                  child: IconButton.filled(
-                                    icon: const Icon(Icons.close),
-                                    onPressed: () => Navigator.of(ctx).pop(),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      IconButton.filled(
+                                        tooltip: l10n.receiptCropAction,
+                                        icon: const Icon(Icons.crop),
+                                        onPressed: () {
+                                          Navigator.of(ctx).pop();
+                                          _recropReceipt(context, purchase);
+                                        },
+                                      ),
+                                      const SizedBox(width: 8),
+                                      IconButton.filled(
+                                        icon: const Icon(Icons.close),
+                                        onPressed: () =>
+                                            Navigator.of(ctx).pop(),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
@@ -308,6 +361,13 @@ class _PurchaseDetailScreenState extends ConsumerState<PurchaseDetailScreen> {
                                   ),
                                 ],
                               ),
+                            ),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              tooltip: l10n.receiptCropAction,
+                              icon: const Icon(Icons.crop),
+                              onPressed: () =>
+                                  _recropReceipt(context, purchase),
                             ),
                             const Icon(Icons.zoom_in),
                           ],

@@ -572,5 +572,19 @@
   "statisticsGfShare": "{percent}% SG",
   "statisticsAverageShort": "Moy. {amount} €",
   "statisticsUnnamedStore": "Magasin non précisé",
-  "statisticsOpenTooltip": "Ouvrir les statistiques"
+  "statisticsOpenTooltip": "Ouvrir les statistiques",
+  "receiptCropTitle": "Recadrer le ticket",
+  "receiptCropHint": "Faites glisser les 4 coins pour aligner le ticket.",
+  "receiptApplyCrop": "Appliquer le recadrage",
+  "receiptAdjustCorners": "Ajuster les coins",
+  "receiptSaveCropped": "Enregistrer le ticket",
+  "receiptRotateTooltip": "Pivoter à 90°",
+  "receiptAutoDetectTooltip": "Détecter les coins automatiquement",
+  "receiptFullImageTooltip": "Utiliser l'image entière",
+  "receiptFilterOriginal": "Original",
+  "receiptFilterEnhanced": "Amélioré",
+  "receiptFilterBw": "N/B",
+  "receiptCropAction": "Recadrer / Redresser",
+  "receiptUpdated": "Ticket mis à jour.",
+  "receiptProcessing": "Traitement du ticket..."
 }

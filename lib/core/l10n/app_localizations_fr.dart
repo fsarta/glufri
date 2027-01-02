@@ -1488,4 +1488,47 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get statisticsOpenTooltip => 'Ouvrir les statistiques';
+
+  @override
+  String get receiptCropTitle => 'Recadrer le ticket';
+
+  @override
+  String get receiptCropHint =>
+      'Faites glisser les 4 coins pour aligner le ticket.';
+
+  @override
+  String get receiptApplyCrop => 'Appliquer le recadrage';
+
+  @override
+  String get receiptAdjustCorners => 'Ajuster les coins';
+
+  @override
+  String get receiptSaveCropped => 'Enregistrer le ticket';
+
+  @override
+  String get receiptRotateTooltip => 'Pivoter à 90°';
+
+  @override
+  String get receiptAutoDetectTooltip => 'Détecter les coins automatiquement';
+
+  @override
+  String get receiptFullImageTooltip => 'Utiliser l\'image entière';
+
+  @override
+  String get receiptFilterOriginal => 'Original';
+
+  @override
+  String get receiptFilterEnhanced => 'Amélioré';
+
+  @override
+  String get receiptFilterBw => 'N/B';
+
+  @override
+  String get receiptCropAction => 'Recadrer / Redresser';
+
+  @override
+  String get receiptUpdated => 'Ticket mis à jour.';
+
+  @override
+  String get receiptProcessing => 'Traitement du ticket...';
 }

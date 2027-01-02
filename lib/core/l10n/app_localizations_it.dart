@@ -1482,4 +1482,47 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get statisticsOpenTooltip => 'Apri statistiche';
+
+  @override
+  String get receiptCropTitle => 'Ritaglia scontrino';
+
+  @override
+  String get receiptCropHint =>
+      'Trascina i 4 angoli per allineare lo scontrino.';
+
+  @override
+  String get receiptApplyCrop => 'Applica ritaglio';
+
+  @override
+  String get receiptAdjustCorners => 'Modifica angoli';
+
+  @override
+  String get receiptSaveCropped => 'Salva scontrino';
+
+  @override
+  String get receiptRotateTooltip => 'Ruota 90°';
+
+  @override
+  String get receiptAutoDetectTooltip => 'Rileva angoli automaticamente';
+
+  @override
+  String get receiptFullImageTooltip => 'Usa immagine intera';
+
+  @override
+  String get receiptFilterOriginal => 'Originale';
+
+  @override
+  String get receiptFilterEnhanced => 'Migliorato';
+
+  @override
+  String get receiptFilterBw => 'B/N';
+
+  @override
+  String get receiptCropAction => 'Ritaglia / Raddrizza';
+
+  @override
+  String get receiptUpdated => 'Scontrino aggiornato.';
+
+  @override
+  String get receiptProcessing => 'Elaborazione scontrino...';
 }
